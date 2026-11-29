@@ -42,7 +42,9 @@ app.use('/api/uploads', express.static(path.join(__dirname, 'uploads'), { index:
 app.use('/api', authenticate);                                  // E1: who is calling (sets req.user)
 app.use('/api/auth', require('./engines/e1-access/routes.auth'));
 app.use('/api/admin', require('./engines/e1-access/routes.admin'));
-app.use('/api', require('./engines/catalog/routes'));
+app.use('/api', require('./engines/e2-catalog/routes'));
+app.use('/api', require('./engines/e2-payments/routes'));
+app.use('/api', require('./engines/e2-hr/routes'));
 app.use('/api', (_req, _res, next) => next(new HttpError(404, 'NOT_FOUND', 'No such API route.')));
 
 // Serve the built React app (npm run build) from the same port.

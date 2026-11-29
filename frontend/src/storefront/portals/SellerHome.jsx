@@ -8,6 +8,7 @@ import { rupees } from '../cart';
 import { buildTree } from '../components';
 import { TABS } from './PortalLayout';
 import { Attention, BarList, CHART_COLORS as C, Donut, Kpi, LineChart, greeting, periodLabels } from './charts';
+import { SellerOrders, SellerPayments } from './SellerOrdersPayments';
 
 export const STATUS = {
   APPROVED: ['allow', 'Active'],
@@ -15,10 +16,6 @@ export const STATUS = {
   PENDING: ['warn', 'Awaiting approval'],
 };
 const PERIODS = [['day', 'Days'], ['week', 'Weeks'], ['month', 'Months'], ['year', 'Years']];
-
-function Soon({ icon, title, text }) {
-  return <div className="pt-empty ws-card"><Icon name={icon} /><h3>{title}</h3><p className="muted">{text}</p></div>;
-}
 
 /** Seller approval banner: shown on every tab until an admin approves the shop. */
 function ShopGate({ shop, reapplyDays, onShop }) {
@@ -56,34 +53,101 @@ function Seg({ value, onChange }) {
 }
 
 /* =================== Shop insights =================== */
-function SalesChart({ title, sub, money, sales, period, setPeriod }) {
+function buildSeries(analytics, period, metric, productId = null) {
+  const now = new Date();
+  const byDay = new Map((analytics?.byDay || []).map((d) => [d.day, d[metric] || 0]));
+  const monthRows = productId
+    ? (analytics?.byProductMonth || []).filter((m) => m.productId === Number(productId))
+    : (analytics?.byMonth || []);
+  const byMonth = new Map(monthRows.map((m) => [m.month, m[metric] || 0]));
+
+  if (period === 'day') {
+    const vals = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(d.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      vals.push(productId ? 0 : (byDay.get(key) || 0));
+    }
+    return vals;
+  }
+  if (period === 'week') {
+    const vals = [];
+    for (let i = 11; i >= 0; i--) {
+      let sum = 0;
+      for (let j = 0; j < 7; j++) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - (i * 7 + j));
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        sum += productId ? 0 : (byDay.get(key) || 0);
+      }
+      vals.push(sum);
+    }
+    return vals;
+  }
+  if (period === 'month') {
+    const vals = [];
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      vals.push(byMonth.get(key) || 0);
+    }
+    return vals;
+  }
+  const vals = [];
+  for (let i = 4; i >= 0; i--) {
+    const yr = String(now.getFullYear() - i);
+    let sum = 0;
+    for (const [m, v] of byMonth.entries()) {
+      if (m.startsWith(yr)) sum += v;
+    }
+    vals.push(sum);
+  }
+  return vals;
+}
+
+function SalesChart({ title, sub, money, analytics, metric, period, setPeriod }) {
   const labels = periodLabels(period);
+  const values = buildSeries(analytics, period, metric);
+  const hasData = !!(analytics?.available && (analytics?.totals?.orders || 0) > 0);
   return (
     <section className="chart-card">
       <div className="chart-head">
         <div><h3>{title}</h3><p className="chart-sub">{sub}</p></div>
         <Seg value={period} onChange={setPeriod} />
       </div>
-      <LineChart labels={labels} money={money} series={[{ label: title, values: labels.map(() => 0) }]}
-        empty={!sales.available} emptyTitle="No sales yet" emptyText={sales.reason} />
+      <LineChart
+        labels={labels}
+        money={money}
+        series={[{ label: title, values, color: money ? C.tan : C.brown }]}
+        empty={!hasData}
+        emptyTitle="No sales yet"
+        emptyText="Orders placed for your products will appear here."
+      />
     </section>
   );
 }
 
-function Insights({ stats }) {
+function Insights({ stats, analytics }) {
   const [period, setPeriod] = useState('month');
   const [pid, setPid] = useState(stats.products[0] ? stats.products[0].id : null);
   const s = stats.statusCounts;
   const low = stats.products.filter((p) => p.stock <= stats.lowStockThreshold && p.status !== 'PENDING');
   const one = stats.products.find((p) => p.id === Number(pid));
   const byStock = [...stats.products].sort((a, b) => a.stock - b.stock);
+  const byProduct = analytics?.byProduct || [];
+  const hasSales = !!(analytics?.available && (analytics?.totals?.orders || 0) > 0);
+  const totalRevenue = analytics?.totals?.revenue || 0;
+  const totalUnits = analytics?.totals?.unitsSold || 0;
+  const oneProductStats = byProduct.find((x) => x.productId === Number(pid));
+  const oneHasSales = !!(oneProductStats && oneProductStats.unitsSold > 0);
   return (
     <>
       <div className="kpis">
         <Kpi icon="store" label="Active listings" value={s.APPROVED} note="visible in the store" />
         <Kpi icon="alert" label="Low stock" value={low.length} note={`${stats.lowStockThreshold} or fewer left`} tone={low.length ? 'warn' : ''} />
-        <Kpi icon="box" label="Out of stock" value={s.SOLD_OUT} note="hidden from search" tone={s.SOLD_OUT ? 'warn' : ''} />
-        <Kpi icon="wallet" label="Stock value" value={rupees(stats.stockValue)} note="price × units in stock" small />
+        <Kpi icon="box" label="Units sold" value={totalUnits} note={`${analytics?.totals?.orders || 0} completed orders`} />
+        <Kpi icon="wallet" label="Total sales revenue" value={rupees(totalRevenue)} note={`Stock value: ${rupees(stats.stockValue)}`} tone={totalRevenue > 0 ? 'ok' : ''} small />
       </div>
 
       <div className="charts">
@@ -104,8 +168,33 @@ function Insights({ stats }) {
             })),
           ]} />
         </section>
-        <SalesChart title="Products sold" sub="Units sold per period" sales={stats.sales} period={period} setPeriod={setPeriod} />
-        <SalesChart title="Money made" sub="Revenue per period, in rupees" money sales={stats.sales} period={period} setPeriod={setPeriod} />
+        <SalesChart title="Products sold" sub="Units sold per period" analytics={analytics} metric="units" period={period} setPeriod={setPeriod} />
+        <SalesChart title="Money made" sub="Revenue per period, in rupees" money analytics={analytics} metric="revenue" period={period} setPeriod={setPeriod} />
+
+        <section className="chart-card">
+          <h3>Revenue by product</h3>
+          <p className="chart-sub">Earnings across your top-performing listings (₹).</p>
+          {hasSales && byProduct.length ? (
+            <BarList rows={byProduct.slice(0, 6).map((p) => ({ key: p.productId, label: p.name, value: p.revenue }))} color={C.brown} />
+          ) : (
+            <div className="chart chart-empty" style={{ minHeight: 170 }}>
+              <BarList rows={stats.products.slice(0, 5).map((p) => ({ key: p.id, label: p.name, value: 0 }))} />
+              <div className="empty-note"><b>No sales yet</b><span>Revenue by product appears once orders are paid.</span></div>
+            </div>
+          )}
+        </section>
+        <section className="chart-card">
+          <h3>Best sellers</h3>
+          <p className="chart-sub">Your top products by units sold.</p>
+          {hasSales && byProduct.length ? (
+            <BarList rows={[...byProduct].sort((a, b) => b.unitsSold - a.unitsSold).slice(0, 6).map((p) => ({ key: p.productId, label: p.name, value: p.unitsSold }))} color={C.tan} unit=" sold" />
+          ) : (
+            <div className="chart chart-empty" style={{ minHeight: 170 }}>
+              <BarList rows={stats.products.slice(0, 5).map((p) => ({ key: p.id, label: p.name, value: 0 }))} />
+              <div className="empty-note"><b>No sales yet</b><span>Top-selling items appear once orders are paid.</span></div>
+            </div>
+          )}
+        </section>
 
         <section className="chart-card">
           <h3>Stock per product</h3>
@@ -126,14 +215,6 @@ function Insights({ stats }) {
           <p className="chart-sub">A product can sit in several categories, so these can add up to more than your listing count.</p>
           <BarList rows={stats.categoryMix.map((c) => ({ key: c.slug, label: c.parentId ? `  ${c.name}` : c.name, value: c.n }))} color={C.tan} />
         </section>
-        <section className="chart-card">
-          <h3>Best sellers</h3>
-          <p className="chart-sub">Your top products by units sold.</p>
-          <div className="chart chart-empty" style={{ minHeight: 170 }}>
-            <BarList rows={stats.products.slice(0, 5).map((p) => ({ key: p.id, label: p.name, value: 0 }))} />
-            <div className="empty-note"><b>No sales yet</b><span>{stats.sales.reason}</span></div>
-          </div>
-        </section>
 
         <section className="chart-card wide">
           <div className="chart-head">
@@ -152,13 +233,27 @@ function Insights({ stats }) {
                 <dl>
                   <dt>Price</dt><dd>{rupees(one.price)}</dd>
                   <dt>In stock</dt><dd className={one.stock <= stats.lowStockThreshold ? 'warn' : ''}>{one.stock}</dd>
+                  <dt>Units sold</dt><dd>{oneProductStats ? oneProductStats.unitsSold : 0}</dd>
+                  <dt>Revenue</dt><dd>{rupees(oneProductStats ? oneProductStats.revenue : 0)}</dd>
                   <dt>Status</dt><dd>{STATUS[one.status][1]}</dd>
-                  <dt>Featured</dt><dd>{one.featured ? 'Yes' : 'No'}</dd>
                 </dl>
               </div>
               <div className="one-prod-charts">
-                <LineChart labels={periodLabels(period)} series={[{ label: 'Units', values: periodLabels(period).map(() => 0) }]} empty={!stats.sales.available} emptyTitle="Units sold: none yet" emptyText="This product's sales per period will show here." />
-                <LineChart labels={periodLabels(period)} money series={[{ label: 'Revenue', values: periodLabels(period).map(() => 0) }]} empty={!stats.sales.available} emptyTitle="Revenue: none yet" emptyText="Money made from just this product." />
+                <LineChart
+                  labels={periodLabels(period === 'day' || period === 'week' ? 'month' : period)}
+                  series={[{ label: 'Units', values: buildSeries(analytics, period === 'day' || period === 'week' ? 'month' : period, 'units', one.id), color: C.brown }]}
+                  empty={!oneHasSales}
+                  emptyTitle="Units sold: none yet"
+                  emptyText="This product's sales per period will show here."
+                />
+                <LineChart
+                  labels={periodLabels(period === 'day' || period === 'week' ? 'month' : period)}
+                  money
+                  series={[{ label: 'Revenue', values: buildSeries(analytics, period === 'day' || period === 'week' ? 'month' : period, 'revenue', one.id), color: C.tan }]}
+                  empty={!oneHasSales}
+                  emptyTitle="Revenue: none yet"
+                  emptyText="Money made from just this product."
+                />
               </div>
             </div>
           )}
@@ -183,24 +278,48 @@ function CategoryPicker({ tree, value, onChange }) {
   );
 }
 
-function Row({ p, cats, tree, onSaved, locked }) {
+function Row({ p, cats, tree, onSaved, onDeleted, locked }) {
   const [price, setPrice] = useState(String(p.price));
   const [stock, setStock] = useState(String(p.stock));
+  const [editOpen, setEditOpen] = useState(false);
+  const [editName, setEditName] = useState(p.name);
+  const [editDesc, setEditDesc] = useState(p.description || '');
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [state, setState] = useState(null);
   const [open, setOpen] = useState(false);
   const idsOf = (prod) => cats.filter((c) => prod.categories.includes(c.slug)).map((c) => c.id);
   const [catIds, setCatIds] = useState(idsOf(p));
-  useEffect(() => { setCatIds(idsOf(p)); }, [p, cats]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setCatIds(idsOf(p));
+    setEditName(p.name);
+    setEditDesc(p.description || '');
+  }, [p, cats]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = Number(price) !== p.price || Number(stock) !== p.stock;
+  const detailsDirty = editName.trim() !== p.name || editDesc.trim() !== (p.description || '');
   const catDirty = [...catIds].sort().join() !== idsOf(p).sort().join();
 
   async function run(fn, ok) {
     setState({ busy: true });
-    try { const { product } = await fn(); onSaved(product); setState({ ok }); } catch (e) {
+    try { const { product } = await fn(); onSaved(product); setState({ ok }); return true; } catch (e) {
       setState({ err: e.details ? Object.entries(e.details).map(([k, v]) => `${k} ${v}`).join(', ') : e.message });
+      return false;
     }
   }
   const save = () => run(() => api(`/catalog/products/${p.id}`, { method: 'PATCH', body: { price: Number(price), stock: Number(stock) } }), 'Saved');
+  const saveDetails = async () => {
+    const ok = await run(() => api(`/catalog/products/${p.id}`, { method: 'PATCH', body: { name: editName.trim(), description: editDesc.trim() } }), 'Renamed');
+    if (ok) setEditOpen(false);
+  };
+  const removeProduct = async () => {
+    setState({ busy: true });
+    try {
+      await api(`/catalog/products/${p.id}`, { method: 'DELETE' });
+      onDeleted(p.id);
+    } catch (e) {
+      setConfirmDelete(false);
+      setState({ err: `${e.code ? `${e.code}: ` : ''}${e.message}` });
+    }
+  };
   const saveCats = () => run(() => api(`/seller/products/${p.id}/categories`, { method: 'PUT', body: { categoryIds: catIds } }), 'Categories saved');
   const feature = () => run(() => api(`/seller/products/${p.id}/featured`, { method: 'PUT', body: { featured: !p.featured } }), p.featured ? 'Removed from featured' : 'Featured');
   const [cls, label] = STATUS[p.status];
@@ -214,13 +333,43 @@ function Row({ p, cats, tree, onSaved, locked }) {
         <td className="right">
           <div className="row-actions" style={{ justifyContent: 'flex-end' }}>
             <button className={`btn small ${p.featured ? 'primary' : ''}`} disabled={locked} onClick={feature} title="Show first on your shop page">{p.featured ? '★ Featured' : '☆ Feature'}</button>
+            <button className="btn small" disabled={locked} onClick={() => setEditOpen(!editOpen)} aria-expanded={editOpen}><Icon name="edit" />Rename</button>
             <button className="btn small" disabled={locked} onClick={() => setOpen(!open)} aria-expanded={open}>Categories</button>
             <button className="btn small primary" disabled={locked || !dirty || (state && state.busy)} onClick={save}>Save</button>
+            {!confirmDelete ? (
+              <button className="btn small" style={{ color: 'var(--deny)' }} disabled={locked || (state && state.busy)} onClick={() => setConfirmDelete(true)}>Delete</button>
+            ) : (
+              <>
+                <button className="btn small" style={{ background: 'var(--deny)', borderColor: 'var(--deny)', color: '#fff' }} disabled={state && state.busy} onClick={removeProduct}>Confirm</button>
+                <button className="btn small" disabled={state && state.busy} onClick={() => setConfirmDelete(false)}>Cancel</button>
+              </>
+            )}
           </div>
           {state && state.ok && <span className="inv-msg ok"><Icon name="check" />{state.ok}</span>}
           {state && state.err && <span className="inv-msg err">{state.err}</span>}
         </td>
       </tr>
+      {editOpen && (
+        <tr className="inv-cats">
+          <td colSpan="5">
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12, alignItems: 'start' }}>
+              <label className="field">
+                <span>Product name (2–120 chars)</span>
+                <input type="text" value={editName} maxLength={120} onChange={(e) => setEditName(e.target.value)} aria-label={`Name of ${p.name}`} />
+              </label>
+              <label className="field">
+                <span>Description ({editDesc.length}/400)</span>
+                <input type="text" value={editDesc} maxLength={400} onChange={(e) => setEditDesc(e.target.value)} aria-label={`Description of ${p.name}`} />
+              </label>
+            </div>
+            <div className="row-actions" style={{ marginTop: 10 }}>
+              <button className="btn small primary" disabled={!detailsDirty || editName.trim().length < 2 || (state && state.busy)} onClick={saveDetails}>Save details</button>
+              <button className="btn small" onClick={() => { setEditOpen(false); setEditName(p.name); setEditDesc(p.description || ''); }}>Cancel</button>
+              {editName.trim().length < 2 && <span className="small" style={{ color: 'var(--deny)' }}>Name must be at least 2 characters.</span>}
+            </div>
+          </td>
+        </tr>
+      )}
       {open && (
         <tr className="inv-cats">
           <td colSpan="5">
@@ -524,6 +673,7 @@ function Inventory({ products, setProducts, cats, me, locked }) {
   const tree = useMemo(() => buildTree(cats), [cats]);
   const shown = (products || []).filter((p) => `${p.name} ${p.categoryNames.join(' ')} ${p.status}`.toLowerCase().includes(filter.toLowerCase()));
   const saved = (np) => setProducts((list) => list.map((x) => (x.id === np.id ? np : x)));
+  const deleted = (id) => setProducts((list) => list.filter((x) => x.id !== id));
   return (
     <>
       <div className="ws-head">
@@ -550,7 +700,7 @@ function Inventory({ products, setProducts, cats, me, locked }) {
         <table className="table inv">
           <thead><tr><th>Product</th><th>Status</th><th>Price</th><th>Available</th><th /></tr></thead>
           <tbody>
-            {shown.map((p) => <Row key={p.id} p={p} cats={cats} tree={tree} onSaved={saved} locked={locked} />)}
+            {shown.map((p) => <Row key={p.id} p={p} cats={cats} tree={tree} onSaved={saved} onDeleted={deleted} locked={locked} />)}
             {products && !shown.length && <tr><td colSpan="5" className="empty">No listings match.</td></tr>}
           </tbody>
         </table>
@@ -664,6 +814,7 @@ export default function SellerHome() {
   const [products, setProducts] = useState(null);
   const [cats, setCats] = useState([]);
   const [stats, setStats] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
   const [error, setError] = useState('');
   const [shop, setShop] = useState(undefined);            // undefined = loading, null = no shop yet
   const [reapplyDays, setReapplyDays] = useState(7);
@@ -674,11 +825,16 @@ export default function SellerHome() {
     api('/seller/products').then((d) => setProducts(d.products)).catch((e) => { setError(e.message); setProducts([]); });
     api('/catalog/categories', { auth: false }).then((d) => setCats(d.categories)).catch(() => {});
   }, []);
-  useEffect(() => { if (tab === 'overview') api('/seller/stats').then(setStats).catch((e) => setError(e.message)); }, [tab, products]);
+  useEffect(() => {
+    if (tab === 'overview') {
+      api('/seller/stats').then(setStats).catch((e) => setError(e.message));
+      api('/seller/analytics').then(setAnalytics).catch(() => {});
+    }
+  }, [tab, products]);
 
   const gate = <ShopGate shop={shop} reapplyDays={reapplyDays} onShop={setShop} />;
-  if (tab === 'orders') return <>{gate}<Soon icon="box" title="No orders yet" text="Orders for your products appear here once checkout is built (E2 order service)." /></>;
-  if (tab === 'payments') return <>{gate}<Soon icon="wallet" title="No payments yet" text="Settlements for your orders will be listed here after the payment service is built (E2)." /></>;
+  if (tab === 'orders') return <>{gate}<SellerOrders /></>;
+  if (tab === 'payments') return <>{gate}<SellerPayments /></>;
 
   return (
     <>
@@ -690,7 +846,7 @@ export default function SellerHome() {
             <div><span className="ws-hello">{greeting().part}, {me.user.name}</span><h1>Shop insights</h1><p>{greeting().date} · how your catalog is doing</p></div>
             <div className="row-actions"><Link className="bg-btn outline small" to="?tab=shop">My shop<Icon name="store" /></Link><Link className="bg-btn small" to="?tab=inventory">Update stock<Icon name="arrow" /></Link></div>
           </div>
-          {stats ? <Insights stats={stats} /> : <div className="ws-card muted">Loading your numbers…</div>}
+          {stats ? <Insights stats={stats} analytics={analytics} /> : <div className="ws-card muted">Loading your numbers…</div>}
         </>
       )}
       {tab === 'inventory' && <Inventory products={products} setProducts={setProducts} cats={cats} me={me} locked={locked} />}

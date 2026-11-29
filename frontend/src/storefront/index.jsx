@@ -19,6 +19,6 @@ export default {
     { path: '/cart', element: <CartPage />, layout: 'store', public: true },
     { path: '/shop/:slug', element: <ShopPage />, layout: 'store', public: true },
     { path: '/seller', element: <SellerHome />, layout: 'seller', permission: 'product:create' },
-    { path: '/ops', element: <OpsHome />, layout: 'ops', roles: ['FINANCE', 'WAREHOUSE_STAFF', 'CEO', 'ADMIN'] },
+    { path: '/ops', element: <OpsHome />, layout: 'ops', roles: ['FINANCE', 'WAREHOUSE_STAFF', 'HR', 'CEO', 'ADMIN'] },
   ],
 };

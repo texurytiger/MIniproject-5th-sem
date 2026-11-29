@@ -8,7 +8,7 @@ import { Wordmark } from '../../../storefront/StoreLayout';
 import { DEMO_PW, DemoAccounts, FieldError, PasswordInput, SignInError, useSignIn, AlreadySignedIn } from './shared';
 import { BRAND } from '../../../config';
 
-const LABEL = { FINANCE: 'Finance', WAREHOUSE_STAFF: 'Warehouse', CEO: 'Leadership' };
+const LABEL = { FINANCE: 'Finance', WAREHOUSE_STAFF: 'Warehouse', HR: 'Human Resources', CEO: 'Leadership' };
 
 /**
  * FR-02 internal staff sign-in. No team picker: the staff member types their work email and password,
@@ -23,7 +23,7 @@ export default function StaffLogin() {
 
   // Only used to tell people which teams sign in here; it does not change how sign-in works.
   useEffect(() => { api('/auth/staff-roles', { auth: false }).then((d) => setTeams(d.roles.map((r) => LABEL[r.name] || r.name))).catch(() => setTeams([])); }, []);
-  if (me) return <AuthShell title="Already signed in"><AlreadySignedIn wanted={['FINANCE', 'WAREHOUSE_STAFF', 'CEO']} /></AuthShell>;
+  if (me) return <AuthShell title="Already signed in"><AlreadySignedIn wanted={['FINANCE', 'WAREHOUSE_STAFF', 'HR', 'CEO']} /></AuthShell>;
 
   const submit = (e) => {
     e.preventDefault();
@@ -60,7 +60,7 @@ export default function StaffLogin() {
           </form>
           <p className="st-legal"><Icon name="shield" />Authorised staff only. Every sign-in attempt, allowed or refused, is written to the audit log.</p>
           <DemoAccounts
-            accounts={[['finance@team3.test', 'Finance'], ['warehouse@team3.test', 'Warehouse'], ['ceo@team3.test', 'CEO (no permissions)'], ['seller1@team3.test', 'A seller tries staff (fails)']]}
+            accounts={[['finance@team3.test', 'Finance'], ['warehouse@team3.test', 'Warehouse'], ['hr@team3.test', 'HR'], ['ceo@team3.test', 'CEO (no permissions)'], ['seller1@team3.test', 'A seller tries staff (fails)']]}
             onPick={(em) => { setEmail(em); setPassword(DEMO_PW); }}
           />
         </div>

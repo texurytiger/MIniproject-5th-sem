@@ -18,6 +18,7 @@ export const TABS = {
     { id: 'refunds', label: 'Refunds', icon: 'return', permission: 'refund:approve' },
     { id: 'payments', label: 'Payments', icon: 'wallet', permission: 'payment:read' },
     { id: 'reports', label: 'Reports', icon: 'grid', permission: 'report:read' },
+    { id: 'hr', label: 'Candidates', icon: 'users', permission: 'candidate:read' },
   ],
 };
 

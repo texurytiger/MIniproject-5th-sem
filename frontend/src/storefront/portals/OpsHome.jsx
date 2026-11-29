@@ -7,6 +7,12 @@ import ProductArt from '../ProductArt';
 import { rupees } from '../cart';
 import { TABS } from './PortalLayout';
 import { STATUS } from './SellerHome';
+import HrCandidates from './HrCandidates';
+import {
+  ORDER_STATUS_META as CANONICAL_ORDER_STATUS,
+  PAYMENT_METHOD_LABEL,
+  PAYMENT_STATUS_META,
+} from '../statuses';
 
 function StockRow({ p, canEdit, onSaved }) {
   const [stock, setStock] = useState(String(p.stock));
@@ -59,14 +65,9 @@ function Stock() {
 }
 
 /* =================== Warehouse Fulfillment Queue (UC-06, UC-08, UC-16) =================== */
-const ORDER_STATUS_META = {
-  PAID: { label: 'Ready to Pick', cls: 'warn', note: 'Payment verified. Awaiting warehouse pick and pack.' },
-  PACKED: { label: 'Packed · Ready to Ship', cls: 'packed', note: 'Items packed into parcel. Ready for courier dispatch.' },
-  SHIPPED: { label: 'Dispatched', cls: 'allow', note: 'Handed over to carrier. En route to customer.' },
-  DELIVERED: { label: 'Delivered', cls: 'allow', note: 'Successfully delivered to customer.' },
-  CANCELLED: { label: 'Cancelled / Failed', cls: 'deny', note: 'Order cancelled or fulfillment failure reported.' },
-  PENDING_PAYMENT: { label: 'Awaiting Payment', cls: 'warn', note: 'Customer in checkout. Inventory held for 15m.' },
-};
+const ORDER_STATUS_META = Object.fromEntries(
+  Object.entries(CANONICAL_ORDER_STATUS).map(([k, v]) => [k, { ...v, label: v.opsLabel || v.label }])
+);
 
 function bayForProduct(productId) {
   const bayLetter = String.fromCharCode(65 + ((productId || 1) % 6));
@@ -648,9 +649,69 @@ function WarehouseOrders() {
   );
 }
 
+function OpsPayments() {
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState('');
+  const load = () => {
+    setError('');
+    api('/ops/payments')
+      .then((d) => setRows(d.payments || []))
+      .catch((e) => { setError(e.message); setRows([]); });
+  };
+  useEffect(() => { load(); }, []);
+
+  return (
+    <div className="pt-stack">
+      <div className="pt-head">
+        <div>
+          <h1>Payment Transactions</h1>
+          <p className="muted">Simulated UPI, Card, and NetBanking transactions recorded by E2 PaymentSimulator.</p>
+        </div>
+        <span className="spacer" />
+        <button className="btn small outline" onClick={load}><Icon name="refresh" />Refresh</button>
+      </div>
+      {error && <div className="alert error"><Icon name="alert" />{error}</div>}
+      <section className="pt-card flush">
+        <table className="table inv">
+          <thead>
+            <tr>
+              <th>Payment ID</th>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Method</th>
+              <th>Status</th>
+              <th>Reference / Reason</th>
+              <th>Amount</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows === null && <tr><td colSpan="8" className="empty">Loading payments…</td></tr>}
+            {rows !== null && rows.length === 0 && <tr><td colSpan="8" className="empty">No payment transactions recorded yet.</td></tr>}
+            {(rows || []).map((tx) => {
+              const st = PAYMENT_STATUS_META[tx.status] || { label: tx.status, cls: 'warn' };
+              return (
+                <tr key={tx.id}>
+                  <td className="mono"><b>#TXN-{String(tx.id).padStart(5, '0')}</b></td>
+                  <td className="mono">#ORD-{String(tx.orderId).padStart(5, '0')}</td>
+                  <td>{tx.customerName}</td>
+                  <td><span className="badge role">{PAYMENT_METHOD_LABEL[tx.method] || tx.method}</span></td>
+                  <td><span className={`badge dot ${st.cls}`}>{st.label}</span></td>
+                  <td className="small muted">{tx.providerRef || tx.failureReason || '—'}</td>
+                  <td><b>{rupees(tx.amount)}</b></td>
+                  <td className="small muted nowrap">{new Date(tx.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}
+
 const SOON = {
   refunds: ['return', 'No refund requests', 'Customers request refunds on their own orders; approvals land here once orders exist (Sprint 2).'],
-  payments: ['wallet', 'No payments recorded', 'Transactions from the payment service will be listed here in Sprint 2.'],
   reports: ['grid', 'No reports yet', 'Daily sales and refund reports are generated from real orders, starting Sprint 2.'],
 };
 
@@ -675,6 +736,8 @@ export default function OpsHome() {
   const tab = tabs.find((t) => t.id === params.get('tab')) ? params.get('tab') : tabs[0].id;
   if (tab === 'stock') return <Stock />;
   if (tab === 'orders') return <WarehouseOrders />;
+  if (tab === 'payments') return <OpsPayments />;
+  if (tab === 'hr') return <HrCandidates />;
 
   const [icon, title, text] = SOON[tab] || ['box', 'Under Development', 'This area will go live in future sprints.'];
   return <div className="pt-empty"><Icon name={icon} /><h3>{title}</h3><p className="muted">{text}</p></div>;

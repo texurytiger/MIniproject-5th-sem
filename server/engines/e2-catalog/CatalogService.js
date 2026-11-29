@@ -1,0 +1,397 @@
+const fs = require('fs');
+const path = require('path');
+const defaultData = require('../e3-data');
+const typo = require('../e1-search/typo');
+const config = require('../../config');
+const { HttpError, validator, toInt } = require('../../core/http');
+const { ORDER_STATUS, PRODUCT_STATUS, SHOP_STATUS } = require('../e2-common/statuses');
+const { ProductEntity } = require('./ProductEntity');
+
+const LOW_STOCK = 15;
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
+const SALES_PENDING = { available: false, reason: 'Sales appear here once checkout and orders are built (E2).', series: [] };
+
+const MAGIC = [
+  { ext: 'png', ok: (b) => b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 },
+  { ext: 'jpg', ok: (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+  { ext: 'webp', ok: (b) => b.length > 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP' },
+];
+
+const shopVisible = (shopStatus) => !shopStatus || shopStatus === SHOP_STATUS.APPROVED;
+const daysToMs = (d) => d * 24 * 60 * 60 * 1000;
+const withReapply = (shop) => (shop && shop.status === SHOP_STATUS.REJECTED && shop.reviewedAt
+  ? { ...shop, canReapplyAt: new Date(new Date(shop.reviewedAt).getTime() + daysToMs(config.shopReapplyDays)) }
+  : shop);
+
+function childrenMap(cats) {
+  const m = new Map(cats.map((c) => [c.id, []]));
+  cats.forEach((c) => c.parentId && m.has(c.parentId) && m.get(c.parentId).push(c.id));
+  return m;
+}
+
+function subtreeIds(cats, rootId) {
+  const kids = childrenMap(cats);
+  const out = [];
+  const seen = new Set();
+  const stack = [rootId];
+  while (stack.length) {
+    const id = stack.pop();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+    (kids.get(id) || []).forEach((k) => stack.push(k));
+  }
+  return out;
+}
+
+const wouldLoop = (cats, id, newParentId) => newParentId != null && subtreeIds(cats, id).includes(newParentId);
+const num = (v) => (v === undefined || v === '' ? null : Number(v));
+
+function readCategory(body, cats) {
+  const name = String(body.name || '').trim();
+  const parentId = body.parentId === null || body.parentId === undefined || body.parentId === '' ? null : toInt(body.parentId);
+  validator()
+    .check(name.length >= 2 && name.length <= 60, 'name', 'must be 2 to 60 characters')
+    .check(parentId === null || cats.some((c) => c.id === parentId), 'parentId', 'that parent category does not exist')
+    .throwIfAny();
+  return { name, parentId };
+}
+
+/**
+ * E2 OOP Catalog, Shop & Fulfillment domain service.
+ * Owns validation, category tree integrity, product lifecycle, and seller analytics scoping.
+ */
+class CatalogService {
+  constructor({ store = defaultData } = {}) {
+    this.store = store;
+  }
+
+  async listCategories() {
+    const [cats, products] = await Promise.all([this.store.catalog.categories(), this.store.catalog.storefront({ limit: 1000 })]);
+    const bySlug = new Map(cats.map((c) => [c.slug, c]));
+    return cats.map((c) => {
+      const ids = new Set(subtreeIds(cats, c.id));
+      const inBranch = products.filter((p) => p.categories.some((s) => bySlug.get(s) && ids.has(bySlug.get(s).id)));
+      const cover = inBranch.find((p) => p.imageUrl);
+      return { ...c, products: Number(c.products), total: inBranch.length, coverImage: cover ? cover.imageUrl : null };
+    });
+  }
+
+  async searchStorefront(query = {}) {
+    const q = String(query.q || '').trim().slice(0, 60);
+    const slug = SLUG.test(query.category || '') ? query.category : null;
+    const limit = Math.min(60, Math.max(1, toInt(query.limit) || 24));
+    const sort = ['featured', 'price_asc', 'price_desc', 'rating', 'newest'].includes(query.sort) ? query.sort : 'featured';
+    const minPrice = num(query.minPrice);
+    const maxPrice = num(query.maxPrice);
+    const minRating = num(query.minRating);
+
+    validator()
+      .check(minPrice === null || (Number.isFinite(minPrice) && minPrice >= 0), 'minPrice', 'must be 0 or more')
+      .check(maxPrice === null || (Number.isFinite(maxPrice) && maxPrice >= 0), 'maxPrice', 'must be 0 or more')
+      .check(minPrice === null || maxPrice === null || minPrice <= maxPrice, 'maxPrice', 'must be at least the minimum price')
+      .check(minRating === null || (Number.isFinite(minRating) && minRating >= 0 && minRating <= 5), 'minRating', 'must be between 0 and 5')
+      .throwIfAny();
+
+    let categoryIds = null;
+    if (slug) {
+      const cats = await this.store.categories.all();
+      const root = cats.find((c) => c.slug === slug);
+      categoryIds = root ? subtreeIds(cats, root.id) : [-1];
+    }
+
+    const opts = { categoryIds, limit, sort, minPrice, maxPrice, minRating };
+    let products = await this.store.catalog.storefront({ ...opts, q });
+    let correctedQuery = null;
+    if (q && !products.length) {
+      correctedQuery = await typo.correct(q);
+      if (correctedQuery) products = await this.store.catalog.storefront({ ...opts, q: correctedQuery });
+    }
+    return { products, correctedQuery, priceRange: await this.store.catalog.priceRange() };
+  }
+
+  async getPublicProduct(id) {
+    const p = await this.store.catalog.byId(toInt(id));
+    if (!p || p.status === PRODUCT_STATUS.PENDING || !shopVisible(p.shopStatus)) {
+      throw new HttpError(404, 'NOT_FOUND', 'Product not found.');
+    }
+    return p;
+  }
+
+  async getPublicShop(slug) {
+    const found = SLUG.test(slug) ? await this.store.shops.bySlug(slug) : null;
+    if (!found || found.status !== SHOP_STATUS.APPROVED) throw new HttpError(404, 'NOT_FOUND', 'Shop not found.');
+    const { status, reviewNote, reviewedAt, appliedAt, ...shop } = found;
+    const products = (await this.store.catalog.bySeller(shop.sellerId))
+      .filter((p) => p.status !== PRODUCT_STATUS.PENDING)
+      .sort((a, b) => Number(b.featured) - Number(a.featured) || a.id - b.id);
+    return { shop, products };
+  }
+
+  listSellerProducts(sellerId) {
+    return this.store.catalog.bySeller(sellerId);
+  }
+
+  saveUploadedProductImage(userId, buf) {
+    const kind = Buffer.isBuffer(buf) && MAGIC.find((m) => m.ok(buf));
+    if (!kind) {
+      throw new HttpError(400, 'VALIDATION', 'Upload a PNG, JPG or WebP image (up to 5 MB).', { file: 'not a PNG, JPG or WebP image' });
+    }
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+    const file = `product-${userId}-${Date.now()}.${kind.ext}`;
+    fs.writeFileSync(path.join(UPLOAD_DIR, file), buf);
+    return `/api/uploads/${file}`;
+  }
+
+  async createProduct(sellerId, body) {
+    const known = new Set((await this.store.categories.all()).map((c) => c.id));
+    const clean = ProductEntity.validateCreate(body, known);
+    const productId = await this.store.catalog.create({ sellerId, ...clean });
+    return this.store.catalog.byId(productId);
+  }
+
+  async updateProduct(productId, body) {
+    const patch = ProductEntity.validatePatch(body);
+    await this.store.catalog.updateDetails(productId, patch);
+    return this.store.catalog.byId(productId);
+  }
+
+  async deleteProduct(productId) {
+    const usage = await this.store.catalog.usage(productId);
+    if (usage.orders > 0) {
+      throw new HttpError(
+        409,
+        'IN_USE',
+        `This product appears in ${usage.orders} order line(s) and cannot be deleted. Set stock to 0 to hide it from the store.`,
+        usage
+      );
+    }
+    await this.store.catalog.remove(productId);
+  }
+
+  async setProductCategories(productId, rawCategoryIds) {
+    const ids = Array.isArray(rawCategoryIds) ? [...new Set(rawCategoryIds.map(toInt))] : null;
+    const known = new Set((await this.store.categories.all()).map((c) => c.id));
+    validator()
+      .check(ids && ids.length >= 1 && ids.length <= 8, 'categoryIds', 'pick between 1 and 8 categories')
+      .check(!ids || ids.every((i) => known.has(i)), 'categoryIds', 'contains a category that does not exist')
+      .throwIfAny();
+    await this.store.catalog.setCategories(productId, ids);
+    return this.store.catalog.byId(productId);
+  }
+
+  async setProductFeatured(productId, featured) {
+    validator().check(typeof featured === 'boolean', 'featured', 'must be true or false').throwIfAny();
+    await this.store.catalog.setFeatured(productId, featured);
+    return this.store.catalog.byId(productId);
+  }
+
+  async getSellerShop(sellerId) {
+    return { shop: withReapply(await this.store.shops.bySeller(sellerId)), reapplyDays: config.shopReapplyDays };
+  }
+
+  async reapplySellerShop(sellerId) {
+    const shop = withReapply(await this.store.shops.bySeller(sellerId));
+    if (!shop) throw new HttpError(404, 'NOT_FOUND', 'You do not have a shop yet.');
+    if (shop.status !== SHOP_STATUS.REJECTED) {
+      throw new HttpError(409, 'NOT_REJECTED', `Your shop is ${shop.status}: only a rejected shop can apply again.`);
+    }
+    if (!(await this.store.sellers.reapply(sellerId, config.shopReapplyDays))) {
+      throw new HttpError(409, 'TOO_SOON', `You can apply again from ${new Date(shop.canReapplyAt).toDateString()}.`, { canReapplyAt: shop.canReapplyAt });
+    }
+    return withReapply(await this.store.shops.bySeller(sellerId));
+  }
+
+  async saveSellerShop(sellerId, body) {
+    const name = String(body.name || '').trim();
+    const slug = String(body.slug || '').trim().toLowerCase();
+    const about = String(body.about || '').trim();
+    const returnPolicy = String(body.returnPolicy || '').trim();
+    validator()
+      .check(name.length >= 2 && name.length <= 80, 'name', 'must be 2 to 80 characters')
+      .check(SLUG.test(slug) && slug.length >= 3 && slug.length <= 60, 'slug', 'use 3 to 60 lowercase letters, digits and dashes, e.g. kavya-crafts')
+      .check(about.length <= 600, 'about', 'must be 600 characters or fewer')
+      .check(returnPolicy.length <= 1000, 'returnPolicy', 'must be 1000 characters or fewer')
+      .throwIfAny();
+    if (await this.store.shops.slugTaken(slug, sellerId)) {
+      throw new HttpError(409, 'SLUG_TAKEN', 'Another shop already uses that web address.', { slug: 'already taken' });
+    }
+    await this.store.shops.upsert(sellerId, { slug, name, about, returnPolicy });
+    return withReapply(await this.store.shops.bySeller(sellerId));
+  }
+
+  async uploadShopImage(sellerId, field, buf) {
+    const kind = Buffer.isBuffer(buf) && MAGIC.find((m) => m.ok(buf));
+    if (!kind) {
+      throw new HttpError(400, 'VALIDATION', 'Upload a PNG, JPG or WebP image (up to 2 MB).', { file: 'not a PNG, JPG or WebP image' });
+    }
+    if (!(await this.store.shops.bySeller(sellerId))) {
+      throw new HttpError(409, 'NO_SHOP', 'Save your shop details first, then add images.');
+    }
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+    const file = `shop-${sellerId}-${field}-${Date.now()}.${kind.ext}`;
+    fs.writeFileSync(path.join(UPLOAD_DIR, file), buf);
+    await this.store.shops.setImage(sellerId, field, `/api/uploads/${file}`);
+    return this.store.shops.bySeller(sellerId);
+  }
+
+  async getSellerStats(sellerId) {
+    const [products, statusCounts, cats] = await Promise.all([
+      this.store.catalog.bySeller(sellerId),
+      this.store.catalog.statusCounts(sellerId),
+      this.store.categories.all(),
+    ]);
+    const mix = cats
+      .map((c) => ({ slug: c.slug, name: c.name, parentId: c.parentId, n: products.filter((p) => p.categories.includes(c.slug)).length }))
+      .filter((c) => c.n > 0);
+    return {
+      lowStockThreshold: LOW_STOCK,
+      statusCounts,
+      products: products.map(({ id, name, stock, status, price, imageUrl, categories, featured }) => ({ id, name, stock, status, price, imageUrl, categories, featured })),
+      stockValue: products.reduce((s, p) => s + Number(p.price) * p.stock, 0),
+      categoryMix: mix,
+      sales: SALES_PENDING,
+    };
+  }
+
+  getSellerOrders(sellerId) {
+    return this.store.orders.forSeller(sellerId);
+  }
+
+  getSellerPayments(sellerId) {
+    return this.store.payments.forSeller(sellerId);
+  }
+
+  getSellerAnalytics(sellerId) {
+    return this.store.orders.sellerAnalytics(sellerId);
+  }
+
+  getOpsStock() {
+    return this.store.catalog.all();
+  }
+
+  async correctOpsStock(rawId, rawStock) {
+    const id = toInt(rawId);
+    const stock = toInt(rawStock);
+    validator().check(Number.isInteger(stock) && stock >= 0 && stock <= 100000, 'stock', 'must be a whole number, 0 or more').throwIfAny();
+    if (!(await this.store.catalog.byId(id))) throw new HttpError(404, 'NOT_FOUND', 'Product not found.');
+    await this.store.catalog.updatePriceStock(id, { price: null, stock });
+    return this.store.catalog.byId(id);
+  }
+
+  async resetOpsOrders() {
+    if (this.store.orders.reset) await this.store.orders.reset();
+    return this.store.orders.allForOps();
+  }
+
+  getOpsOrders() {
+    return this.store.orders.allForOps();
+  }
+
+  async updateOpsOrderStatus(rawId, rawStatus, rawNote, userId) {
+    const id = toInt(rawId);
+    const status = String(rawStatus || '').trim().toUpperCase();
+    const note = String(rawNote || '').trim();
+    const allowed = [ORDER_STATUS.PAID, ORDER_STATUS.PACKED, ORDER_STATUS.SHIPPED, ORDER_STATUS.DELIVERED, ORDER_STATUS.CANCELLED];
+    validator().check(allowed.includes(status), 'status', `Status must be one of: ${allowed.join(', ')}`).throwIfAny();
+    const updated = await this.store.orders.updateStatus(id, status, userId, note);
+    if (!updated) throw new HttpError(404, 'NOT_FOUND', 'Order not found.');
+    return updated;
+  }
+
+  async reportOpsOrderIssue(rawId, rawReason, rawNote, userId) {
+    const id = toInt(rawId);
+    const reason = String(rawReason || 'Fulfillment exception').trim();
+    const note = String(rawNote || '').trim();
+    const updated = await this.store.orders.updateStatus(
+      id,
+      ORDER_STATUS.CANCELLED,
+      userId,
+      `Fulfillment Failure (UC-08): ${reason}. ${note}`
+    );
+    if (!updated) throw new HttpError(404, 'NOT_FOUND', 'Order not found.');
+    return updated;
+  }
+
+  getPendingProducts() {
+    return this.store.catalog.pending();
+  }
+
+  async approveProduct(rawId) {
+    const id = toInt(rawId);
+    const p = await this.store.catalog.byId(id);
+    if (!p) throw new HttpError(404, 'NOT_FOUND', 'Product not found.');
+    if (p.status !== PRODUCT_STATUS.PENDING) throw new HttpError(409, 'NOT_PENDING', `This listing is already ${p.status}.`);
+    if (!shopVisible(p.shopStatus)) throw new HttpError(409, 'SHOP_NOT_APPROVED', `Approve the shop "${p.shopName}" first.`);
+    await this.store.catalog.approve(id);
+    return this.store.catalog.byId(id);
+  }
+
+  async listAdminCategories() {
+    const cats = await this.store.catalog.categories();
+    const usage = await Promise.all(cats.map((c) => this.store.categories.usage(c.id)));
+    return cats.map((c, i) => ({ ...c, products: usage[i].products, children: usage[i].children }));
+  }
+
+  async createAdminCategory(body) {
+    const cats = await this.store.categories.all();
+    const { name, parentId } = readCategory(body, cats);
+    const slug = String(body.slug || name).trim().toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+    validator().check(SLUG.test(slug), 'slug', 'could not make a web address from that name').throwIfAny();
+    if (cats.some((c) => c.slug === slug)) {
+      throw new HttpError(409, 'SLUG_TAKEN', `A category called "${slug}" already exists.`, { name: 'already exists' });
+    }
+    const id = await this.store.categories.create({ slug, name, parentId });
+    return { id, slug };
+  }
+
+  async updateAdminCategory(rawId, body) {
+    const id = toInt(rawId);
+    const cats = await this.store.categories.all();
+    const cat = cats.find((c) => c.id === id);
+    if (!cat) throw new HttpError(404, 'NOT_FOUND', 'Category not found.');
+    const { name, parentId } = readCategory(body, cats);
+    if (wouldLoop(cats, id, parentId)) {
+      const parent = cats.find((c) => c.id === parentId);
+      throw new HttpError(409, 'CYCLE', `Rejected: "${parent.name}" sits inside "${cat.name}", so this would create a loop.`);
+    }
+    await this.store.categories.update(id, { name, parentId });
+  }
+
+  async deleteAdminCategory(rawId) {
+    const id = toInt(rawId);
+    if (!(await this.store.categories.all()).some((c) => c.id === id)) throw new HttpError(404, 'NOT_FOUND', 'Category not found.');
+    const u = await this.store.categories.usage(id);
+    if (u.products || u.children) {
+      throw new HttpError(409, 'IN_USE', `Move its ${u.products} product link(s) and ${u.children} sub-categor${u.children === 1 ? 'y' : 'ies'} first.`, u);
+    }
+    await this.store.categories.remove(id);
+  }
+
+  async getAdminOverview() {
+    const [counts, roleRows, statusCounts, lowStock, cats, decisions, denials, shopCounts] = await Promise.all([
+      this.store.users.countByRole(),
+      this.store.roles.all(),
+      this.store.catalog.statusCounts(),
+      this.store.catalog.lowStockCount(LOW_STOCK),
+      this.store.categories.all(),
+      this.store.stats.decisionsByDay(7),
+      this.store.stats.topDenials(5),
+      this.store.sellers.countByStatus(),
+    ]);
+    return {
+      usersByRole: roleRows.map((x) => ({ name: x.name, n: Number(counts.get(x.id) || 0) })),
+      statusCounts,
+      shopCounts,
+      lowStock,
+      lowStockThreshold: LOW_STOCK,
+      categories: cats.length,
+      decisionsByDay: decisions,
+      topDenials: denials,
+      orders: SALES_PENDING,
+    };
+  }
+}
+
+module.exports = { CatalogService, SALES_PENDING, LOW_STOCK };

@@ -9,7 +9,7 @@ import { api, tokenStore, TOKEN_KEY } from './api';
 const AuthContext = createContext(null);
 
 /** Where each role lands after signing in. */
-export const homeFor = (role) => ({ ADMIN: '/admin', SELLER: '/seller', FINANCE: '/ops', WAREHOUSE_STAFF: '/ops', CEO: '/ops' }[role] || '/');
+export const homeFor = (role) => ({ ADMIN: '/admin', SELLER: '/seller', FINANCE: '/ops', WAREHOUSE_STAFF: '/ops', HR: '/ops', CEO: '/ops' }[role] || '/');
 
 /** Which sign-in page each role uses (shown when someone uses the wrong one). */
 export const PORTALS = {
@@ -17,6 +17,7 @@ export const PORTALS = {
   SELLER: { to: '/seller/login', label: 'Seller Central' },
   FINANCE: { to: '/staff/login', label: 'staff sign-in' },
   WAREHOUSE_STAFF: { to: '/staff/login', label: 'staff sign-in' },
+  HR: { to: '/staff/login', label: 'staff sign-in' },
   CEO: { to: '/staff/login', label: 'staff sign-in' },
   ADMIN: { to: '/admin/login', label: 'admin console' },
 };
