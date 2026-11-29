@@ -648,11 +648,333 @@ function WarehouseOrders() {
   );
 }
 
-const SOON = {
-  refunds: ['return', 'No refund requests', 'Customers request refunds on their own orders; approvals land here once orders exist (Sprint 2).'],
-  payments: ['wallet', 'No payments recorded', 'Transactions from the payment service will be listed here in Sprint 2.'],
-  reports: ['grid', 'No reports yet', 'Daily sales and refund reports are generated from real orders, starting Sprint 2.'],
+const TX_BADGE = {
+  SUCCESS: ['ok', 'Settled'],
+  INITIATED: ['warn', 'Pending'],
+  FAILED: ['deny', 'Failed'],
 };
+
+const REFUND_BADGE = {
+  REQUESTED: ['warn', 'Pending Review'],
+  APPROVED: ['ok', 'Approved'],
+  PAID: ['ok', 'Paid'],
+  REJECTED: ['deny', 'Rejected'],
+};
+
+function FinancePayments() {
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [q, setQ] = useState('');
+
+  useEffect(() => {
+    api('/ops/payments')
+      .then((d) => setRows(d.payments || []))
+      .catch((e) => { setError(e.message); setRows([]); });
+  }, []);
+
+  const filtered = useMemo(() => {
+    const query = q.trim().toLowerCase();
+    return (rows || []).filter((t) => {
+      if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
+      if (!query) return true;
+      return String(t.orderId).includes(query)
+        || (t.customerName || '').toLowerCase().includes(query)
+        || (t.providerRef || '').toLowerCase().includes(query)
+        || (t.method || '').toLowerCase().includes(query);
+    });
+  }, [rows, statusFilter, q]);
+
+  return (
+    <div className="pt-stack">
+      <div className="pt-head">
+        <div>
+          <h1>Payments ledger</h1>
+          <p className="muted">All customer payment transactions across UPI, Card, and Cash on Delivery.</p>
+        </div>
+      </div>
+      {error && <div className="alert error"><Icon name="alert" />{error}</div>}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <input
+          className="input"
+          style={{ maxWidth: 260 }}
+          placeholder="Search order #, customer, ref..."
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        {['ALL', 'SUCCESS', 'INITIATED', 'FAILED'].map((s) => (
+          <button
+            key={s}
+            type="button"
+            className={`btn small ${statusFilter === s ? 'primary' : ''}`}
+            onClick={() => setStatusFilter(s)}
+          >
+            {s === 'ALL' ? 'All' : TX_BADGE[s][1]}
+          </button>
+        ))}
+      </div>
+      <section className="pt-card flush">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Tx #</th>
+              <th>Order</th>
+              <th>Customer</th>
+              <th>Method</th>
+              <th>Provider Ref</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Order State</th>
+            </tr>
+          </thead>
+          <tbody>
+            {!rows ? (
+              <tr><td colSpan="8" className="muted">Loading payments...</td></tr>
+            ) : !filtered.length ? (
+              <tr><td colSpan="8" className="muted">No matching transactions.</td></tr>
+            ) : filtered.map((t) => {
+              const [cls, lbl] = TX_BADGE[t.status] || ['warn', t.status];
+              return (
+                <tr key={t.id}>
+                  <td><b>#{t.id}</b></td>
+                  <td>Order #{t.orderId}</td>
+                  <td><div><b>{t.customerName}</b><div className="small muted">{t.customerEmail}</div></div></td>
+                  <td><code>{t.method}</code></td>
+                  <td><code className="small">{t.providerRef || '—'}</code></td>
+                  <td><b>{rupees(t.amount)}</b></td>
+                  <td><span className={`badge dot ${cls}`}>{lbl}</span></td>
+                  <td><span className="badge">{t.orderStatus}</span></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}
+
+function FinanceRefunds() {
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busyId, setBusyId] = useState(null);
+  const [filter, setFilter] = useState('ALL');
+
+  const load = () => api('/ops/refunds')
+    .then((d) => setRows(d.refunds || []))
+    .catch((e) => { setError(e.message); setRows([]); });
+
+  useEffect(() => { load(); }, []);
+
+  async function decide(refundId, decision) {
+    setError('');
+    setMsg('');
+    setBusyId(refundId);
+    try {
+      await api(`/ops/refunds/${refundId}`, {
+        method: 'PATCH',
+        body: { decision, note: decision === 'APPROVED' ? 'Approved by Finance' : 'Rejected by Finance' },
+      });
+      setMsg(decision === 'APPROVED'
+        ? `Refund #${refundId} approved. Order cancelled and inventory stock restored.`
+        : `Refund #${refundId} rejected.`);
+      await load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const shown = useMemo(() => (rows || []).filter((r) => filter === 'ALL' || r.status === filter), [rows, filter]);
+
+  return (
+    <div className="pt-stack">
+      <div className="pt-head">
+        <div>
+          <h1>Refund approvals</h1>
+          <p className="muted">Approving a refund cancels the order and automatically restores item stock for Warehouse.</p>
+        </div>
+      </div>
+      {error && <div className="alert error"><Icon name="alert" />{error}</div>}
+      {msg && <div className="alert ok"><Icon name="check" />{msg}</div>}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {['ALL', 'REQUESTED', 'APPROVED', 'REJECTED'].map((s) => (
+          <button
+            key={s}
+            type="button"
+            className={`btn small ${filter === s ? 'primary' : ''}`}
+            onClick={() => setFilter(s)}
+          >
+            {s === 'ALL' ? 'All' : REFUND_BADGE[s][1]}
+          </button>
+        ))}
+      </div>
+      <section className="pt-card flush">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Refund #</th>
+              <th>Order</th>
+              <th>Customer</th>
+              <th>Reason</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th className="right">Decision</th>
+            </tr>
+          </thead>
+          <tbody>
+            {!rows ? (
+              <tr><td colSpan="7" className="muted">Loading refund requests...</td></tr>
+            ) : !shown.length ? (
+              <tr><td colSpan="7" className="muted">No refund requests in this filter.</td></tr>
+            ) : shown.map((r) => {
+              const [cls, lbl] = REFUND_BADGE[r.status] || ['warn', r.status];
+              return (
+                <tr key={r.id}>
+                  <td><b>#{r.id}</b></td>
+                  <td><div><b>Order #{r.orderId}</b><div className="small muted">{r.paymentMethod} · {r.orderStatus}</div></div></td>
+                  <td><div><b>{r.customerName}</b><div className="small muted">{r.customerEmail}</div></div></td>
+                  <td style={{ maxWidth: 260 }}>{r.reason}</td>
+                  <td><b>{rupees(r.amount)}</b></td>
+                  <td><span className={`badge dot ${cls}`}>{lbl}</span></td>
+                  <td className="right">
+                    {r.status === 'REQUESTED' ? (
+                      <div style={{ display: 'inline-flex', gap: 6 }}>
+                        <button
+                          type="button"
+                          className="btn small primary"
+                          disabled={busyId === r.id}
+                          onClick={() => decide(r.id, 'APPROVED')}
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          className="btn small"
+                          disabled={busyId === r.id}
+                          onClick={() => decide(r.id, 'REJECTED')}
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="small muted">{r.decidedByName ? `By ${r.decidedByName}` : 'Closed'}</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}
+
+function FinanceReports() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api('/ops/reports')
+      .then(setData)
+      .catch((e) => setError(e.message));
+  }, []);
+
+  if (error) return <div className="alert error"><Icon name="alert" />{error}</div>;
+  if (!data) return <div className="pt-empty"><p className="muted">Generating financial reports...</p></div>;
+
+  const { summary, byMethod, byOrderStatus, daily } = data;
+
+  return (
+    <div className="pt-stack">
+      <div className="pt-head">
+        <div>
+          <h1>Financial reports</h1>
+          <p className="muted">Live SQL aggregations across settled transactions, pending COD, and approved refunds.</p>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+        <div className="pt-card">
+          <div className="small muted">Gross Settled Revenue</div>
+          <div style={{ fontSize: 22, fontWeight: 700, marginTop: 4 }}>{rupees(summary.grossRevenue)}</div>
+          <div className="small muted">{summary.paidCount} settled txns</div>
+        </div>
+        <div className="pt-card">
+          <div className="small muted">Approved Refunds</div>
+          <div style={{ fontSize: 22, fontWeight: 700, marginTop: 4, color: '#be123c' }}>-{rupees(summary.refundedTotal)}</div>
+          <div className="small muted">{summary.openRefundCount} open requests ({rupees(summary.pendingRefunds)})</div>
+        </div>
+        <div className="pt-card">
+          <div className="small muted">Net Revenue</div>
+          <div style={{ fontSize: 22, fontWeight: 700, marginTop: 4, color: '#047857' }}>{rupees(summary.netRevenue)}</div>
+          <div className="small muted">Gross minus refunds</div>
+        </div>
+        <div className="pt-card">
+          <div className="small muted">Pending COD</div>
+          <div style={{ fontSize: 22, fontWeight: 700, marginTop: 4 }}>{rupees(summary.pendingCod)}</div>
+          <div className="small muted">{summary.totalOrders} total orders</div>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>
+        <section className="pt-card flush">
+          <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--line, #e5e7eb)', fontWeight: 600 }}>By Payment Method</div>
+          <table className="table">
+            <thead><tr><th>Method</th><th>Status</th><th>Count</th><th className="right">Total</th></tr></thead>
+            <tbody>
+              {byMethod.map((m, idx) => (
+                <tr key={idx}>
+                  <td><code>{m.method}</code></td>
+                  <td>{m.status}</td>
+                  <td>{m.count}</td>
+                  <td className="right"><b>{rupees(m.total)}</b></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="pt-card flush">
+          <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--line, #e5e7eb)', fontWeight: 600 }}>By Order Status</div>
+          <table className="table">
+            <thead><tr><th>Order Status</th><th>Orders</th><th className="right">Value</th></tr></thead>
+            <tbody>
+              {byOrderStatus.map((o, idx) => (
+                <tr key={idx}>
+                  <td><span className="badge">{o.status}</span></td>
+                  <td>{o.count}</td>
+                  <td className="right"><b>{rupees(o.total)}</b></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <section className="pt-card flush">
+        <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--line, #e5e7eb)', fontWeight: 600 }}>Daily Ledger</div>
+        <table className="table">
+          <thead><tr><th>Date</th><th>Transactions</th><th>Gross</th><th>Refunded</th><th className="right">Net</th></tr></thead>
+          <tbody>
+            {daily.map((d) => (
+              <tr key={d.day}>
+                <td><b>{d.day}</b></td>
+                <td>{d.txCount}</td>
+                <td>{rupees(d.gross)}</td>
+                <td>{rupees(d.refunded)}</td>
+                <td className="right"><b>{rupees(d.net)}</b></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}
 
 export default function OpsHome() {
   const { me, can } = useAuth();
@@ -675,7 +997,9 @@ export default function OpsHome() {
   const tab = tabs.find((t) => t.id === params.get('tab')) ? params.get('tab') : tabs[0].id;
   if (tab === 'stock') return <Stock />;
   if (tab === 'orders') return <WarehouseOrders />;
+  if (tab === 'payments') return <FinancePayments />;
+  if (tab === 'refunds') return <FinanceRefunds />;
+  if (tab === 'reports') return <FinanceReports />;
 
-  const [icon, title, text] = SOON[tab] || ['box', 'Under Development', 'This area will go live in future sprints.'];
-  return <div className="pt-empty"><Icon name={icon} /><h3>{title}</h3><p className="muted">{text}</p></div>;
+  return <div className="pt-empty"><Icon name="box" /><h3>Under Development</h3><p className="muted">This area will go live in future sprints.</p></div>;
 }

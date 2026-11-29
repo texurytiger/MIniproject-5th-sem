@@ -371,6 +371,59 @@ r.post('/customer/orders/:id/refund', requireUser, guard('refund', 'request_own'
   res.json({ ok: true, order });
 }));
 
+/* ---------- finance & multi-role payment/refund/report routes ---------- */
+r.get('/ops/payments', requireUser, guard('payment', 'read'), wrap(async (_req, res) => {
+  res.json({ payments: await data.finance.listPayments() });
+}));
+
+r.get('/ops/refunds', requireUser, guard('refund', 'approve'), wrap(async (_req, res) => {
+  res.json({ refunds: await data.finance.listRefunds() });
+}));
+
+r.patch('/ops/refunds/:id', requireUser, guard('refund', 'approve'), wrap(async (req, res) => {
+  const refundId = toInt(req.params.id);
+  const decision = String(req.body.decision || '').trim().toUpperCase();
+  const note = String(req.body.note || '').trim();
+  validator().check(['APPROVED', 'REJECTED'].includes(decision), 'decision', 'Must be APPROVED or REJECTED').throwIfAny();
+  const result = await data.finance.decideRefund({ refundId, decision, actorId: req.user.id, note });
+  if (result.error === 'NOT_FOUND') throw new HttpError(404, 'NOT_FOUND', 'Refund request not found.');
+  if (result.error === 'ALREADY_DECIDED') throw new HttpError(409, 'CONFLICT', `Refund already ${result.status.toLowerCase()}.`);
+  res.json({ ok: true, refund: result.refund });
+}));
+
+r.get('/ops/reports', requireUser, guard('report', 'read'), wrap(async (_req, res) => {
+  res.json(await data.finance.reports());
+}));
+
+/** Customer-scoped read-only payment & refund endpoints (enforces customer_id === req.user.id). */
+r.get('/my/payments', requireUser, guard('payment', 'read_own'), wrap(async (req, res) => {
+  res.json({ payments: await data.finance.myPayments(req.user.id) });
+}));
+
+r.get('/my/refunds', requireUser, guard('refund', 'request_own'), wrap(async (req, res) => {
+  res.json({ refunds: await data.finance.myRefunds(req.user.id) });
+}));
+
+r.post('/my/refunds', requireUser, guard('refund', 'request_own'), wrap(async (req, res) => {
+  const orderId = toInt(req.body.orderId);
+  const reason = String(req.body.reason || '').trim();
+  validator()
+    .check(Number.isInteger(orderId) && orderId > 0, 'orderId', 'Valid order ID required')
+    .check(reason.length >= 5 && reason.length <= 300, 'reason', 'Reason must be 5 to 300 characters')
+    .throwIfAny();
+  const result = await data.finance.requestRefund({ orderId, customerId: req.user.id, reason });
+  if (result.error === 'NOT_FOUND') throw new HttpError(404, 'NOT_FOUND', 'Order not found for your account.');
+  if (result.error === 'ALREADY_CANCELLED') throw new HttpError(409, 'CONFLICT', 'Order is already cancelled.');
+  if (result.error === 'DUPLICATE_REFUND') throw new HttpError(409, 'CONFLICT', 'A refund request already exists for this order.');
+  if (result.error === 'NO_PAID_TX') throw new HttpError(400, 'NOT_PAID', 'Only paid orders can be refunded.');
+  res.status(201).json({ ok: true, refundId: result.id });
+}));
+
+/** Seller-scoped settlements (shows only orders containing this seller's items). */
+r.get('/seller/payments', requireUser, guard('product', 'create'), wrap(async (req, res) => {
+  res.json({ payments: await data.finance.sellerPayments(req.user.id) });
+}));
+
 /** Listings waiting for approval (admin approvals page). */
 r.get('/admin/products', requireUser, guard('product', 'approve'), wrap(async (_req, res) => {
   res.json({ products: await data.catalog.pending() });

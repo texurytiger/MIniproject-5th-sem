@@ -657,6 +657,59 @@ function MyShop({ products, setProducts, shop, setShop, locked }) {
 }
 
 /* =================== page =================== */
+function SellerPayments() {
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api('/seller/payments')
+      .then((d) => setRows(d.payments || []))
+      .catch((e) => { setError(e.message); setRows([]); });
+  }, []);
+  return (
+    <div className="pt-stack">
+      <div className="pt-head">
+        <div>
+          <h1>Your order settlements</h1>
+          <p className="muted">Read-only settlement ledger for orders containing your products. Approved refunds cancel payout.</p>
+        </div>
+      </div>
+      {error && <div className="alert error"><Icon name="alert" />{error}</div>}
+      <section className="pt-card flush">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Items</th>
+              <th>Method</th>
+              <th>Payment</th>
+              <th>Order Status</th>
+              <th>Refund</th>
+              <th className="right">Your Gross</th>
+            </tr>
+          </thead>
+          <tbody>
+            {!rows ? (
+              <tr><td colSpan="7" className="muted">Loading settlements...</td></tr>
+            ) : !rows.length ? (
+              <tr><td colSpan="7" className="muted">No orders for your products yet.</td></tr>
+            ) : rows.map((p) => (
+              <tr key={p.orderId}>
+                <td><b>#{p.orderId}</b></td>
+                <td>{p.itemCount} unit(s)</td>
+                <td><code>{p.paymentMethod || '—'}</code></td>
+                <td>{p.paymentStatus || '—'}</td>
+                <td><span className="badge">{p.orderStatus}</span></td>
+                <td>{p.refundStatus ? <span className="badge">{p.refundStatus}</span> : '—'}</td>
+                <td className="right"><b>{rupees(p.sellerGross)}</b></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}
+
 export default function SellerHome() {
   const { me } = useAuth();
   const [params] = useSearchParams();
@@ -678,7 +731,7 @@ export default function SellerHome() {
 
   const gate = <ShopGate shop={shop} reapplyDays={reapplyDays} onShop={setShop} />;
   if (tab === 'orders') return <>{gate}<Soon icon="box" title="No orders yet" text="Orders for your products appear here once checkout is built (E2 order service)." /></>;
-  if (tab === 'payments') return <>{gate}<Soon icon="wallet" title="No payments yet" text="Settlements for your orders will be listed here after the payment service is built (E2)." /></>;
+  if (tab === 'payments') return <>{gate}<SellerPayments /></>;
 
   return (
     <>

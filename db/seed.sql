@@ -132,3 +132,15 @@ INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, 
  (4, 'PACKED', 'SHIPPED', 6, 'Dispatched via BlueDart Express (AWB: TRK-T3-99214)'),
  (5, NULL, 'PENDING_PAYMENT', 2, 'Order placed by customer'),
  (5, 'PENDING_PAYMENT', 'PAID', NULL, 'Payment settled via NetBanking');
+
+-- Seed transactions & refund requests for Finance (payments, refund approval, reports)
+INSERT INTO transactions (id, order_id, amount, method, status, idempotency_key, provider_ref) VALUES
+ (1, 1, 59000.00, 'MOCK_UPI',  'SUCCESS',   '11111111-1111-4111-8111-111111111101', 'UPI-T3-10001'),
+ (2, 2, 14150.00, 'MOCK_CARD', 'SUCCESS',   '11111111-1111-4111-8111-111111111102', 'CARD-T3-10002'),
+ (3, 3,  4100.00, 'MOCK_CARD', 'SUCCESS',   '11111111-1111-4111-8111-111111111103', 'CARD-T3-10003'),
+ (4, 4, 55000.00, 'MOCK_UPI',  'SUCCESS',   '11111111-1111-4111-8111-111111111104', 'UPI-T3-10004'),
+ (5, 5, 110000.00,'MOCK_COD',  'INITIATED', '11111111-1111-4111-8111-111111111105', 'COD-T3-10005');
+
+INSERT INTO refunds (id, order_id, transaction_id, amount, reason, status, requested_by) VALUES
+ (1, 2, 2, 14150.00, 'Ordered wrong variant by mistake', 'REQUESTED', 2),
+ (2, 3, 3,  4100.00, 'Duplicate order placed',           'REQUESTED', 2);
