@@ -11,6 +11,7 @@ const ROLES = [
   { id: 5, name: 'WAREHOUSE_STAFF', description: 'Packs and ships orders, keeps stock accurate', parentRoleId: 3, staffLogin: true },
   { id: 6, name: 'SELLER', description: 'Lists products and manages own inventory', parentRoleId: null, staffLogin: false },
   { id: 7, name: 'CEO', description: 'Future scope: oversight (no permissions yet)', parentRoleId: null, staffLogin: true },
+  { id: 8, name: 'HR', description: 'Human resources: reviews job applicants and hiring pipeline', parentRoleId: 3, staffLogin: true },
 ];
 
 const GRANTS = [
@@ -21,6 +22,9 @@ const GRANTS = [
   { roleId: 1, perm: 'product:approve' }, { roleId: 1, perm: 'stock:read' }, { roleId: 1, perm: 'stock:update' },
   { roleId: 1, perm: 'order:read' }, { roleId: 1, perm: 'order:update_status' }, { roleId: 1, perm: 'payment:read' },
   { roleId: 1, perm: 'refund:approve' }, { roleId: 1, perm: 'report:read' }, { roleId: 1, perm: 'category:manage' },
+  { roleId: 1, perm: 'candidate:read' }, { roleId: 1, perm: 'candidate:update' },
+  // HR
+  { roleId: 8, perm: 'candidate:read' }, { roleId: 8, perm: 'candidate:update' },
   // Customer
   { roleId: 2, perm: 'product:read' }, { roleId: 2, perm: 'order:create' }, { roleId: 2, perm: 'order:read_own' },
   { roleId: 2, perm: 'order:cancel_own' }, { roleId: 2, perm: 'payment:create' }, { roleId: 2, perm: 'payment:read_own' },
@@ -47,6 +51,7 @@ const USERS = [
   { id: 5, name: 'Priya Finance', email: 'finance@team3.test', passwordHash: HASH, roleId: 4, role: 'FINANCE', isActive: true, tokenVersion: 0, failedLogins: 0, lockedUntil: null },
   { id: 6, name: 'Rahul Warehouse', email: 'warehouse@team3.test', passwordHash: HASH, roleId: 5, role: 'WAREHOUSE_STAFF', isActive: true, tokenVersion: 0, failedLogins: 0, lockedUntil: null },
   { id: 7, name: 'Vikram CEO', email: 'ceo@team3.test', passwordHash: HASH, roleId: 7, role: 'CEO', isActive: true, tokenVersion: 0, failedLogins: 0, lockedUntil: null },
+  { id: 9, name: 'Meera HR', email: 'hr@team3.test', passwordHash: HASH, roleId: 8, role: 'HR', isActive: true, tokenVersion: 0, failedLogins: 0, lockedUntil: null },
 ];
 
 const CATEGORIES = [

@@ -3,6 +3,7 @@
  * Other engines call these functions; they never import the pool or write queries themselves.
  */
 const pool = require('../../core/db');
+const config = require('../../config');
 
 const userCols = `u.id, u.name, u.email, u.role_id AS roleId, r.name AS role, u.is_active AS isActive,
   u.token_version AS tokenVersion, u.failed_logins AS failedLogins, u.locked_until AS lockedUntil,
@@ -255,6 +256,28 @@ const catalog = {
          status = CASE WHEN status = 'PENDING' THEN 'PENDING' WHEN COALESCE(?, stock) = 0 THEN 'SOLD_OUT' ELSE 'APPROVED' END
        WHERE id = ?`, [price, stock, stock, id]);
   },
+  /** Update name, description, price, and/or stock. Null fields keep their existing values. */
+  async updateDetails(id, { name = null, description = null, price = null, stock = null }) {
+    await pool.query(
+      `UPDATE products
+          SET name = COALESCE(?, name),
+              description = COALESCE(?, description),
+              price = COALESCE(?, price),
+              stock = COALESCE(?, stock),
+              status = CASE
+                WHEN status = 'PENDING' THEN 'PENDING'
+                WHEN COALESCE(?, stock) = 0 THEN 'SOLD_OUT'
+                ELSE 'APPROVED'
+              END
+        WHERE id = ?`,
+      [name, description, price, stock, stock, id]
+    );
+  },
+  async usage(id) {
+    const [[r]] = await pool.query('SELECT COUNT(*) AS orders FROM order_items WHERE product_id = ?', [id]);
+    return { orders: Number(r.orders) };
+  },
+  remove: (id) => pool.query('DELETE FROM products WHERE id = ?', [id]),
   approve: (id) => pool.query("UPDATE products SET status = IF(stock = 0, 'SOLD_OUT', 'APPROVED') WHERE id = ? AND status = 'PENDING'", [id]),
   /** Create a new catalog item with its categories in ONE transaction. */
   async create({ sellerId, name, description, price, mrp, stock, image, imageUrl, categoryIds }) {
@@ -392,7 +415,8 @@ const orders = {
               oi.quantity, oi.line_total AS lineTotal, p.image, p.stock
          FROM order_items oi
          LEFT JOIN products p ON p.id = oi.product_id
-        WHERE oi.order_id IN (${orderIds.join(',')})`
+        WHERE oi.order_id IN (?)`,
+      [orderIds]
     );
     const byOrder = new Map();
     items.forEach((it) => {
@@ -484,11 +508,358 @@ const orders = {
     );
     return this.byId(id);
   },
+  /** Create a PENDING_PAYMENT order with items in ascending product_id lock order. */
+  async create({ customerId, items, shippingName, shippingAddress, shippingPincode, shippingPhone, shippingFee = 0 }) {
+    const c = await pool.getConnection();
+    try {
+      await c.beginTransaction();
+      const sorted = [...items].sort((a, b) => a.productId - b.productId);
+      const ids = sorted.map((it) => it.productId);
+      const [prodRows] = await c.query(
+        'SELECT id, seller_id AS sellerId, name, price, stock, status FROM products WHERE id IN (?) ORDER BY id FOR UPDATE',
+        [ids]
+      );
+      const byId = new Map(prodRows.map((p) => [p.id, p]));
+      let subtotal = 0;
+      const lines = sorted.map((it) => {
+        const p = byId.get(it.productId);
+        if (!p) {
+          const e = new Error(`Product ${it.productId} not found.`);
+          e.code = 'PRODUCT_NOT_FOUND';
+          throw e;
+        }
+        const unitPrice = Number(p.price);
+        const lineTotal = unitPrice * it.quantity;
+        subtotal += lineTotal;
+        return { productId: p.id, sellerId: p.sellerId, name: p.name, unitPrice, quantity: it.quantity, lineTotal };
+      });
+      const total = subtotal + Number(shippingFee || 0);
+      const [ordRes] = await c.query(
+        `INSERT INTO orders (customer_id, status, subtotal, shipping_fee, total, shipping_name, shipping_address, shipping_pincode, shipping_phone)
+         VALUES (?, 'PENDING_PAYMENT', ?, ?, ?, ?, ?, ?, ?)`,
+        [customerId, subtotal, Number(shippingFee || 0), total, shippingName, shippingAddress, shippingPincode, shippingPhone]
+      );
+      const orderId = ordRes.insertId;
+      await c.query(
+        'INSERT INTO order_items (order_id, product_id, seller_id, name, unit_price, quantity, line_total) VALUES ?',
+        [lines.map((l) => [orderId, l.productId, l.sellerId, l.name, l.unitPrice, l.quantity, l.lineTotal])]
+      );
+      await c.query(
+        "INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, NULL, 'PENDING_PAYMENT', ?, 'Order created')",
+        [orderId, customerId]
+      );
+      await c.commit();
+      return this.byId(orderId);
+    } catch (e) {
+      await c.rollback();
+      throw e;
+    } finally {
+      c.release();
+    }
+  },
+  async byCustomer(customerId) {
+    const [orderRows] = await pool.query(
+      `SELECT id, customer_id AS customerId, status, subtotal, shipping_fee AS shippingFee, total,
+              shipping_name AS shippingName, shipping_address AS shippingAddress,
+              shipping_pincode AS shippingPincode, shipping_phone AS shippingPhone,
+              created_at AS createdAt, updated_at AS updatedAt
+         FROM orders WHERE customer_id = ? ORDER BY id DESC`,
+      [customerId]
+    );
+    if (!orderRows.length) return [];
+    const orderIds = orderRows.map((o) => o.id);
+    const [items] = await pool.query(
+      `SELECT oi.order_id AS orderId, oi.product_id AS productId, oi.seller_id AS sellerId, oi.name,
+              oi.unit_price AS unitPrice, oi.quantity, oi.line_total AS lineTotal
+         FROM order_items oi WHERE oi.order_id IN (?)`,
+      [orderIds]
+    );
+    const byOrder = new Map();
+    items.forEach((it) => {
+      if (!byOrder.has(it.orderId)) byOrder.set(it.orderId, []);
+      byOrder.get(it.orderId).push({
+        productId: it.productId,
+        sellerId: it.sellerId,
+        name: it.name,
+        unitPrice: Number(it.unitPrice),
+        quantity: it.quantity,
+        lineTotal: Number(it.lineTotal),
+      });
+    });
+    return orderRows.map((o) => ({
+      ...o,
+      subtotal: Number(o.subtotal),
+      shippingFee: Number(o.shippingFee),
+      total: Number(o.total),
+      items: byOrder.get(o.id) || [],
+    }));
+  },
+  /** Seller-scoped orders: returns ONLY line items and totals belonging to sellerId. */
+  async forSeller(sellerId) {
+    const [orderRows] = await pool.query(
+      `SELECT DISTINCT o.id, o.status, o.created_at AS createdAt, o.updated_at AS updatedAt,
+              o.shipping_name AS customerName,
+              (SELECT t.method FROM transactions t WHERE t.order_id = o.id ORDER BY t.id DESC LIMIT 1) AS paymentMethod,
+              (SELECT t.status FROM transactions t WHERE t.order_id = o.id ORDER BY t.id DESC LIMIT 1) AS paymentStatus
+         FROM orders o
+         JOIN order_items oi ON oi.order_id = o.id
+        WHERE oi.seller_id = ?
+        ORDER BY o.id DESC`,
+      [sellerId]
+    );
+    if (!orderRows.length) return [];
+    const orderIds = orderRows.map((o) => o.id);
+    const [items] = await pool.query(
+      `SELECT oi.order_id AS orderId, oi.product_id AS productId, oi.name, oi.unit_price AS unitPrice,
+              oi.quantity, oi.line_total AS lineTotal, p.image, p.image_url AS imageUrl
+         FROM order_items oi
+         LEFT JOIN products p ON p.id = oi.product_id
+        WHERE oi.seller_id = ? AND oi.order_id IN (?)
+        ORDER BY oi.product_id`,
+      [sellerId, orderIds]
+    );
+    const byOrder = new Map();
+    items.forEach((it) => {
+      if (!byOrder.has(it.orderId)) byOrder.set(it.orderId, []);
+      byOrder.get(it.orderId).push({
+        productId: it.productId,
+        name: it.name,
+        unitPrice: Number(it.unitPrice),
+        quantity: it.quantity,
+        lineTotal: Number(it.lineTotal),
+        image: it.image,
+        imageUrl: it.imageUrl,
+      });
+    });
+    return orderRows.map((o) => {
+      const sellerItems = byOrder.get(o.id) || [];
+      const total = sellerItems.reduce((s, it) => s + it.lineTotal, 0);
+      const itemCount = sellerItems.reduce((s, it) => s + it.quantity, 0);
+      return {
+        orderId: o.id,
+        status: o.status,
+        customerName: o.customerName,
+        paymentMethod: o.paymentMethod || null,
+        paymentStatus: o.paymentStatus || null,
+        itemCount,
+        total,
+        createdAt: o.createdAt,
+        updatedAt: o.updatedAt,
+        items: sellerItems,
+      };
+    });
+  },
+  /** Seller-scoped revenue & unit aggregates (excludes CANCELLED and PENDING_PAYMENT orders). */
+  async sellerAnalytics(sellerId) {
+    const [byProduct] = await pool.query(
+      `SELECT oi.product_id AS productId, oi.name,
+              SUM(oi.quantity) AS unitsSold,
+              SUM(oi.line_total) AS revenue,
+              COUNT(DISTINCT oi.order_id) AS orders
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+        WHERE oi.seller_id = ? AND o.status IN ('PAID','PACKED','SHIPPED','DELIVERED')
+        GROUP BY oi.product_id, oi.name
+        ORDER BY revenue DESC, unitsSold DESC`,
+      [sellerId]
+    );
+    const [byDay] = await pool.query(
+      `SELECT DATE_FORMAT(o.created_at, '%Y-%m-%d') AS day,
+              SUM(oi.quantity) AS units,
+              SUM(oi.line_total) AS revenue,
+              COUNT(DISTINCT o.id) AS orders
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+        WHERE oi.seller_id = ? AND o.status IN ('PAID','PACKED','SHIPPED','DELIVERED')
+        GROUP BY day
+        ORDER BY day ASC`,
+      [sellerId]
+    );
+    const [byMonth] = await pool.query(
+      `SELECT DATE_FORMAT(o.created_at, '%Y-%m') AS month,
+              SUM(oi.quantity) AS units,
+              SUM(oi.line_total) AS revenue,
+              COUNT(DISTINCT o.id) AS orders
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+        WHERE oi.seller_id = ? AND o.status IN ('PAID','PACKED','SHIPPED','DELIVERED')
+        GROUP BY month
+        ORDER BY month ASC`,
+      [sellerId]
+    );
+    const [byProductMonth] = await pool.query(
+      `SELECT oi.product_id AS productId, DATE_FORMAT(o.created_at, '%Y-%m') AS month,
+              SUM(oi.quantity) AS units, SUM(oi.line_total) AS revenue
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+        WHERE oi.seller_id = ? AND o.status IN ('PAID','PACKED','SHIPPED','DELIVERED')
+        GROUP BY oi.product_id, month
+        ORDER BY month ASC`,
+      [sellerId]
+    );
+    const shapedProducts = byProduct.map((r) => ({
+      productId: r.productId,
+      name: r.name,
+      unitsSold: Number(r.unitsSold),
+      revenue: Number(r.revenue),
+      orders: Number(r.orders),
+    }));
+    return {
+      available: true,
+      totals: {
+        orders: byDay.reduce((s, d) => s + Number(d.orders), 0),
+        unitsSold: shapedProducts.reduce((s, p) => s + p.unitsSold, 0),
+        revenue: shapedProducts.reduce((s, p) => s + p.revenue, 0),
+      },
+      byProduct: shapedProducts,
+      byDay: byDay.map((r) => ({ day: r.day, units: Number(r.units), revenue: Number(r.revenue), orders: Number(r.orders) })),
+      byMonth: byMonth.map((r) => ({ month: r.month, units: Number(r.units), revenue: Number(r.revenue), orders: Number(r.orders) })),
+      byProductMonth: byProductMonth.map((r) => ({ productId: r.productId, month: r.month, units: Number(r.units), revenue: Number(r.revenue) })),
+    };
+  },
 };
 
-const fallback = require('./fallback');
+const txCols = `t.id, t.order_id AS orderId, t.amount, t.method, t.status, t.idempotency_key AS idempotencyKey,
+  t.provider_ref AS providerRef, t.failure_reason AS failureReason, t.created_at AS createdAt, t.updated_at AS updatedAt`;
 
-function safe(target, entityName) {
+const payments = {
+  async byIdempotencyKey(key) {
+    const [rows] = await pool.query(`SELECT ${txCols} FROM transactions t WHERE t.idempotency_key = ?`, [key]);
+    return rows[0] ? { ...rows[0], amount: Number(rows[0].amount) } : null;
+  },
+  async byOrder(orderId) {
+    const [rows] = await pool.query(`SELECT ${txCols} FROM transactions t WHERE t.order_id = ? ORDER BY t.id DESC`, [orderId]);
+    return rows.map((r) => ({ ...r, amount: Number(r.amount) }));
+  },
+  async byCustomer(customerId) {
+    const [rows] = await pool.query(
+      `SELECT ${txCols}, o.status AS orderStatus, o.total AS orderTotal
+         FROM transactions t
+         JOIN orders o ON o.id = t.order_id
+        WHERE o.customer_id = ?
+        ORDER BY t.id DESC`,
+      [customerId]
+    );
+    return rows.map((r) => ({ ...r, amount: Number(r.amount), orderTotal: Number(r.orderTotal) }));
+  },
+  /** Seller-scoped payments: sums only the seller's line_total within each order's transactions. */
+  async forSeller(sellerId) {
+    const [rows] = await pool.query(
+      `SELECT t.id AS paymentId, t.order_id AS orderId, t.method, t.status,
+              t.provider_ref AS providerRef, t.failure_reason AS failureReason,
+              t.created_at AS createdAt, o.status AS orderStatus,
+              SUM(oi.line_total) AS amount, SUM(oi.quantity) AS itemCount
+         FROM transactions t
+         JOIN orders o ON o.id = t.order_id
+         JOIN order_items oi ON oi.order_id = o.id
+        WHERE oi.seller_id = ?
+        GROUP BY t.id, t.order_id, t.method, t.status, t.provider_ref, t.failure_reason, t.created_at, o.status
+        ORDER BY t.id DESC`,
+      [sellerId]
+    );
+    return rows.map((r) => ({ ...r, amount: Number(r.amount), itemCount: Number(r.itemCount) }));
+  },
+  async allForOps() {
+    const [rows] = await pool.query(
+      `SELECT ${txCols}, o.status AS orderStatus, u.name AS customerName, u.email AS customerEmail
+         FROM transactions t
+         JOIN orders o ON o.id = t.order_id
+         JOIN users u ON u.id = o.customer_id
+        ORDER BY t.id DESC`
+    );
+    return rows.map((r) => ({ ...r, amount: Number(r.amount) }));
+  },
+  /**
+   * Persist a simulated payment in ONE transaction:
+   * inserts PENDING -> updates to SUCCESS/FAILED -> on SUCCESS marks order PAID + writes order_status_history.
+   */
+  async recordPayment({ orderId, amount, method, finalStatus, idempotencyKey, providerRef, failureReason, note, actorId }) {
+    const c = await pool.getConnection();
+    try {
+      await c.beginTransaction();
+      const [[ord]] = await c.query('SELECT id, status, total FROM orders WHERE id = ? FOR UPDATE', [orderId]);
+      if (!ord) {
+        const e = new Error('Order not found.');
+        e.code = 'ORDER_NOT_FOUND';
+        throw e;
+      }
+      const [ins] = await c.query(
+        `INSERT INTO transactions (order_id, amount, method, status, idempotency_key, provider_ref, failure_reason)
+         VALUES (?, ?, ?, 'PENDING', ?, NULL, NULL)`,
+        [orderId, amount, method, idempotencyKey]
+      );
+      const txId = ins.insertId;
+      await c.query(
+        'UPDATE transactions SET status = ?, provider_ref = ?, failure_reason = ? WHERE id = ?',
+        [finalStatus, providerRef || null, failureReason || null, txId]
+      );
+      if (finalStatus === 'SUCCESS') {
+        await c.query("UPDATE orders SET status = 'PAID' WHERE id = ?", [orderId]);
+        await c.query(
+          "INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, ?, 'PAID', ?, ?)",
+          [orderId, ord.status, actorId || null, note || `Mock payment confirmed via ${method}`]
+        );
+      }
+      await c.commit();
+      const [txRows] = await pool.query(`SELECT ${txCols} FROM transactions t WHERE t.id = ?`, [txId]);
+      const tx = { ...txRows[0], amount: Number(txRows[0].amount) };
+      const order = await orders.byId(orderId);
+      return { transaction: tx, order };
+    } catch (e) {
+      await c.rollback();
+      throw e;
+    } finally {
+      c.release();
+    }
+  },
+};
+
+const candidateCols = `c.id, c.name, c.email, c.phone, c.role_applied AS roleApplied,
+  c.experience_years AS experienceYears, c.resume_note AS resumeNote, c.status,
+  c.reviewed_by AS reviewedBy, u.name AS reviewedByName,
+  c.created_at AS createdAt, c.updated_at AS updatedAt`;
+
+const candidates = {
+  async list({ status = null, q = null } = {}) {
+    const where = [];
+    const args = [];
+    if (status) {
+      where.push('c.status = ?');
+      args.push(status);
+    }
+    if (q) {
+      where.push('(c.name LIKE ? OR c.email LIKE ? OR c.role_applied LIKE ?)');
+      args.push(`%${q}%`, `%${q}%`, `%${q}%`);
+    }
+    const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    const [rows] = await pool.query(
+      `SELECT ${candidateCols} FROM candidates c LEFT JOIN users u ON u.id = c.reviewed_by ${w} ORDER BY c.id DESC`,
+      args
+    );
+    return rows.map((r) => ({ ...r, experienceYears: Number(r.experienceYears) }));
+  },
+  async byId(id) {
+    const [rows] = await pool.query(
+      `SELECT ${candidateCols} FROM candidates c LEFT JOIN users u ON u.id = c.reviewed_by WHERE c.id = ?`,
+      [id]
+    );
+    return rows[0] ? { ...rows[0], experienceYears: Number(rows[0].experienceYears) } : null;
+  },
+  async updateStatus(id, status, reviewedBy) {
+    await pool.query('UPDATE candidates SET status = ?, reviewed_by = ? WHERE id = ?', [status, reviewedBy, id]);
+    return this.byId(id);
+  },
+  async countsByStatus() {
+    const [rows] = await pool.query('SELECT status, COUNT(*) AS n FROM candidates GROUP BY status');
+    const statuses = ['APPLIED', 'SHORTLISTED', 'INTERVIEWED', 'OFFERED', 'REJECTED'];
+    return Object.fromEntries(statuses.map((s) => [s, Number((rows.find((r) => r.status === s) || {}).n || 0)]));
+  },
+};
+
+const fallback = config.allowMemoryFallback ? require('./fallback') : null;
+
+function wrapWithFallback(target, entityName) {
+  if (!config.allowMemoryFallback) return target;
   const handler = {};
   for (const [key, fn] of Object.entries(target)) {
     if (typeof fn === 'function') {
@@ -497,7 +868,7 @@ function safe(target, entityName) {
           return await fn(...args);
         } catch (err) {
           if (/ECONNREFUSED|PROTOCOL_CONNECTION_LOST|ETIMEDOUT|ER_BAD_DB_ERROR/.test(err.code || '')) {
-            if (fallback[entityName] && typeof fallback[entityName][key] === 'function') {
+            if (fallback && fallback[entityName] && typeof fallback[entityName][key] === 'function') {
               return await fallback[entityName][key](...args);
             }
           }
@@ -512,15 +883,17 @@ function safe(target, entityName) {
 }
 
 module.exports = {
-  users: safe(users, 'users'),
-  sellers: safe(sellers, 'sellers'),
-  roles: safe(roles, 'roles'),
-  permissions: safe(permissions, 'permissions'),
-  audit: safe(audit, 'audit'),
-  catalog: safe(catalog, 'catalog'),
-  categories: safe(categories, 'categories'),
-  shops: safe(shops, 'shops'),
-  stats: safe(stats, 'stats'),
-  orders: safe(orders, 'orders'),
-  ping: () => pool.query('SELECT 1').catch(() => true),
+  users: wrapWithFallback(users, 'users'),
+  sellers: wrapWithFallback(sellers, 'sellers'),
+  roles: wrapWithFallback(roles, 'roles'),
+  permissions: wrapWithFallback(permissions, 'permissions'),
+  audit: wrapWithFallback(audit, 'audit'),
+  catalog: wrapWithFallback(catalog, 'catalog'),
+  categories: wrapWithFallback(categories, 'categories'),
+  shops: wrapWithFallback(shops, 'shops'),
+  stats: wrapWithFallback(stats, 'stats'),
+  orders: wrapWithFallback(orders, 'orders'),
+  payments: wrapWithFallback(payments, 'payments'),
+  candidates: wrapWithFallback(candidates, 'candidates'),
+  ping: () => (config.allowMemoryFallback ? pool.query('SELECT 1').catch(() => true) : pool.query('SELECT 1')),
 };

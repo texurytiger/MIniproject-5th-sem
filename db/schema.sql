@@ -3,10 +3,16 @@
 -- Run with: npm run db:reset   (drops and recreates everything, then loads seed.sql)
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS invoices, refunds, transactions, order_status_history, order_items, orders,
+DROP TABLE IF EXISTS candidates, schema_migrations, invoices, refunds, transactions, order_status_history, order_items, orders,
   product_availability, stock, product_images,
   audit_log, product_categories, shops, products, categories, role_permissions, users, permissions, roles;
 SET FOREIGN_KEY_CHECKS = 1;
+
+CREATE TABLE schema_migrations (
+  id         INT PRIMARY KEY AUTO_INCREMENT,
+  filename   VARCHAR(255) NOT NULL UNIQUE,
+  applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 
 -- Role tree: parent_role_id points UP. A child inherits every permission of its ancestors.
 CREATE TABLE roles (
@@ -221,14 +227,32 @@ CREATE TABLE transactions (
   id              BIGINT PRIMARY KEY AUTO_INCREMENT,
   order_id        INT NOT NULL,
   amount          DECIMAL(12,2) NOT NULL CHECK (amount > 0),
-  method          ENUM('MOCK_CARD','MOCK_UPI','MOCK_COD') NOT NULL,
-  status          ENUM('INITIATED','SUCCESS','FAILED') NOT NULL DEFAULT 'INITIATED',
+  method          ENUM('UPI','CARD','NETBANKING') NOT NULL,
+  status          ENUM('PENDING','SUCCESS','FAILED') NOT NULL DEFAULT 'PENDING',
   idempotency_key CHAR(36) NOT NULL UNIQUE,          -- the same payment request sent twice is charged once
   provider_ref    VARCHAR(64) NULL,                  -- reference returned by the simulator
+  failure_reason  VARCHAR(200) NULL,
   created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_tx_order FOREIGN KEY (order_id) REFERENCES orders(id),
   KEY ix_tx_order (order_id)
+);
+
+-- HR: Job applicant pipeline (E2 Candidate state machine).
+CREATE TABLE candidates (
+  id               INT PRIMARY KEY AUTO_INCREMENT,
+  name             VARCHAR(100) NOT NULL,
+  email            VARCHAR(120) NOT NULL,
+  phone            VARCHAR(20)  NOT NULL DEFAULT '',
+  role_applied     VARCHAR(80)  NOT NULL,
+  experience_years DECIMAL(4,1) NOT NULL DEFAULT 0,
+  resume_note      VARCHAR(500) NOT NULL DEFAULT '',
+  status           ENUM('APPLIED','SHORTLISTED','INTERVIEWED','OFFERED','REJECTED') NOT NULL DEFAULT 'APPLIED',
+  reviewed_by      INT NULL,
+  created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_cand_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
+  KEY ix_cand_status (status, id)
 );
 
 -- Customer cancels -> Finance approves or rejects -> money goes back through the simulator.

@@ -8,7 +8,8 @@ INSERT INTO roles (id, name, description, parent_role_id, staff_login) VALUES
  (4, 'FINANCE',         'Payments, refunds and financial reports',           3,    1),
  (5, 'WAREHOUSE_STAFF', 'Packs and ships orders, keeps stock accurate',      3,    1),
  (6, 'SELLER',          'Lists products and manages own inventory',          NULL, 0),
- (7, 'CEO',             'Future scope: oversight (no permissions yet)',      NULL, 1);
+ (7, 'CEO',             'Future scope: oversight (no permissions yet)',      NULL, 1),
+ (8, 'HR',              'Human resources: reviews job applicants and hiring pipeline', 3, 1);
 
 INSERT INTO permissions (resource, action, description) VALUES
  ('user','read','See every user account'),
@@ -41,12 +42,14 @@ INSERT INTO permissions (resource, action, description) VALUES
  ('shop','update_own','Customise your own shop page'),
  -- added for seller approval (appended so existing permission ids do not move)
  ('user','approve','Approve or reject seller shops'),
- ('user','delete','Delete an account permanently');
+ ('user','delete','Delete an account permanently'),
+ ('candidate','read','View job applicants and hiring pipeline'),
+ ('candidate','update','Advance or reject job applicants');
 
 -- helper: grant by name
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON
- (r.name = 'ADMIN' AND p.resource IN ('user','role','audit','product','stock','order','payment','refund','report','category')
+ (r.name = 'ADMIN' AND p.resource IN ('user','role','audit','product','stock','order','payment','refund','report','category','candidate')
                    AND (p.action NOT LIKE '%\_own' OR p.resource = 'user')
                    -- admin runs the platform; it does not shop, so no order:create / payment:create
                    AND CONCAT(p.resource,':',p.action) NOT IN ('order:create','payment:create'))
@@ -56,6 +59,7 @@ SELECT r.id, p.id FROM roles r JOIN permissions p ON
  OR (r.name = 'EMPLOYEE' AND CONCAT(p.resource,':',p.action) IN ('product:read','user:read_own','user:update_own'))
  OR (r.name = 'FINANCE' AND CONCAT(p.resource,':',p.action) IN ('order:read','payment:read','refund:approve','report:read'))
  OR (r.name = 'WAREHOUSE_STAFF' AND CONCAT(p.resource,':',p.action) IN ('order:read','order:update_status','stock:read','stock:update'))
+ OR (r.name = 'HR' AND CONCAT(p.resource,':',p.action) IN ('candidate:read','candidate:update'))
  OR (r.name = 'SELLER' AND CONCAT(p.resource,':',p.action) IN
      ('product:read','product:create','product:update_own','product:delete_own','stock:read','user:read_own','user:update_own',
       'shop:update_own'));
@@ -69,7 +73,8 @@ INSERT INTO users (id, name, email, password_hash, role_id, is_active) VALUES
  (5, 'Priya Finance',   'finance@team3.test',   '$2b$10$KIMPw0dfl5svl90Qyva9aesnZeCvQ6lUrRl14FDBu2JTvWRMJ24ly', 4, 1),
  (6, 'Rahul Warehouse', 'warehouse@team3.test', '$2b$10$KIMPw0dfl5svl90Qyva9aesnZeCvQ6lUrRl14FDBu2JTvWRMJ24ly', 5, 1),
  (7, 'Vikram CEO',      'ceo@team3.test',       '$2b$10$KIMPw0dfl5svl90Qyva9aesnZeCvQ6lUrRl14FDBu2JTvWRMJ24ly', 7, 1),
- (8, 'Old Account',     'inactive@team3.test',  '$2b$10$KIMPw0dfl5svl90Qyva9aesnZeCvQ6lUrRl14FDBu2JTvWRMJ24ly', 2, 0);
+ (8, 'Old Account',     'inactive@team3.test',  '$2b$10$KIMPw0dfl5svl90Qyva9aesnZeCvQ6lUrRl14FDBu2JTvWRMJ24ly', 2, 0),
+ (9, 'Meera HR',        'hr@team3.test',        '$2b$10$KIMPw0dfl5svl90Qyva9aesnZeCvQ6lUrRl14FDBu2JTvWRMJ24ly', 8, 1);
 
 INSERT INTO categories (id, slug, name, parent_id) VALUES
  (1,'electronics','Electronics',NULL), (2,'audio','Audio',1), (3,'mobile','Mobile accessories',1),
