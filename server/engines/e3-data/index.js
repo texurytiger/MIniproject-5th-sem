@@ -558,22 +558,40 @@ const orders = {
     }
   },
   async byCustomer(customerId) {
+    return orders.byCustomerId(customerId);
+  },
+  async byCustomerId(customerId) {
     const [orderRows] = await pool.query(
-      `SELECT id, customer_id AS customerId, status, subtotal, shipping_fee AS shippingFee, total,
-              shipping_name AS shippingName, shipping_address AS shippingAddress,
-              shipping_pincode AS shippingPincode, shipping_phone AS shippingPhone,
-              created_at AS createdAt, updated_at AS updatedAt
-         FROM orders WHERE customer_id = ? ORDER BY id DESC`,
+      `SELECT o.id, o.customer_id AS customerId, u.name AS customerName, u.email AS customerEmail,
+              o.status, o.subtotal, o.shipping_fee AS shippingFee, o.total,
+              o.shipping_name AS shippingName, o.shipping_address AS shippingAddress,
+              o.shipping_pincode AS shippingPincode, o.shipping_phone AS shippingPhone,
+              o.created_at AS createdAt, o.updated_at AS updatedAt
+         FROM orders o
+         JOIN users u ON u.id = o.customer_id
+        WHERE o.customer_id = ?
+        ORDER BY o.id DESC`,
       [customerId]
     );
     if (!orderRows.length) return [];
     const orderIds = orderRows.map((o) => o.id);
     const [items] = await pool.query(
-      `SELECT oi.order_id AS orderId, oi.product_id AS productId, oi.seller_id AS sellerId, oi.name,
-              oi.unit_price AS unitPrice, oi.quantity, oi.line_total AS lineTotal
-         FROM order_items oi WHERE oi.order_id IN (?)`,
+      `SELECT oi.order_id AS orderId, oi.product_id AS productId, oi.seller_id AS sellerId, oi.name, oi.unit_price AS unitPrice,
+              oi.quantity, oi.line_total AS lineTotal, p.image, p.stock
+         FROM order_items oi
+         LEFT JOIN products p ON p.id = oi.product_id
+        WHERE oi.order_id IN (?)`,
       [orderIds]
     );
+    const [historyRows] = await pool.query(
+      `SELECT h.order_id AS orderId, h.from_status AS fromStatus, h.to_status AS toStatus,
+              h.note, h.created_at AS createdAt
+         FROM order_status_history h
+        WHERE h.order_id IN (?)
+        ORDER BY h.id ASC`,
+      [orderIds]
+    ).catch(() => [[]]);
+
     const byOrder = new Map();
     items.forEach((it) => {
       if (!byOrder.has(it.orderId)) byOrder.set(it.orderId, []);
@@ -584,14 +602,41 @@ const orders = {
         unitPrice: Number(it.unitPrice),
         quantity: it.quantity,
         lineTotal: Number(it.lineTotal),
+        image: it.image,
+        stock: it.stock,
       });
     });
+    const historyByOrder = new Map();
+    (historyRows || []).forEach((h) => {
+      if (!historyByOrder.has(h.orderId)) historyByOrder.set(h.orderId, []);
+      historyByOrder.get(h.orderId).push({
+        fromStatus: h.fromStatus,
+        toStatus: h.toStatus,
+        note: h.note,
+        createdAt: h.createdAt,
+      });
+    });
+
     return orderRows.map((o) => ({
-      ...o,
+      id: o.id,
+      customerId: o.customerId,
+      customerName: o.customerName,
+      customerEmail: o.customerEmail,
+      status: o.status,
       subtotal: Number(o.subtotal),
       shippingFee: Number(o.shippingFee),
       total: Number(o.total),
+      shippingName: o.shippingName,
+      shippingAddress: o.shippingAddress,
+      shippingPincode: o.shippingPincode,
+      shippingPhone: o.shippingPhone,
+      createdAt: o.createdAt,
+      updatedAt: o.updatedAt,
       items: byOrder.get(o.id) || [],
+      timeline: historyByOrder.get(o.id) || [
+        { toStatus: 'PENDING_PAYMENT', note: 'Order placed by customer', createdAt: o.createdAt },
+        { toStatus: 'PAID', note: 'Payment confirmed', createdAt: o.createdAt },
+      ],
     }));
   },
   /** Seller-scoped orders: returns ONLY line items and totals belonging to sellerId. */
@@ -717,6 +762,253 @@ const orders = {
       byProductMonth: byProductMonth.map((r) => ({ productId: r.productId, month: r.month, units: Number(r.units), revenue: Number(r.revenue) })),
     };
   },
+  async cancelByCustomer(id, customerId, note = '') {
+    const [rows] = await pool.query('SELECT status FROM orders WHERE id = ? AND customer_id = ?', [id, customerId]);
+    if (!rows[0]) return null;
+    const fromStatus = rows[0].status;
+    if (fromStatus !== 'PAID' && fromStatus !== 'PENDING_PAYMENT') {
+      const err = new Error('Cannot cancel order that has already been packed or shipped.');
+      err.status = 409;
+      err.code = 'CANNOT_CANCEL';
+      throw err;
+    }
+    await pool.query("UPDATE orders SET status = 'CANCELLED' WHERE id = ?", [id]);
+    await pool.query(
+      'INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, ?, ?, ?, ?)',
+      [id, fromStatus, 'CANCELLED', customerId, note ? `Customer cancellation: ${note}` : 'Cancelled by customer']
+    );
+    return orders.byId(id);
+  },
+  async requestRefund(id, customerId, reason = '') {
+    const [rows] = await pool.query('SELECT status FROM orders WHERE id = ? AND customer_id = ?', [id, customerId]);
+    if (!rows[0]) return null;
+    const fromStatus = rows[0].status;
+    if (fromStatus !== 'DELIVERED') {
+      const err = new Error('Returns and refunds can only be requested after the order has been delivered.');
+      err.status = 409;
+      err.code = 'INVALID_REFUND_STATE';
+      throw err;
+    }
+    await pool.query(
+      'INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, ?, ?, ?, ?)',
+      [id, fromStatus, fromStatus, customerId, `Refund requested: ${reason}`]
+    );
+    const order = await orders.byId(id);
+    return { ...order, refundRequested: true, refundReason: reason };
+  },
+};
+
+/** Finance · Payments, Refunds & Financial Reports (E3 · DBMS). */
+const finance = {
+  async listPayments() {
+    const [rows] = await pool.query(
+      `SELECT t.id, t.order_id AS orderId, t.amount, t.method, t.status,
+              t.idempotency_key AS idempotencyKey, t.provider_ref AS providerRef,
+              t.created_at AS createdAt,
+              o.status AS orderStatus, o.customer_id AS customerId,
+              u.name AS customerName, u.email AS customerEmail
+         FROM transactions t
+         JOIN orders o ON o.id = t.order_id
+         JOIN users u ON u.id = o.customer_id
+        ORDER BY t.id DESC`
+    );
+    return rows.map((r) => ({ ...r, amount: Number(r.amount) }));
+  },
+  async myPayments(customerId) {
+    const [rows] = await pool.query(
+      `SELECT t.id, t.order_id AS orderId, t.amount, t.method, t.status,
+              t.provider_ref AS providerRef, t.created_at AS createdAt,
+              o.status AS orderStatus
+         FROM transactions t
+         JOIN orders o ON o.id = t.order_id
+        WHERE o.customer_id = ?
+        ORDER BY t.id DESC`,
+      [customerId]
+    );
+    return rows.map((r) => ({ ...r, amount: Number(r.amount) }));
+  },
+  async sellerPayments(sellerId) {
+    const [rows] = await pool.query(
+      `SELECT o.id AS orderId, o.status AS orderStatus, o.created_at AS createdAt,
+              SUM(oi.line_total) AS sellerGross,
+              SUM(oi.quantity) AS itemCount,
+              t.method AS paymentMethod, t.status AS paymentStatus,
+              (SELECT r.status FROM refunds r WHERE r.order_id = o.id ORDER BY r.id DESC LIMIT 1) AS refundStatus
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+         LEFT JOIN transactions t ON t.order_id = o.id
+        WHERE oi.seller_id = ?
+        GROUP BY o.id, o.status, o.created_at, t.method, t.status
+        ORDER BY o.id DESC`,
+      [sellerId]
+    );
+    return rows.map((r) => ({ ...r, sellerGross: Number(r.sellerGross), itemCount: Number(r.itemCount) }));
+  },
+  async listRefunds() {
+    const [rows] = await pool.query(
+      `SELECT r.id, r.order_id AS orderId, r.transaction_id AS transactionId,
+              r.amount, r.reason, r.status,
+              r.requested_by AS requestedBy, reqU.name AS customerName, reqU.email AS customerEmail,
+              r.decided_by AS decidedBy, decU.name AS decidedByName,
+              r.decided_at AS decidedAt, r.created_at AS createdAt,
+              o.status AS orderStatus, t.method AS paymentMethod, t.provider_ref AS providerRef
+         FROM refunds r
+         JOIN orders o ON o.id = r.order_id
+         JOIN transactions t ON t.id = r.transaction_id
+         JOIN users reqU ON reqU.id = r.requested_by
+         LEFT JOIN users decU ON decU.id = r.decided_by
+        ORDER BY FIELD(r.status, 'REQUESTED', 'APPROVED', 'PAID', 'REJECTED'), r.id DESC`
+    );
+    return rows.map((r) => ({ ...r, amount: Number(r.amount) }));
+  },
+  async myRefunds(customerId) {
+    const [rows] = await pool.query(
+      `SELECT r.id, r.order_id AS orderId, r.amount, r.reason, r.status,
+              r.decided_at AS decidedAt, r.created_at AS createdAt,
+              o.status AS orderStatus
+         FROM refunds r
+         JOIN orders o ON o.id = r.order_id
+        WHERE r.requested_by = ?
+        ORDER BY r.id DESC`,
+      [customerId]
+    );
+    return rows.map((r) => ({ ...r, amount: Number(r.amount) }));
+  },
+  async requestRefund({ orderId, customerId, reason }) {
+    const [[order]] = await pool.query('SELECT id, customer_id, status, total FROM orders WHERE id = ?', [orderId]);
+    if (!order || order.customer_id !== customerId) return { error: 'NOT_FOUND' };
+    if (order.status === 'CANCELLED') return { error: 'ALREADY_CANCELLED' };
+    const [[existing]] = await pool.query(
+      "SELECT id FROM refunds WHERE order_id = ? AND status IN ('REQUESTED','APPROVED','PAID')",
+      [orderId]
+    );
+    if (existing) return { error: 'DUPLICATE_REFUND' };
+    const [[tx]] = await pool.query(
+      "SELECT id, amount FROM transactions WHERE order_id = ? AND status = 'SUCCESS' ORDER BY id DESC LIMIT 1",
+      [orderId]
+    );
+    if (!tx) return { error: 'NO_PAID_TX' };
+    const [res] = await pool.query(
+      'INSERT INTO refunds (order_id, transaction_id, amount, reason, status, requested_by) VALUES (?, ?, ?, ?, ?, ?)',
+      [orderId, tx.id, tx.amount, reason, 'REQUESTED', customerId]
+    );
+    return { id: res.insertId };
+  },
+  /** Atomic refund decision: if APPROVED, marks order CANCELLED, logs history, and restores stock in one ACID transaction. */
+  async decideRefund({ refundId, decision, actorId, note = '' }) {
+    const c = await pool.getConnection();
+    try {
+      await c.beginTransaction();
+      const [[ref]] = await c.query('SELECT * FROM refunds WHERE id = ? FOR UPDATE', [refundId]);
+      if (!ref) { await c.rollback(); return { error: 'NOT_FOUND' }; }
+      if (ref.status !== 'REQUESTED') { await c.rollback(); return { error: 'ALREADY_DECIDED', status: ref.status }; }
+
+      await c.query(
+        'UPDATE refunds SET status = ?, decided_by = ?, decided_at = NOW() WHERE id = ?',
+        [decision, actorId, refundId]
+      );
+
+      if (decision === 'APPROVED') {
+        const [[ord]] = await c.query('SELECT status FROM orders WHERE id = ? FOR UPDATE', [ref.order_id]);
+        const fromStatus = ord ? ord.status : null;
+        if (ord && ord.status !== 'CANCELLED') {
+          await c.query("UPDATE orders SET status = 'CANCELLED' WHERE id = ?", [ref.order_id]);
+          await c.query(
+            'INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, ?, ?, ?, ?)',
+            [ref.order_id, fromStatus, 'CANCELLED', actorId, `Refund #${refundId} approved${note ? `: ${note}` : ''}`]
+          );
+          const [items] = await c.query('SELECT product_id, quantity FROM order_items WHERE order_id = ? ORDER BY product_id ASC', [ref.order_id]);
+          for (const it of items) {
+            await c.query(
+              `UPDATE products
+                  SET stock = stock + ?,
+                      status = CASE WHEN status = 'SOLD_OUT' AND stock + ? > 0 THEN 'APPROVED' ELSE status END
+                WHERE id = ?`,
+              [it.quantity, it.quantity, it.product_id]
+            );
+            await c.query(
+              "INSERT INTO stock (product_id, change_qty, reason, order_id, actor_id) VALUES (?, ?, 'REFUND', ?, ?)",
+              [it.product_id, it.quantity, ref.order_id, actorId]
+            );
+          }
+        }
+      }
+
+      await c.commit();
+      const [rows] = await pool.query(
+        `SELECT r.id, r.order_id AS orderId, r.transaction_id AS transactionId,
+                r.amount, r.reason, r.status, r.decided_by AS decidedBy, r.decided_at AS decidedAt,
+                o.status AS orderStatus
+           FROM refunds r JOIN orders o ON o.id = r.order_id WHERE r.id = ?`,
+        [refundId]
+      );
+      return { refund: { ...rows[0], amount: Number(rows[0].amount) } };
+    } catch (e) {
+      await c.rollback();
+      throw e;
+    } finally {
+      c.release();
+    }
+  },
+  async reports() {
+    const [[summary]] = await pool.query(
+      `SELECT
+         COALESCE((SELECT SUM(amount) FROM transactions WHERE status = 'SUCCESS'), 0) AS grossRevenue,
+         COALESCE((SELECT SUM(amount) FROM transactions WHERE status = 'PENDING'), 0) AS pendingCod,
+         COALESCE((SELECT SUM(amount) FROM refunds WHERE status IN ('APPROVED','PAID')), 0) AS refundedTotal,
+         COALESCE((SELECT SUM(amount) FROM refunds WHERE status = 'REQUESTED'), 0) AS pendingRefunds,
+         (SELECT COUNT(*) FROM orders) AS totalOrders,
+         (SELECT COUNT(*) FROM transactions WHERE status = 'SUCCESS') AS paidCount,
+         (SELECT COUNT(*) FROM refunds WHERE status = 'REQUESTED') AS openRefundCount`
+    );
+    const [byMethod] = await pool.query(
+      `SELECT method, status, COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total
+         FROM transactions
+        GROUP BY method, status
+        ORDER BY total DESC`
+    );
+    const [byOrderStatus] = await pool.query(
+      `SELECT status, COUNT(*) AS count, COALESCE(SUM(total), 0) AS total
+         FROM orders
+        GROUP BY status
+        ORDER BY count DESC`
+    );
+    const [daily] = await pool.query(
+      `SELECT DATE_FORMAT(t.created_at, '%Y-%m-%d') AS day,
+              COUNT(t.id) AS txCount,
+              COALESCE(SUM(CASE WHEN t.status = 'SUCCESS' THEN t.amount ELSE 0 END), 0) AS gross,
+              COALESCE((SELECT SUM(r.amount) FROM refunds r
+                         WHERE r.status IN ('APPROVED','PAID')
+                           AND DATE(r.decided_at) = DATE(t.created_at)), 0) AS refunded
+         FROM transactions t
+        GROUP BY day
+        ORDER BY day DESC
+        LIMIT 14`
+    );
+    const grossRevenue = Number(summary.grossRevenue);
+    const refundedTotal = Number(summary.refundedTotal);
+    return {
+      summary: {
+        grossRevenue,
+        pendingCod: Number(summary.pendingCod),
+        refundedTotal,
+        netRevenue: grossRevenue - refundedTotal,
+        pendingRefunds: Number(summary.pendingRefunds),
+        totalOrders: Number(summary.totalOrders),
+        paidCount: Number(summary.paidCount),
+        openRefundCount: Number(summary.openRefundCount),
+      },
+      byMethod: byMethod.map((r) => ({ ...r, count: Number(r.count), total: Number(r.total) })),
+      byOrderStatus: byOrderStatus.map((r) => ({ ...r, count: Number(r.count), total: Number(r.total) })),
+      daily: daily.map((r) => ({
+        day: r.day,
+        txCount: Number(r.txCount),
+        gross: Number(r.gross),
+        refunded: Number(r.refunded),
+        net: Number(r.gross) - Number(r.refunded),
+      })),
+    };
+  },
 };
 
 const txCols = `t.id, t.order_id AS orderId, t.amount, t.method, t.status, t.idempotency_key AS idempotencyKey,
@@ -742,13 +1034,14 @@ const payments = {
     );
     return rows.map((r) => ({ ...r, amount: Number(r.amount), orderTotal: Number(r.orderTotal) }));
   },
-  /** Seller-scoped payments: sums only the seller's line_total within each order's transactions. */
+  /** Seller-scoped payments: sums only the seller's line_total within each order's transactions, including refund status. */
   async forSeller(sellerId) {
     const [rows] = await pool.query(
       `SELECT t.id AS paymentId, t.order_id AS orderId, t.method, t.status,
               t.provider_ref AS providerRef, t.failure_reason AS failureReason,
               t.created_at AS createdAt, o.status AS orderStatus,
-              SUM(oi.line_total) AS amount, SUM(oi.quantity) AS itemCount
+              SUM(oi.line_total) AS amount, SUM(oi.quantity) AS itemCount,
+              (SELECT r.status FROM refunds r WHERE r.order_id = o.id ORDER BY r.id DESC LIMIT 1) AS refundStatus
          FROM transactions t
          JOIN orders o ON o.id = t.order_id
          JOIN order_items oi ON oi.order_id = o.id
@@ -757,7 +1050,14 @@ const payments = {
         ORDER BY t.id DESC`,
       [sellerId]
     );
-    return rows.map((r) => ({ ...r, amount: Number(r.amount), itemCount: Number(r.itemCount) }));
+    return rows.map((r) => ({
+      ...r,
+      amount: Number(r.amount),
+      sellerGross: Number(r.amount),
+      itemCount: Number(r.itemCount),
+      paymentMethod: r.method,
+      paymentStatus: r.status,
+    }));
   },
   async allForOps() {
     const [rows] = await pool.query(
@@ -893,6 +1193,7 @@ module.exports = {
   shops: wrapWithFallback(shops, 'shops'),
   stats: wrapWithFallback(stats, 'stats'),
   orders: wrapWithFallback(orders, 'orders'),
+  finance: wrapWithFallback(finance, 'finance'),
   payments: wrapWithFallback(payments, 'payments'),
   candidates: wrapWithFallback(candidates, 'candidates'),
   ping: () => (config.allowMemoryFallback ? pool.query('SELECT 1').catch(() => true) : pool.query('SELECT 1')),

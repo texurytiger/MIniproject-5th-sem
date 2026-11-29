@@ -105,19 +105,19 @@ const INITIAL_ORDERS = [
     ]
   },
   {
-    id: 4, customerId: 2, customerName: 'Rohan Verma', customerEmail: 'rohan@team3.test', status: 'SHIPPED',
-    subtotal: 55000, shippingFee: 0, total: 55000, shippingName: 'Rohan Verma',
-    shippingAddress: 'Sector 14, DLF Phase 2, Gurugram, Haryana', shippingPincode: '122002', shippingPhone: '9988776655',
-    createdAt: new Date(Date.now() - 3600000 * 12).toISOString(), updatedAt: new Date().toISOString(),
+    id: 4, customerId: 2, customerName: 'Arjun Mehta', customerEmail: 'customer@team3.test', status: 'SHIPPED',
+    subtotal: 55000, shippingFee: 0, total: 55000, shippingName: 'Arjun Mehta',
+    shippingAddress: 'Sector 14, DLF Phase 2, Gurugram, Haryana', shippingPincode: '122002', shippingPhone: '9876543210',
+    createdAt: new Date(Date.now() - 3600000 * 20).toISOString(), updatedAt: new Date(Date.now() - 3600000 * 4).toISOString(),
     items: [
       { productId: 2, name: 'ANC Zony XM5', unitPrice: 55000, quantity: 1, lineTotal: 55000, image: 'anc-zony-xm5', stock: 14 },
     ]
   },
   {
-    id: 5, customerId: 2, customerName: 'Neha Kapoor', customerEmail: 'neha@team3.test', status: 'PAID',
-    subtotal: 110000, shippingFee: 0, total: 110000, shippingName: 'Neha Kapoor',
-    shippingAddress: 'B-104, Sea Mist Apts, Bandra West, Mumbai', shippingPincode: '400050', shippingPhone: '9820011223',
-    createdAt: new Date(Date.now() - 3600000 * 1).toISOString(), updatedAt: new Date().toISOString(),
+    id: 5, customerId: 2, customerName: 'Arjun Mehta', customerEmail: 'customer@team3.test', status: 'DELIVERED',
+    subtotal: 110000, shippingFee: 0, total: 110000, shippingName: 'Arjun Mehta',
+    shippingAddress: 'Flat 402, Royal Palms, 12th Main, Indiranagar, Bengaluru', shippingPincode: '560038', shippingPhone: '9876543210',
+    createdAt: new Date(Date.now() - 3600000 * 72).toISOString(), updatedAt: new Date(Date.now() - 3600000 * 12).toISOString(),
     items: [
       { productId: 6, name: 'Borivili Chase', unitPrice: 55000, quantity: 2, lineTotal: 110000, image: 'borivili-chase', stock: 4 },
     ]
@@ -166,6 +166,34 @@ const fallback = {
     async categories() { return CATEGORIES; },
     async statusCounts() { return { APPROVED: 5, SOLD_OUT: 1, PENDING: 0 }; },
     async lowStockCount() { return 2; },
+    async storefront({ categoryIds, q, limit = 24, sort = 'featured', minPrice, maxPrice, minRating } = {}) {
+      let list = PRODUCTS.filter((p) => p.status === 'APPROVED');
+      if (categoryIds && categoryIds.length) {
+        if (categoryIds.includes(-1)) return [];
+        const allowedSlugs = new Set();
+        CATEGORIES.filter((c) => categoryIds.includes(c.id)).forEach((c) => allowedSlugs.add(c.slug));
+        list = list.filter((p) => (p.categories || []).some((cat) => allowedSlugs.has(cat)));
+      }
+      if (q) {
+        const lower = q.toLowerCase();
+        list = list.filter((p) => p.name.toLowerCase().includes(lower) || (p.description && p.description.toLowerCase().includes(lower)));
+      }
+      if (minPrice != null) list = list.filter((p) => p.price >= minPrice);
+      if (maxPrice != null) list = list.filter((p) => p.price <= maxPrice);
+      if (minRating != null) list = list.filter((p) => p.rating >= minRating);
+
+      if (sort === 'price_asc') list.sort((a, b) => a.price - b.price);
+      else if (sort === 'price_desc') list.sort((a, b) => b.price - a.price);
+      else if (sort === 'rating') list.sort((a, b) => b.rating - a.rating);
+      else if (sort === 'newest') list.sort((a, b) => b.id - a.id);
+      else list.sort((a, b) => (b.featured || 0) - (a.featured || 0));
+
+      return list.slice(0, limit);
+    },
+    async priceRange() {
+      const prices = PRODUCTS.map((p) => p.price);
+      return { min: Math.min(...prices, 0), max: Math.max(...prices, 100000) };
+    },
     async updatePriceStock(id, { price, stock }) {
       const p = PRODUCTS.find((x) => x.id === Number(id));
       if (p) {
@@ -189,7 +217,7 @@ const fallback = {
   },
   audit: {
     insert() {},
-    async page() { return { rows: [], total: 0 }; },
+    async page() { return { entries: [], total: 0 }; },
   },
   orders: {
     reset() {
@@ -201,6 +229,68 @@ const fallback = {
     },
     async byId(id) {
       return ORDERS.find((o) => o.id === Number(id)) || null;
+    },
+    async byCustomerId(customerId) {
+      return ORDERS.filter((o) => o.customerId === Number(customerId)).map((o) => {
+        const timeline = o.timeline ? [...o.timeline] : [
+          { toStatus: 'PENDING_PAYMENT', note: 'Order placed by customer', createdAt: o.createdAt },
+          { toStatus: 'PAID', note: 'Payment settled via UPI/Card', createdAt: o.createdAt },
+        ];
+        if (o.status === 'PACKED' && !timeline.some((t) => t.toStatus === 'PACKED')) {
+          timeline.push({ toStatus: 'PACKED', note: 'Packed into Parcel Box by warehouse staff', createdAt: o.updatedAt });
+        }
+        if ((o.status === 'SHIPPED' || o.status === 'DELIVERED') && !timeline.some((t) => t.toStatus === 'SHIPPED')) {
+          if (!timeline.some((t) => t.toStatus === 'PACKED')) {
+            timeline.push({ toStatus: 'PACKED', note: 'Packed into Parcel Box by warehouse staff', createdAt: o.updatedAt });
+          }
+          timeline.push({ toStatus: 'SHIPPED', note: 'Dispatched via BlueDart Express (TRK-T3-99214)', createdAt: o.updatedAt });
+        }
+        if (o.status === 'DELIVERED' && !timeline.some((t) => t.toStatus === 'DELIVERED')) {
+          timeline.push({ toStatus: 'DELIVERED', note: 'Package delivered to recipient (OTP verified & signed)', createdAt: o.updatedAt });
+        }
+        if (o.status === 'CANCELLED' && !timeline.some((t) => t.toStatus === 'CANCELLED')) {
+          timeline.push({ toStatus: 'CANCELLED', note: o.cancelReason || 'Order cancelled', createdAt: o.updatedAt });
+        }
+        return { ...o, timeline };
+      });
+    },
+    async byIdForCustomer(id, customerId) {
+      const list = await fallback.orders.byCustomerId(customerId);
+      return list.find((o) => o.id === Number(id)) || null;
+    },
+    async cancelByCustomer(id, customerId, note = '') {
+      const o = ORDERS.find((x) => x.id === Number(id) && x.customerId === Number(customerId));
+      if (!o) return null;
+      if (o.status !== 'PAID' && o.status !== 'PENDING_PAYMENT') {
+        const err = new Error('Cannot cancel order that has already been packed or shipped.');
+        err.status = 409;
+        err.code = 'CANNOT_CANCEL';
+        throw err;
+      }
+      o.status = 'CANCELLED';
+      o.cancelReason = note || 'Cancelled by customer';
+      o.updatedAt = new Date().toISOString();
+      o.timeline = o.timeline || [
+        { toStatus: 'PENDING_PAYMENT', note: 'Order placed by customer', createdAt: o.createdAt },
+        { toStatus: 'PAID', note: 'Payment settled', createdAt: o.createdAt },
+      ];
+      o.timeline.push({ toStatus: 'CANCELLED', note: `Customer cancellation: ${note || 'Cancelled by customer'}`, createdAt: o.updatedAt });
+      return { ...o };
+    },
+    async requestRefund(id, customerId, reason = '') {
+      const o = ORDERS.find((x) => x.id === Number(id) && x.customerId === Number(customerId));
+      if (!o) return null;
+      if (o.status !== 'DELIVERED') {
+        const err = new Error('Returns and refunds can only be requested after the order has been delivered.');
+        err.status = 409;
+        err.code = 'INVALID_REFUND_STATE';
+        throw err;
+      }
+      o.refundRequested = true;
+      o.refundReason = reason;
+      o.timeline = o.timeline || [];
+      o.timeline.push({ toStatus: 'REFUND_REQUESTED', note: `Refund requested: ${reason}`, createdAt: new Date().toISOString() });
+      return { ...o };
     },
     async updateStatus(id, newStatus, changedByUserId, note = '') {
       const o = ORDERS.find((x) => x.id === Number(id));

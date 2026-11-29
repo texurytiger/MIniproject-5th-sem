@@ -1,4 +1,5 @@
 /**
- * Backward-compatible re-export: catalog business logic has moved to server/engines/e2-catalog/.
+ * Backward-compatible re-export: catalog, customer order/refund, and finance report routes
+ * live in server/engines/e2-catalog/routes.js (using CatalogService + E3 e3-data).
  */
 module.exports = require('../e2-catalog/routes');

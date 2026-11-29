@@ -202,15 +202,17 @@ export function SellerPayments() {
               <th>Order ID</th>
               <th>Method</th>
               <th>Status</th>
+              <th>Order Status</th>
+              <th>Refund</th>
               <th>Reference / Note</th>
               <th>Your Amount</th>
               <th>Date</th>
             </tr>
           </thead>
           <tbody>
-            {payments === null && <tr><td colSpan="7" className="empty">Loading payments…</td></tr>}
+            {payments === null && <tr><td colSpan="9" className="empty">Loading payments…</td></tr>}
             {payments !== null && shown.length === 0 && (
-              <tr><td colSpan="7" className="empty">No payment transactions match this filter.</td></tr>
+              <tr><td colSpan="9" className="empty">No payment transactions match this filter.</td></tr>
             )}
             {shown.map((tx) => (
               <tr key={tx.paymentId}>
@@ -218,6 +220,8 @@ export function SellerPayments() {
                 <td className="mono">#ORD-{String(tx.orderId).padStart(5, '0')}</td>
                 <td><span className="badge role">{PAYMENT_METHOD_LABEL[tx.method] || tx.method}</span></td>
                 <td><StatusBadge meta={PAYMENT_STATUS_META} status={tx.status} /></td>
+                <td>{tx.orderStatus ? <StatusBadge meta={ORDER_STATUS_META} status={tx.orderStatus} /> : '—'}</td>
+                <td>{tx.refundStatus ? <span className="badge">{tx.refundStatus}</span> : '—'}</td>
                 <td className="small muted">{tx.providerRef || tx.failureReason || '—'}</td>
                 <td><b>{rupees(tx.amount)}</b></td>
                 <td className="small muted nowrap">{new Date(tx.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
