@@ -334,6 +334,43 @@ r.post('/ops/orders/:id/issue', requireUser, guard('order', 'update_status'), wr
   res.json({ ok: true, order: updated });
 }));
 
+/* ---------- customer orders, timeline, cancel, refund (order:read_own, order:cancel_own, refund:request_own) ---------- */
+r.get('/customer/orders', requireUser, guard('order', 'read_own'), wrap(async (req, res) => {
+  const orders = await data.orders.byCustomerId(req.user.id);
+  res.json({ orders });
+}));
+
+r.get('/customer/orders/:id', requireUser, guard('order', 'read_own'), wrap(async (req, res) => {
+  const order = await data.orders.byIdForCustomer(toInt(req.params.id), req.user.id);
+  if (!order) throw new HttpError(404, 'NOT_FOUND', 'Order not found.');
+  res.json({ order });
+}));
+
+r.post('/customer/orders/:id/cancel', requireUser, guard('order', 'cancel_own'), wrap(async (req, res) => {
+  const id = toInt(req.params.id);
+  const reason = String(req.body.reason || 'Cancelled by customer').trim();
+  const existing = await data.orders.byIdForCustomer(id, req.user.id);
+  if (!existing) throw new HttpError(404, 'NOT_FOUND', 'Order not found.');
+  if (existing.status !== 'PAID' && existing.status !== 'PENDING_PAYMENT') {
+    throw new HttpError(409, 'CANNOT_CANCEL', 'Cannot cancel order that has already been packed or shipped.');
+  }
+  const order = await data.orders.cancelByCustomer(id, req.user.id, reason);
+  res.json({ ok: true, order });
+}));
+
+r.post('/customer/orders/:id/refund', requireUser, guard('refund', 'request_own'), wrap(async (req, res) => {
+  const id = toInt(req.params.id);
+  const reason = String(req.body.reason || 'Refund requested by customer').trim();
+  validator().check(reason.length >= 5, 'reason', 'Please describe the reason for your refund request (minimum 5 characters)').throwIfAny();
+  const existing = await data.orders.byIdForCustomer(id, req.user.id);
+  if (!existing) throw new HttpError(404, 'NOT_FOUND', 'Order not found.');
+  if (existing.status !== 'DELIVERED') {
+    throw new HttpError(409, 'INVALID_REFUND_STATE', 'Returns and refunds can only be requested after the order has been delivered to your address.');
+  }
+  const order = await data.orders.requestRefund(id, req.user.id, reason);
+  res.json({ ok: true, order });
+}));
+
 /** Listings waiting for approval (admin approvals page). */
 r.get('/admin/products', requireUser, guard('product', 'approve'), wrap(async (_req, res) => {
   res.json({ products: await data.catalog.pending() });

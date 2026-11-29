@@ -484,6 +484,120 @@ const orders = {
     );
     return this.byId(id);
   },
+  async byCustomerId(customerId) {
+    const [orderRows] = await pool.query(
+      `SELECT o.id, o.customer_id AS customerId, u.name AS customerName, u.email AS customerEmail,
+              o.status, o.subtotal, o.shipping_fee AS shippingFee, o.total,
+              o.shipping_name AS shippingName, o.shipping_address AS shippingAddress,
+              o.shipping_pincode AS shippingPincode, o.shipping_phone AS shippingPhone,
+              o.created_at AS createdAt, o.updated_at AS updatedAt
+         FROM orders o
+         JOIN users u ON u.id = o.customer_id
+        WHERE o.customer_id = ?
+        ORDER BY o.id DESC`,
+      [customerId]
+    );
+    if (!orderRows.length) return [];
+    const orderIds = orderRows.map((o) => o.id);
+    const [items] = await pool.query(
+      `SELECT oi.order_id AS orderId, oi.product_id AS productId, oi.name, oi.unit_price AS unitPrice,
+              oi.quantity, oi.line_total AS lineTotal, p.image, p.stock
+         FROM order_items oi
+         LEFT JOIN products p ON p.id = oi.product_id
+        WHERE oi.order_id IN (${orderIds.join(',')})`
+    );
+    const [historyRows] = await pool.query(
+      `SELECT h.order_id AS orderId, h.from_status AS fromStatus, h.to_status AS toStatus,
+              h.note, h.created_at AS createdAt
+         FROM order_status_history h
+        WHERE h.order_id IN (${orderIds.join(',')})
+        ORDER BY h.id ASC`
+    ).catch(() => [[]]);
+
+    const byOrder = new Map();
+    items.forEach((it) => {
+      if (!byOrder.has(it.orderId)) byOrder.set(it.orderId, []);
+      byOrder.get(it.orderId).push({
+        productId: it.productId,
+        name: it.name,
+        unitPrice: Number(it.unitPrice),
+        quantity: it.quantity,
+        lineTotal: Number(it.lineTotal),
+        image: it.image,
+        stock: it.stock,
+      });
+    });
+    const historyByOrder = new Map();
+    (historyRows || []).forEach((h) => {
+      if (!historyByOrder.has(h.orderId)) historyByOrder.set(h.orderId, []);
+      historyByOrder.get(h.orderId).push({
+        fromStatus: h.fromStatus,
+        toStatus: h.toStatus,
+        note: h.note,
+        createdAt: h.createdAt,
+      });
+    });
+
+    return orderRows.map((o) => ({
+      id: o.id,
+      customerId: o.customerId,
+      customerName: o.customerName,
+      customerEmail: o.customerEmail,
+      status: o.status,
+      subtotal: Number(o.subtotal),
+      shippingFee: Number(o.shippingFee),
+      total: Number(o.total),
+      shippingName: o.shippingName,
+      shippingAddress: o.shippingAddress,
+      shippingPincode: o.shippingPincode,
+      shippingPhone: o.shippingPhone,
+      createdAt: o.createdAt,
+      updatedAt: o.updatedAt,
+      items: byOrder.get(o.id) || [],
+      timeline: historyByOrder.get(o.id) || [
+        { toStatus: 'PENDING_PAYMENT', note: 'Order placed by customer', createdAt: o.createdAt },
+        { toStatus: 'PAID', note: 'Payment confirmed', createdAt: o.createdAt },
+      ],
+    }));
+  },
+  async byIdForCustomer(id, customerId) {
+    const list = await orders.byCustomerId(customerId);
+    return list.find((o) => o.id === id) || null;
+  },
+  async cancelByCustomer(id, customerId, note = '') {
+    const [rows] = await pool.query('SELECT status FROM orders WHERE id = ? AND customer_id = ?', [id, customerId]);
+    if (!rows[0]) return null;
+    const fromStatus = rows[0].status;
+    if (fromStatus !== 'PAID' && fromStatus !== 'PENDING_PAYMENT') {
+      const err = new Error('Cannot cancel order that has already been packed or shipped.');
+      err.status = 409;
+      err.code = 'CANNOT_CANCEL';
+      throw err;
+    }
+    await pool.query("UPDATE orders SET status = 'CANCELLED' WHERE id = ?", [id]);
+    await pool.query(
+      'INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, ?, ?, ?, ?)',
+      [id, fromStatus, 'CANCELLED', customerId, note ? `Customer cancellation: ${note}` : 'Cancelled by customer']
+    );
+    return orders.byId(id);
+  },
+  async requestRefund(id, customerId, reason = '') {
+    const [rows] = await pool.query('SELECT status FROM orders WHERE id = ? AND customer_id = ?', [id, customerId]);
+    if (!rows[0]) return null;
+    const fromStatus = rows[0].status;
+    if (fromStatus !== 'DELIVERED') {
+      const err = new Error('Returns and refunds can only be requested after the order has been delivered.');
+      err.status = 409;
+      err.code = 'INVALID_REFUND_STATE';
+      throw err;
+    }
+    await pool.query(
+      'INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, ?, ?, ?, ?)',
+      [id, fromStatus, fromStatus, customerId, `Refund requested: ${reason}`]
+    );
+    const order = await orders.byId(id);
+    return { ...order, refundRequested: true, refundReason: reason };
+  },
 };
 
 const fallback = require('./fallback');
