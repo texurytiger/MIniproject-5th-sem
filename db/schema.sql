@@ -77,6 +77,7 @@ CREATE TABLE categories (
   slug      VARCHAR(40) NOT NULL UNIQUE,
   name      VARCHAR(60) NOT NULL,
   parent_id INT NULL,                                -- category tree (Dairy -> Milk); NULL = top level
+  UNIQUE KEY uq_category_name (name),
   CONSTRAINT fk_cat_parent FOREIGN KEY (parent_id) REFERENCES categories(id) ON DELETE SET NULL
 );
 
@@ -96,6 +97,7 @@ CREATE TABLE products (
   status      ENUM('PENDING','APPROVED','SOLD_OUT') NOT NULL DEFAULT 'APPROVED',
   created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_prod_seller FOREIGN KEY (seller_id) REFERENCES users(id),
+  CONSTRAINT chk_prod_stock_status CHECK (NOT (stock = 0 AND status = 'APPROVED')),
   FULLTEXT KEY ft_products (name, description)
 );
 

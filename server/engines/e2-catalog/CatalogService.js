@@ -342,8 +342,16 @@ class CatalogService {
     if (cats.some((c) => c.slug === slug)) {
       throw new HttpError(409, 'SLUG_TAKEN', `A category called "${slug}" already exists.`, { name: 'already exists' });
     }
-    const id = await this.store.categories.create({ slug, name, parentId });
-    return { id, slug };
+    if (cats.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+      throw new HttpError(409, 'NAME_TAKEN', `A category named "${name}" already exists.`, { name: 'already exists' });
+    }
+    try {
+      const id = await this.store.categories.create({ slug, name, parentId });
+      return { id, slug };
+    } catch (e) {
+      if (e.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'NAME_TAKEN', `A category named "${name}" already exists.`, { name: 'already exists' });
+      throw e;
+    }
   }
 
   async updateAdminCategory(rawId, body) {
@@ -352,11 +360,19 @@ class CatalogService {
     const cat = cats.find((c) => c.id === id);
     if (!cat) throw new HttpError(404, 'NOT_FOUND', 'Category not found.');
     const { name, parentId } = readCategory(body, cats);
+    if (cats.some((c) => c.id !== id && c.name.toLowerCase() === name.toLowerCase())) {
+      throw new HttpError(409, 'NAME_TAKEN', `A category named "${name}" already exists.`, { name: 'already exists' });
+    }
     if (wouldLoop(cats, id, parentId)) {
       const parent = cats.find((c) => c.id === parentId);
       throw new HttpError(409, 'CYCLE', `Rejected: "${parent.name}" sits inside "${cat.name}", so this would create a loop.`);
     }
-    await this.store.categories.update(id, { name, parentId });
+    try {
+      await this.store.categories.update(id, { name, parentId });
+    } catch (e) {
+      if (e.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'NAME_TAKEN', `A category named "${name}" already exists.`, { name: 'already exists' });
+      throw e;
+    }
   }
 
   async deleteAdminCategory(rawId) {

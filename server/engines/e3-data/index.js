@@ -284,10 +284,12 @@ const catalog = {
     const c = await pool.getConnection();
     try {
       await c.beginTransaction();
+      const initialStock = Number(stock || 0);
+      const initialStatus = initialStock === 0 ? 'SOLD_OUT' : 'APPROVED';
       const [res] = await c.query(
         `INSERT INTO products (seller_id, name, description, price, mrp, stock, image, image_url, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'APPROVED')`,
-        [sellerId, name, description || '', price, mrp != null ? mrp : price, stock || 0, image || 'book', imageUrl || null]
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [sellerId, name, description || '', price, mrp != null ? mrp : price, initialStock, image || 'book', imageUrl || null, initialStatus]
       );
       const productId = res.insertId;
       if (categoryIds && categoryIds.length) {
