@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, homeFor } from '../../../app/AuthContext';
 import { api } from '../../../app/api';
 import Icon from '../../../app/Icons';
@@ -132,7 +132,7 @@ export default function AccountPage() {
     if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   }, [hash]);
 
-  if (!me?.user) return null;
+  if (!me?.user) return <Navigate to="/login?next=/account" replace />;
 
   return (
     <div className="store-page account">

@@ -66,15 +66,17 @@ function AccountMenu() {
               <span className="small">New here? <Link to="/register">Create an account</Link></span>
             </div>
           ) : (
-            <div className="acct-who"><b>{me.user.name}</b><span>{me.user.email}</span></div>
+            <>
+              <div className="acct-who"><b>{me.user.name}</b><span>{me.user.email}</span></div>
+              <nav className="acct-links">
+                <Link to="/account"><Icon name="user" />Your account</Link>
+                <Link to="/account#orders"><Icon name="box" />Orders &amp; returns</Link>
+                <Link to="/account#security"><Icon name="lock" />Login &amp; security</Link>
+                {me.user.role !== 'CUSTOMER' && <Link to={homeFor(me.user.role)}><Icon name="briefcase" />Go to your workspace</Link>}
+                <button className="linkish" onClick={async () => { await logout(); navigate('/'); }}><Icon name="logout" />Sign out</button>
+              </nav>
+            </>
           )}
-          <nav className="acct-links">
-            <Link to="/account"><Icon name="user" />Your account</Link>
-            <Link to="/account#orders"><Icon name="box" />Orders &amp; returns</Link>
-            <Link to="/account#security"><Icon name="lock" />Login &amp; security</Link>
-            {me && me.user.role !== 'CUSTOMER' && <Link to={homeFor(me.user.role)}><Icon name="briefcase" />Go to your workspace</Link>}
-            {me && <button className="linkish" onClick={async () => { await logout(); navigate('/'); }}><Icon name="logout" />Sign out</button>}
-          </nav>
         </div>
       )}
     </div>
