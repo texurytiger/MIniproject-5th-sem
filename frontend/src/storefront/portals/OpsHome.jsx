@@ -13,6 +13,7 @@ import {
   PAYMENT_METHOD_LABEL,
   PAYMENT_STATUS_META,
 } from '../statuses';
+import LogisticsIntake from './LogisticsIntake';
 
 function StockRow({ p, canEdit, onSaved }) {
   const [stock, setStock] = useState(String(p.stock));
@@ -51,6 +52,11 @@ function Stock() {
       <div className="pt-head">
         <div><h1>Stock levels</h1><p className="muted">{canEdit ? 'Correct counts after a physical check. Zero hides a product from the store.' : 'Read-only: your role can see stock but not change it.'}</p></div>
         <span className="spacer" />
+        {canEdit && (
+          <Link to="/ops?tab=intake" className="btn small primary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 10 }}>
+            <Icon name="truck" /> Receive Stock from Sellers
+          </Link>
+        )}
         <label className="toggle"><input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} />Low stock only (≤ 15)</label>
       </div>
       {error && <div className="alert error"><Icon name="alert" />{error}</div>}
@@ -996,6 +1002,7 @@ export default function OpsHome() {
 
   const tab = tabs.find((t) => t.id === params.get('tab')) ? params.get('tab') : tabs[0].id;
   if (tab === 'stock') return <Stock />;
+  if (tab === 'intake') return <LogisticsIntake />;
   if (tab === 'orders') return <WarehouseOrders />;
   if (tab === 'payments') return <FinancePayments />;
   if (tab === 'refunds') return <FinanceRefunds />;

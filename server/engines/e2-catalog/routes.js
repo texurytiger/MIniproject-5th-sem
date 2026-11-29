@@ -152,6 +152,74 @@ r.patch('/ops/stock/:id', requireUser, guard('stock', 'update'), wrap(async (req
   res.json({ product: await catalogService.correctOpsStock(req.params.id, req.body.stock) });
 }));
 
+/* ---------- warehouse logistics intake from sellers (stock:read, stock:update) ---------- */
+r.get('/ops/intake', requireUser, guard('stock', 'read'), wrap(async (_req, res) => {
+  const shipments = await data.intake.list();
+  res.json({ shipments });
+}));
+
+r.post('/ops/intake/:id/confirm', requireUser, guard('stock', 'update'), wrap(async (req, res) => {
+  const id = String(req.params.id);
+  const receivedQty = toInt(req.body.receivedQty);
+  const bayLocation = String(req.body.bayLocation || '').trim();
+  const notes = String(req.body.notes || '').trim();
+
+  validator()
+    .check(Number.isInteger(receivedQty) && receivedQty > 0 && receivedQty <= 10000, 'receivedQty', 'Must be a positive integer count (1–10,000)')
+    .throwIfAny();
+
+  const result = await data.intake.confirm(id, {
+    receivedQty,
+    bayLocation,
+    notes,
+    staffName: req.user.name,
+    staffUserId: req.user.id,
+  });
+
+  if (!result) throw new HttpError(404, 'NOT_FOUND', 'Inbound shipment not found.');
+  res.json({ ok: true, shipment: result.item, updatedProduct: result.updatedProduct });
+}));
+
+r.post('/ops/intake/:id/reject', requireUser, guard('stock', 'update'), wrap(async (req, res) => {
+  const id = String(req.params.id);
+  const reason = String(req.body.reason || 'Damaged packaging or barcode mismatch').trim();
+  validator().check(reason.length >= 3, 'reason', 'Please specify rejection reason').throwIfAny();
+
+  const result = await data.intake.reject(id, {
+    reason,
+    staffName: req.user.name,
+    staffUserId: req.user.id,
+  });
+
+  if (!result) throw new HttpError(404, 'NOT_FOUND', 'Inbound shipment not found.');
+  res.json({ ok: true, shipment: result });
+}));
+
+r.post('/ops/intake/new', requireUser, guard('stock', 'update'), wrap(async (req, res) => {
+  const productId = toInt(req.body.productId);
+  const expectedQty = toInt(req.body.expectedQty);
+  const sellerName = String(req.body.sellerName || '').trim();
+  const batchNumber = String(req.body.batchNumber || '').trim();
+  const carrier = String(req.body.carrier || '').trim();
+  const notes = String(req.body.notes || '').trim();
+
+  validator()
+    .check(Number.isInteger(productId) && productId > 0, 'productId', 'Valid product ID is required')
+    .check(Number.isInteger(expectedQty) && expectedQty > 0 && expectedQty <= 10000, 'expectedQty', 'Must be between 1 and 10,000')
+    .throwIfAny();
+
+  const shipment = await data.intake.create({
+    productId,
+    expectedQty,
+    sellerName,
+    batchNumber,
+    carrier,
+    notes,
+  });
+
+  res.status(201).json({ ok: true, shipment });
+}));
+
 r.post('/ops/orders/reset', requireUser, guard('order', 'update_status'), wrap(async (_req, res) => {
   res.json({ ok: true, orders: await catalogService.resetOpsOrders() });
 }));

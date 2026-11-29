@@ -2,6 +2,7 @@
  * In-memory fallback dataset for when MySQL / XAMPP is offline.
  * Mirrors seed.sql exactly, allowing full live demo and testing without DB connection errors.
  */
+const { HttpError } = require('../../core/http');
 
 const ROLES = [
   { id: 1, name: 'ADMIN', description: 'Runs the platform: users, roles, audit', parentRoleId: null, staffLogin: false },
@@ -125,6 +126,73 @@ const INITIAL_ORDERS = [
 ];
 
 let ORDERS = JSON.parse(JSON.stringify(INITIAL_ORDERS));
+
+const INITIAL_INTAKE = [
+  {
+    id: 'INB-2026-001',
+    sellerId: 3,
+    sellerName: 'Kavya Crafts',
+    productId: 1,
+    productName: 'Jacquard Case',
+    expectedQty: 40,
+    batchNumber: 'LOT-KC-9921',
+    carrier: 'Delhivery Supply Chain',
+    trackingNumber: 'DEL-9921441',
+    status: 'PENDING_INSPECTION',
+    bayLocation: 'Bay B-04',
+    dispatchDate: new Date(Date.now() - 3600000 * 24).toISOString(),
+    notes: 'Inbound truck arrived at dock bay 3. Awaiting physical count.'
+  },
+  {
+    id: 'INB-2026-002',
+    sellerId: 4,
+    sellerName: 'Nilgiri Goods',
+    productId: 3,
+    productName: 'True Wireless Bud',
+    expectedQty: 25,
+    batchNumber: 'LOT-NG-4081',
+    carrier: 'BlueDart Freight',
+    trackingNumber: 'BD-8812399',
+    status: 'PENDING_INSPECTION',
+    bayLocation: 'Bay A-12',
+    dispatchDate: new Date(Date.now() - 3600000 * 18).toISOString(),
+    notes: '2 cartons received with Tamper-Evident tape intact.'
+  },
+  {
+    id: 'INB-2026-003',
+    sellerId: 3,
+    sellerName: 'Kavya Crafts',
+    productId: 2,
+    productName: 'ANC Zony XM5',
+    expectedQty: 10,
+    batchNumber: 'LOT-KC-7729',
+    carrier: 'Ecom Express',
+    trackingNumber: 'EE-1299381',
+    status: 'PENDING_INSPECTION',
+    bayLocation: 'Bay C-02',
+    dispatchDate: new Date(Date.now() - 3600000 * 6).toISOString(),
+    notes: 'High-value audio gear shipment. Requires serial scan.'
+  },
+  {
+    id: 'INB-2026-000',
+    sellerId: 4,
+    sellerName: 'Nilgiri Goods',
+    productId: 4,
+    productName: 'Woofer',
+    expectedQty: 5,
+    batchNumber: 'LOT-NG-1102',
+    carrier: 'DTDC Cargo',
+    trackingNumber: 'DT-5510293',
+    status: 'RECEIVED',
+    receivedQty: 5,
+    bayLocation: 'Bay D-08',
+    receivedAt: new Date(Date.now() - 3600000 * 36).toISOString(),
+    receivedBy: 'Warehouse Staff',
+    notes: 'Verified and shelved in Bay D-08.'
+  }
+];
+
+let INTAKE = JSON.parse(JSON.stringify(INITIAL_INTAKE));
 
 const fallback = {
   roles: {
@@ -298,6 +366,69 @@ const fallback = {
       o.status = newStatus;
       o.updatedAt = new Date().toISOString();
       return { ...o };
+    },
+  },
+  intake: {
+    async list() {
+      return INTAKE.map((it) => {
+        const prod = PRODUCTS.find((p) => p.id === it.productId);
+        return {
+          ...it,
+          currentStock: prod ? prod.stock : 0,
+          productImage: prod ? prod.image : null,
+          productStatus: prod ? prod.status : 'APPROVED',
+        };
+      });
+    },
+    async confirm(id, { receivedQty, bayLocation, notes, staffName }) {
+      const item = INTAKE.find((x) => x.id === id);
+      if (!item) return null;
+      if (item.status === 'RECEIVED') {
+        throw new HttpError(409, 'ALREADY_RECEIVED', 'This shipment has already been confirmed and received into stock.');
+      }
+      const qty = Math.max(1, Number(receivedQty || item.expectedQty));
+      item.status = 'RECEIVED';
+      item.receivedQty = qty;
+      item.bayLocation = bayLocation || item.bayLocation || 'Bay General';
+      item.notes = notes ? `${item.notes} | ${notes}` : item.notes;
+      item.receivedAt = new Date().toISOString();
+      item.receivedBy = staffName || 'Warehouse Staff';
+
+      const prod = PRODUCTS.find((p) => p.id === item.productId);
+      if (prod) {
+        prod.stock += qty;
+        if (prod.status === 'SOLD_OUT') prod.status = 'APPROVED';
+      }
+      return { item, updatedProduct: prod };
+    },
+    async reject(id, { reason, staffName }) {
+      const item = INTAKE.find((x) => x.id === id);
+      if (!item) return null;
+      item.status = 'REJECTED';
+      item.notes = `Rejected at loading dock: ${reason || 'Damaged packaging'}`;
+      item.receivedAt = new Date().toISOString();
+      item.receivedBy = staffName || 'Warehouse Staff';
+      return item;
+    },
+    async create({ sellerName, productId, expectedQty, batchNumber, carrier, notes }) {
+      const prod = PRODUCTS.find((p) => p.id === Number(productId));
+      const newItem = {
+        id: `INB-2026-${String(INTAKE.length + 1).padStart(3, '0')}`,
+        sellerId: prod ? prod.sellerId : 3,
+        sellerName: sellerName || (prod ? prod.sellerName : 'Independent Seller'),
+        productId: Number(productId),
+        productName: prod ? prod.name : `Product #${productId}`,
+        expectedQty: Number(expectedQty || 10),
+        batchNumber: batchNumber || `LOT-${Date.now().toString().slice(-6)}`,
+        carrier: carrier || 'Direct Seller Delivery',
+        trackingNumber: `DOCK-RECEIPT-${Date.now().toString().slice(-4)}`,
+        status: 'PENDING_INSPECTION',
+        bayLocation: 'Dock Receiving Bay',
+        dispatchDate: new Date().toISOString(),
+        notes: notes || 'Walk-in delivery registered at warehouse dock.'
+      };
+      INTAKE.unshift(newItem);
+      return newItem;
     },
   },
 };

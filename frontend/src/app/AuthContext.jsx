@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, tokenStore, TOKEN_KEY } from './api';
+import { cart } from '../storefront/cart';
 
 /**
  * Session state shared by every page.
@@ -48,6 +49,7 @@ export function AuthProvider({ children }) {
     const onUnauthorized = () => {
       tokenStore.clear();
       setMe(null);
+      cart.clear();
       setNotice('Your session ended. Please sign in again.');
     };
     window.addEventListener('team3:unauthorized', onUnauthorized);
@@ -62,7 +64,12 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const onStorage = (e) => {
       if (e.key !== TOKEN_KEY && e.key !== null) return;
-      if (!e.newValue) { setMe(null); setNotice('You signed out in another tab.'); return; }
+      if (!e.newValue) {
+        setMe(null);
+        cart.clear();
+        setNotice('You signed out in another tab.');
+        return;
+      }
       setNotice('You signed in with a different account in another tab, so this tab switched to it.');
       refresh();
     };
@@ -77,7 +84,7 @@ export function AuthProvider({ children }) {
     // BEFORE asking for a new one (revoking after would also kill the new token if it is the same account).
     if (tokenStore.get()) {
       try { await api('/auth/logout', { method: 'POST' }); } catch { /* already invalid */ }
-      tokenStore.clear(); setMe(null);
+      tokenStore.clear(); setMe(null); cart.clear();
     }
     const { token } = await api('/auth/login', { method: 'POST', body, auth: false });
     tokenStore.set(token);
@@ -100,6 +107,7 @@ export function AuthProvider({ children }) {
     try { await api('/auth/logout', { method: 'POST' }); } catch { /* already invalid */ }
     tokenStore.clear();
     setMe(null);
+    cart.clear();
   }, []);
 
   const changePassword = useCallback(async (currentPassword, newPassword) => {

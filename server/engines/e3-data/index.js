@@ -1228,6 +1228,21 @@ function wrapWithFallback(target, entityName) {
   return handler;
 }
 
+const intake = {
+  async list() {
+    return fallback.intake.list();
+  },
+  async confirm(id, opts) {
+    return fallback.intake.confirm(id, opts);
+  },
+  async reject(id, opts) {
+    return fallback.intake.reject(id, opts);
+  },
+  async create(data) {
+    return fallback.intake.create(data);
+  },
+};
+
 module.exports = {
   users: wrapWithFallback(users, 'users'),
   sellers: wrapWithFallback(sellers, 'sellers'),
@@ -1242,5 +1257,6 @@ module.exports = {
   finance: wrapWithFallback(finance, 'finance'),
   payments: wrapWithFallback(payments, 'payments'),
   candidates: wrapWithFallback(candidates, 'candidates'),
+  intake: wrapWithFallback(intake, 'intake'),
   ping: () => (config.allowMemoryFallback ? pool.query('SELECT 1').catch(() => true) : pool.query('SELECT 1')),
 };

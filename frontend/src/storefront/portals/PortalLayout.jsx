@@ -14,7 +14,8 @@ export const TABS = {
   ],
   ops: [
     { id: 'stock', label: 'Stock levels', icon: 'box', permission: 'stock:read' },
-    { id: 'orders', label: 'Orders', icon: 'truck', permission: 'order:read' },
+    { id: 'intake', label: 'Logistics intake', icon: 'truck', permission: 'stock:update' },
+    { id: 'orders', label: 'Orders', icon: 'scroll', permission: 'order:read' },
     { id: 'refunds', label: 'Refunds', icon: 'return', permission: 'refund:approve' },
     { id: 'payments', label: 'Payments', icon: 'wallet', permission: 'payment:read' },
     { id: 'reports', label: 'Reports', icon: 'grid', permission: 'report:read' },

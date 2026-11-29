@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
+import { tokenStore } from '../app/api';
 
 /**
  * Browser-side cart (like a guest cart). Checkout is server-side in Sprint 2 (E2 orders + payments),
  * so nothing here is trusted: prices are re-read from the server at checkout.
  */
 const KEY = 'baguette.cart';
-const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+const read = () => {
+  if (!tokenStore.get()) return [];
+  try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
+};
 const write = (items) => {
   try { localStorage.setItem(KEY, JSON.stringify(items)); } catch { /* private mode */ }
   window.dispatchEvent(new Event('team3:cart'));
@@ -14,14 +18,21 @@ const write = (items) => {
 export const cart = {
   items: read,
   add(product, qty = 1) {
+    if (!tokenStore.get()) return;
     const items = read();
     const row = items.find((i) => i.id === product.id);
     if (row) row.qty = Math.min(10, row.qty + qty);
     else items.push({ id: product.id, name: product.name, price: product.price, mrp: product.mrp, image: product.image, imageUrl: product.imageUrl || null, category: product.category, qty });
     write(items);
   },
-  setQty(id, qty) { write(read().map((i) => (i.id === id ? { ...i, qty } : i)).filter((i) => i.qty > 0)); },
-  clear() { write([]); },
+  setQty(id, qty) {
+    if (!tokenStore.get()) return;
+    write(read().map((i) => (i.id === id ? { ...i, qty } : i)).filter((i) => i.qty > 0));
+  },
+  clear() {
+    try { localStorage.removeItem(KEY); } catch { /* private mode */ }
+    window.dispatchEvent(new Event('team3:cart'));
+  },
 };
 
 export function useCart() {

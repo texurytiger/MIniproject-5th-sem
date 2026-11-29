@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../../app/AuthContext';
 import { api } from '../../app/api';
 import Icon from '../../app/Icons';
 import ProductArt from '../ProductArt';
@@ -7,6 +8,7 @@ import { Price, Shelf, Stars } from '../components';
 import { cart } from '../cart';
 
 export default function ProductPage() {
+  const { me } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
   const [p, setP] = useState(null);
@@ -58,8 +60,16 @@ export default function ProductPage() {
               <label className="qty">Quantity
                 <select value={qty} onChange={(e) => setQty(Number(e.target.value))}>{Array.from({ length: Math.min(10, p.stock) }, (_, k) => <option key={k + 1}>{k + 1}</option>)}</select>
               </label>
-              <button className="btn primary block lg" onClick={() => { cart.add(p, qty); setAdded(true); }}>Add to cart</button>
-              <button className="btn block lg" onClick={() => { cart.add(p, qty); navigate('/cart'); }}>Buy now</button>
+              <button className="btn primary block lg" onClick={() => {
+                if (!me) { navigate('/login'); return; }
+                cart.add(p, qty);
+                setAdded(true);
+              }}>Add to cart</button>
+              <button className="btn block lg" onClick={() => {
+                if (!me) { navigate('/login'); return; }
+                cart.add(p, qty);
+                navigate('/cart');
+              }}>Buy now</button>
               {added && <div className="alert ok"><Icon name="check" />Added to your cart. <Link to="/cart">View cart</Link></div>}
             </>
           )}

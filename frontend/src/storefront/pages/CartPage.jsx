@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../app/AuthContext';
 import Icon from '../../app/Icons';
 import ProductArt from '../ProductArt';
@@ -11,6 +11,10 @@ import { cart, rupees, useCart } from '../cart';
 export default function CartPage() {
   const { me, can } = useAuth();
   const { items, count, total } = useCart();
+
+  if (!me) {
+    return <Navigate to="/login?next=/cart" replace />;
+  }
 
   return (
     <div className="store-page cart-page">

@@ -19,7 +19,7 @@ export default function StaffLogin() {
   const [teams, setTeams] = useState([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { signIn, busy, error, fieldErr, setFieldErr, clearField } = useSignIn('staff');
+  const { signIn, busy, error, fieldErr, setFieldErr, setError, clearField } = useSignIn('staff');
 
   // Only used to tell people which teams sign in here; it does not change how sign-in works.
   useEffect(() => { api('/auth/staff-roles', { auth: false }).then((d) => setTeams(d.roles.map((r) => LABEL[r.name] || r.name))).catch(() => setTeams([])); }, []);
@@ -61,7 +61,7 @@ export default function StaffLogin() {
           <p className="st-legal"><Icon name="shield" />Authorised staff only. Every sign-in attempt, allowed or refused, is written to the audit log.</p>
           <DemoAccounts
             accounts={[['finance@team3.test', 'Finance'], ['warehouse@team3.test', 'Warehouse'], ['hr@team3.test', 'HR'], ['ceo@team3.test', 'CEO (no permissions)'], ['seller1@team3.test', 'A seller tries staff (fails)']]}
-            onPick={(em) => { setEmail(em); setPassword(DEMO_PW); }}
+            onPick={(em) => { setEmail(em); setPassword(DEMO_PW); setError(null); setFieldErr({}); }}
           />
         </div>
       </main>

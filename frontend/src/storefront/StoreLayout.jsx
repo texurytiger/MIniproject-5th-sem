@@ -83,6 +83,7 @@ function AccountMenu() {
 
 /** The floating pill navigation from the Canva design. */
 export function PillNav({ cats }) {
+  const { me } = useAuth();
   const { count } = useCart();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -123,15 +124,18 @@ export function PillNav({ cats }) {
           <button className="nav-icon" onClick={() => setSearching(true)} aria-label="Search"><Icon name="search" /></button>
         )}
         <AccountMenu />
-        <Link to="/cart" className="nav-icon bag" aria-label={`Bag, ${count} items`}>
-          <Icon name="cart" />{count > 0 && <b>{count}</b>}
-        </Link>
+        {me && (
+          <Link to="/cart" className="nav-icon bag" aria-label={`Bag, ${count} items`}>
+            <Icon name="cart" />{count > 0 && <b>{count}</b>}
+          </Link>
+        )}
       </div>
     </nav>
   );
 }
 
 export default function StoreLayout() {
+  const { me } = useAuth();
   const { pathname } = useLocation();
   const [cats, setCats] = useState([]);
   const home = pathname === '/';
@@ -178,7 +182,7 @@ export default function StoreLayout() {
             <span className="ft-handle">{BRAND.handle}</span>
             <button className="ft-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top ↑</button>
           </div>
-          <div><h4>Shop</h4><Link to="/s">All products</Link><Link to="/s?sort=rating">Collections</Link><Link to="/cart">Your bag</Link></div>
+          <div><h4>Shop</h4><Link to="/s">All products</Link><Link to="/s?sort=rating">Collections</Link>{me && <Link to="/cart">Your bag</Link>}</div>
           <div><h4>Help</h4><Link to="/account">Your account</Link><Link to="/account#orders">Orders &amp; returns</Link><a href={`mailto:${BRAND.supportEmail}`}>Contact support</a></div>
           <div><h4>Sell</h4><Link to="/seller/login">Seller Central</Link><Link to="/seller/login">Open your shop</Link></div>
           <div><h4>Team</h4><Link to="/staff/login">Staff sign-in</Link><Link to="/admin/login">Admin console</Link></div>
