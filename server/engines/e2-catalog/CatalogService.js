@@ -370,7 +370,7 @@ class CatalogService {
   }
 
   async getAdminOverview() {
-    const [counts, roleRows, statusCounts, lowStock, cats, decisions, denials, shopCounts] = await Promise.all([
+    const [counts, roleRows, statusCounts, lowStock, cats, decisions, denials, shopCounts, revenue] = await Promise.all([
       this.store.users.countByRole(),
       this.store.roles.all(),
       this.store.catalog.statusCounts(),
@@ -379,6 +379,7 @@ class CatalogService {
       this.store.stats.decisionsByDay(7),
       this.store.stats.topDenials(5),
       this.store.sellers.countByStatus(),
+      this.store.stats.revenueOverview(),
     ]);
     return {
       usersByRole: roleRows.map((x) => ({ name: x.name, n: Number(counts.get(x.id) || 0) })),
@@ -389,7 +390,8 @@ class CatalogService {
       categories: cats.length,
       decisionsByDay: decisions,
       topDenials: denials,
-      orders: SALES_PENDING,
+      revenue,
+      orders: { ready: true, ...revenue },
     };
   }
 }

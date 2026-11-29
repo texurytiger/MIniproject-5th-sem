@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../../../app/api';
 import Icon from '../../../app/Icons';
 import { Attention, BarList, CHART_COLORS as C, DayBars, Donut, Kpi, LineChart, greeting, periodLabels } from '../../../storefront/portals/charts';
+import { rupees } from '../../../storefront/cart';
 import { useAuth } from '../../../app/AuthContext';
 
 /** Last 7 calendar days (oldest first) as YYYY-MM-DD, so days with no activity still show as zero. */
@@ -15,7 +16,18 @@ function lastDays(n) {
   return out;
 }
 
-/** Admin overview: real numbers only. Orders and revenue say plainly that they need E2. */
+/** Last N calendar months (oldest first) as YYYY-MM to match SQL DATE_FORMAT('%Y-%m'). */
+function lastMonths(n) {
+  const out = [];
+  const now = new Date();
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+  }
+  return out;
+}
+
+/** Admin overview: live RBAC, catalog, and GMV/revenue numbers from the database. */
 export default function DashboardPage() {
   const { me } = useAuth();
   const [d, setD] = useState(null);
@@ -32,6 +44,11 @@ export default function DashboardPage() {
     b: (d.decisionsByDay.find((x) => x.day === day && x.decision === 'DENY') || {}).n || 0,
   }));
   const labels = periodLabels('month');
+  const monthKeys = lastMonths(12);
+  const rev = d.revenue || { gmv: 0, activeOrders: 0, settledGross: 0, refunded: 0, netRevenue: 0, byMonth: [] };
+  const gmvSeries = monthKeys.map((ym) => (rev.byMonth.find((m) => m.ym === ym) || {}).gmv || 0);
+  const netSeries = monthKeys.map((ym) => (rev.byMonth.find((m) => m.ym === ym) || {}).net || 0);
+  const hasRevenue = rev.gmv > 0 || rev.netRevenue > 0;
   const allowed = days.reduce((t, x) => t + x.a, 0);
   const refused = days.reduce((t, x) => t + x.b, 0);
   const shopsWaiting = (d.shopCounts && d.shopCounts.PENDING) || 0;
@@ -53,6 +70,7 @@ export default function DashboardPage() {
       <div className="kpis">
         <Kpi icon="users" label="Accounts" value={users} note={`across ${d.usersByRole.filter((r) => r.n).length} roles`} />
         <Kpi icon="store" label="Products live" value={s.APPROVED} note={`${s.PENDING} awaiting approval`} />
+        <Kpi icon="wallet" label="Gross GMV" value={rupees(rev.gmv)} note={`${rev.activeOrders} active orders · Net ${rupees(rev.netRevenue)}`} tone="ok" small />
         <Kpi icon="alert" label="Low stock" value={d.lowStock} note={`${d.lowStockThreshold} or fewer left`} tone={d.lowStock ? 'warn' : ''} />
         <Kpi icon="shield" label="Refused this week" value={refused} note={`of ${allowed + refused} access checks`} tone={refused ? 'warn' : 'ok'} />
       </div>
@@ -88,9 +106,27 @@ export default function DashboardPage() {
           {d.topDenials.length ? <BarList rows={d.topDenials.map((r) => ({ key: r.reason, label: r.reason, value: r.n }))} color={C.deny} /> : <p className="muted">No refusals recorded yet.</p>}
         </section>
         <section className="chart-card">
-          <h3>Orders and revenue</h3>
-          <p className="chart-sub">Per month, across all shops.</p>
-          <LineChart labels={labels} money series={[{ label: 'Revenue', values: labels.map(() => 0) }]} empty emptyTitle="No orders yet" emptyText={d.orders.reason} />
+          <h3>Orders and revenue (GMV)</h3>
+          <p className="chart-sub">
+            GMV: <b>{rupees(rev.gmv)}</b> · Net settled: <b>{rupees(rev.netRevenue)}</b> · Refunds: <b>{rupees(rev.refunded)}</b>
+          </p>
+          <LineChart
+            labels={labels}
+            money
+            empty={!hasRevenue}
+            emptyTitle="No orders yet"
+            emptyText="Place an order to populate monthly GMV and net revenue."
+            series={[
+              { label: 'GMV', values: gmvSeries, color: C.brown },
+              { label: 'Net (after refunds)', values: netSeries, color: C.ok || '#059669' },
+            ]}
+          />
+          {hasRevenue && (
+            <div className="legend">
+              <span><i style={{ background: C.brown }} />GMV (Orders)</span>
+              <span><i style={{ background: C.ok || '#059669' }} />Net after refunds</span>
+            </div>
+          )}
         </section>
       </div>
     </>

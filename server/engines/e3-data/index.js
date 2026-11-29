@@ -393,6 +393,50 @@ const stats = {
         GROUP BY ip ORDER BY denied DESC, total DESC LIMIT ?`, [days, limit]);
     return rows.map((r) => ({ ...r, total: Number(r.total), denied: Number(r.denied), accounts: Number(r.accounts) }));
   },
+  /** Admin GMV & monthly revenue SQL aggregations (E3 · DBMS). */
+  async revenueOverview() {
+    const [[totals]] = await pool.query(
+      `SELECT
+         COALESCE((SELECT SUM(total) FROM orders WHERE status <> 'CANCELLED'), 0) AS gmv,
+         (SELECT COUNT(*) FROM orders WHERE status <> 'CANCELLED') AS activeOrders,
+         COALESCE((SELECT SUM(amount) FROM transactions WHERE status = 'SUCCESS'), 0) AS settledGross,
+         COALESCE((SELECT SUM(amount) FROM refunds WHERE status IN ('APPROVED','PAID')), 0) AS refunded`
+    );
+    const [monthlyOrders] = await pool.query(
+      `SELECT DATE_FORMAT(created_at, '%Y-%m') AS ym,
+              COALESCE(SUM(CASE WHEN status <> 'CANCELLED' THEN total ELSE 0 END), 0) AS gmv,
+              COUNT(CASE WHEN status <> 'CANCELLED' THEN 1 END) AS orderCount
+         FROM orders
+        WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 11 MONTH)
+        GROUP BY ym
+        ORDER BY ym`
+    );
+    const [monthlyRefunds] = await pool.query(
+      `SELECT DATE_FORMAT(COALESCE(decided_at, created_at), '%Y-%m') AS ym,
+              COALESCE(SUM(amount), 0) AS refunded
+         FROM refunds
+        WHERE status IN ('APPROVED','PAID')
+          AND COALESCE(decided_at, created_at) >= DATE_SUB(CURDATE(), INTERVAL 11 MONTH)
+        GROUP BY ym`
+    );
+    const refundMap = new Map(monthlyRefunds.map((r) => [r.ym, Number(r.refunded)]));
+    const byMonth = monthlyOrders.map((r) => {
+      const gmv = Number(r.gmv);
+      const ref = refundMap.get(r.ym) || 0;
+      return { ym: r.ym, gmv, net: Math.max(0, gmv - ref), orderCount: Number(r.orderCount) };
+    });
+    const gmv = Number(totals.gmv);
+    const settledGross = Number(totals.settledGross);
+    const refunded = Number(totals.refunded);
+    return {
+      gmv,
+      activeOrders: Number(totals.activeOrders),
+      settledGross,
+      refunded,
+      netRevenue: Math.max(0, settledGross - refunded),
+      byMonth,
+    };
+  },
 };
 
 /** Orders and Warehouse fulfillment data access (Sprint 2). */
