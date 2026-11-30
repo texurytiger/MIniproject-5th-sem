@@ -250,13 +250,15 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .ws-head p { margin: 2px 0 0; color: var(--muted); }
 
 /* stat cards (Canva "Total orders / Shipped / Pending" boxes) */
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px; }
-.kpi { background: #fff; border: 1px solid #3B3733; padding: 20px 18px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
-.kpi span { font-size: 15px; color: var(--ink-2); }
-.kpi b { font: 700 46px/1.1 var(--display); color: var(--brown); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 14px; }
+.kpi { background: #fff; border: 1px solid #3B3733; padding: 16px 14px; text-align: center; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.kpi span { font-size: 14px; color: var(--ink-2); }
+.kpi b { font: 700 42px/1.1 var(--display); color: var(--brown); }
 .kpi small { color: var(--muted); font-size: 12px; }
 .kpi.warn b { color: var(--warn); }
 .kpi.muted b { color: var(--line-2); }
+.input { padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 8px; font: inherit; background: #fff; color: var(--ink); width: 100%; }
+.input:focus { outline: none; border-color: var(--brown); }
 
 /* chart cards */
 .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
