@@ -1,4 +1,4 @@
-# CLAUDE.md: Team 3 Store (BAGUETTE)
+# CLAUDE.md: Team 3 Store (brand: ECOMMERCE, formerly BAGUETTE)
 
 Claude Code reads this file at the start of every session. **Before doing anything, read `PROJECT_CONTEXT.md`, then the file in `docs/context/` that matches the task.** Together they hold everything decided and built so far (handed over from a long claude.ai chat on 23 Nov 2026).
 

@@ -26,7 +26,7 @@ export default function SellerLogin() {
     <AuthShell
       title="Seller Central"
       sub="Run your shop: listings, stock, your shop page and how it is doing."
-      headline={['Your shop,', 'freshly', 'baked']}
+      headline={['Your shop,', 'our', 'customers']}
       foot={<>New seller? <Link to="/seller/register">Create a seller account</Link> · Shopping instead? <Link to="/login">Customer sign-in</Link></>}
     >
       <SignInError error={error} />

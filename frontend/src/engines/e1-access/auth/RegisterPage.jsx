@@ -60,7 +60,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthShell title="Create account" headline={['Join', 'the bakery']} foot={<>Already have an account? <Link to="/login">Sign in</Link></>}>
+    <AuthShell title="Create account" headline={['Join', 'the store']} foot={<>Already have an account? <Link to="/login">Sign in</Link></>}>
       <SignInError error={error} />
       <div className="bg-auth-form">
         <form onSubmit={submit} noValidate>

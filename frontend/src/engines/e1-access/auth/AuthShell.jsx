@@ -8,7 +8,7 @@ import { BRAND } from '../../../config';
  * BAGUETTE sign-in layout (Canva "Login & register"): leather background, pill navigation,
  * big headline on the left and the dark card on the right. The card content is the page's own form.
  */
-export default function AuthShell({ title, sub, headline = ['Products', 'as fresh as', 'a baguette'], children, foot }) {
+export default function AuthShell({ title, sub, headline = ['Everything', 'you need,', 'delivered'], children, foot }) {
   const [cats, setCats] = useState([]);
   useEffect(() => { api('/catalog/categories', { auth: false }).then((d) => setCats(d.categories)).catch(() => {}); }, []);
   return (

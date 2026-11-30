@@ -169,7 +169,7 @@ export default function StoreLayout() {
         </nav>
       </div>
       {home ? (
-        <header className="nav-over"><PillNav cats={cats} /></header>
+        <div className="nav-anchor"><header className="nav-over"><PillNav cats={cats} /></header></div>
       ) : (
         <header className="leather-band"><PillNav cats={cats} /></header>
       )}

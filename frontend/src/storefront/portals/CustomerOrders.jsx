@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../app/api';
 import Icon from '../../app/Icons';
+import { BRAND } from '../../config';
 
 const STATUS_META = {
   PAID: { label: 'Paid · Preparing your order', bg: '#FFF7EB', border: '#F3DCAC', text: '#B4561F' },
@@ -111,7 +112,7 @@ function TimelineModal({ order, onClose }) {
               <div style={{ color: '#777', textTransform: 'uppercase', fontSize: 10, fontWeight: 700, letterSpacing: '0.04em' }}>Delivery &amp; Status</div>
               <div style={{ fontWeight: 600, color: '#1D1916', marginTop: 2 }}>
                 {{
-                  OUT_FOR_DELIVERY: 'BAGUETTE delivery · Out for delivery today',
+                  OUT_FOR_DELIVERY: `${BRAND.name} delivery · Out for delivery today`,
                   SHIPPED: 'Outside courier · On the way',
                   DELIVERED: 'Delivered',
                   CANCELLED: 'Cancelled',

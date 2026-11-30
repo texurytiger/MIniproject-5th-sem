@@ -133,3 +133,10 @@
 - Manthan: prices must make sense ("a couch costing 1 lakh"). Claude pushed back that a linen 3-seater at ₹99,000 is premium but not absurd; the real outliers were the ₹1,95,000 vase, ₹55,000 face cream, ₹79,999 foundation and ₹4,000 phone case. All 12 re-priced to Indian retail levels: ₹899 (serum) to ₹64,999 (sofa).
 - Kept on purpose for the tests: product #1 (₹1,299) stays under the ₹5,000 refund limit; product #2 (₹29,990) stays above it and above the ₹5,000 free-shipping line.
 - `db/seed.sql` (products + the 5 seed orders, transactions, refunds), `003` aligned, and migration `008_realistic_prices.sql` for existing databases: it only updates rows still at the old seed value, so seller edits and real orders are untouched. Shop price bands now Under 2k / 2k–10k / 10k–30k / Over 30k.
+
+## D-BRAND (stated, 30 Nov): the store is now called ECOMMERCE
+
+- Manthan: "change our store name to ecommerce" (the shop brand, not the database; the database stays `team3_store`).
+- Changed: `frontend/src/config.js` BRAND (name, wordmark `ECOMM`*E*`RCE` with `italicAt: 5`, tagline "Everything you need, delivered.", support@ecommerce.test, @ECOMMERCE TECH PVT.LTD), the browser tab title, "Ships from", "Shop on", the delivery line on orders, the welcome pop-up, and the warehouse name (`WAREHOUSE_NAME` default and `.env.example`).
+- Claude chose (bakery puns no longer fit): sign-in headline "Everything you need, delivered"; register "Join the store"; seller pages "Your shop, our customers". Change them in AuthShell / RegisterPage / SellerLogin / SellerRegister if wanted.
+- Left on purpose: code comments, `baguette.css`, `tests/baguette.test.js`, the cart storage key `baguette.cart` (renaming it would empty every cart), the "Baguette / Bakery" product-image option. Older docs, the handbook, the deck, the workflow doc and the explorer still say BAGUETTE (historical; update only if asked).

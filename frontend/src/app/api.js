@@ -7,6 +7,7 @@
  *  - a 401 on a signed-in call clears the session (expired / revoked token)
  */
 import { toast } from './toast';
+import { BRAND } from '../config';
 
 export const TOKEN_KEY = 'team3.token';
 export const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
@@ -67,7 +68,7 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
 const SILENT = [/^\/auth\/(login|logout|check|refresh)/, /^\/checkout\/quote/, /\/preview$/, /^\/orders(\/\d+\/pay)?$/, /upload-image/];
 const ACK = [
   [/^\/auth\/register-seller/, 'Application sent. We will review your shop.'],
-  [/^\/auth\/register/, 'Account created. Welcome to BAGUETTE!'],
+  [/^\/auth\/register/, `Account created. Welcome to ${BRAND.name}!`],
   [/^\/auth\/password/, 'Password changed.'],
   [/^\/auth\/profile/, 'Profile updated.'],
   [/^\/ops\/intake\/\d+\/confirm/, 'Restock accepted. Stock has been added.'],

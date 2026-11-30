@@ -110,3 +110,4 @@ Routes are data. The guard in `App.jsx` checks `public`, `roles` or `permission`
 - Status pills (`.badge.dot`) were squashed to a 10 px box everywhere (warehouse queue, delivery runs, driver stops) by a global `.dot` rule added with the Roles legend; it is now scoped to `.perm-legend .dot`.
 - `RouteMap.jsx`: the "Warehouse" label goes on the side away from both the first stop and the dashed return line; stop labels flip left near the right edge; labels have a light outline so lines never hide them; the map is capped at 720 × 420 px.
 - Shop filter price bands (`SearchPage.jsx` `PRICE_STEPS`): Under Rs. 2k · 2k–10k · 10k–30k · Over Rs. 30k (D-PRICE).
+- Home page: the floating pill nav overlapped the top strip by ~11 px (absolute child of the flex-column page starts at the top). It now hangs from a zero-height `.nav-anchor` under the strip: 22 px gap (`StoreLayout.jsx`, `baguette.css`).

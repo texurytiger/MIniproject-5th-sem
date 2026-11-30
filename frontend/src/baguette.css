@@ -35,7 +35,11 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .bg-store .strip-msg svg { color: var(--tan); }
 
 /* ---------- pill navigation ---------- */
-.nav-over { position: absolute; left: 0; right: 0; z-index: 30; padding: 22px 24px 0; pointer-events: none; }
+/* The page wrapper is a flex column, where an absolute child ignores the strip above it and starts at the very top
+   (the pill then sat inside the strip). The zero-height anchor sits right under the strip, so the pill starts below it
+   and still floats over the hero. */
+.nav-anchor { position: relative; height: 0; z-index: 30; }
+.nav-over { position: absolute; top: 0; left: 0; right: 0; z-index: 30; padding: 22px 24px 0; pointer-events: none; }
 .nav-over .pill { pointer-events: auto; }
 .leather-band { background: #8A6446 url(/img/leather.jpg) center 40% / cover no-repeat; padding: 22px 24px 70px; position: relative; z-index: 20; }
 .pill { max-width: 1360px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;

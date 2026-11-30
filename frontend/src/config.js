@@ -3,10 +3,11 @@
  * Everything that shows the store's name reads from here.
  */
 export const BRAND = {
-  name: 'BAGUETTE',        // full name, used in titles and copy
-  short: 'BAGUETTE',             // wordmark in the header and sign-in pages
-  tagline: 'Products as fresh as a baguette.',
-  supportEmail: 'support@baguette.test',
+  name: 'ECOMMERCE',       // full name, used in titles and copy
+  short: 'ECOMMERCE',      // wordmark in the header and sign-in pages
+  italicAt: 5,             // the one italic letter in the wordmark (0-based): ECOMM[E]RCE
+  tagline: 'Everything you need, delivered.',
+  supportEmail: 'support@ecommerce.test',
   footerNote: 'Open-source storefront · built by Team 3, KLE Tech',
-  handle: '@BAGUETTE TECH PVT.LTD',
+  handle: '@ECOMMERCE TECH PVT.LTD',
 };

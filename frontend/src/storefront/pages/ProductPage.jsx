@@ -6,6 +6,7 @@ import Icon from '../../app/Icons';
 import ProductArt from '../ProductArt';
 import { Price, QtyStepper, Shelf, Stars } from '../components';
 import { cart, MAX_QTY, rupees, useCart } from '../cart';
+import { BRAND } from '../../config';
 
 export default function ProductPage() {
   const { me } = useAuth();
@@ -80,7 +81,7 @@ export default function ProductPage() {
               }}>Buy now</button>
             </>
           )}
-          <dl className="buy-meta"><dt>Ships from</dt><dd>BAGUETTE</dd><dt>Sold by</dt><dd>{p.shopSlug ? <Link to={`/shop/${p.shopSlug}`}>{p.shopName || p.sellerName}</Link> : p.sellerName}</dd><dt>Returns</dt><dd>7-day return window</dd></dl>
+          <dl className="buy-meta"><dt>Ships from</dt><dd>{BRAND.name}</dd><dt>Sold by</dt><dd>{p.shopSlug ? <Link to={`/shop/${p.shopSlug}`}>{p.shopName || p.sellerName}</Link> : p.sellerName}</dd><dt>Returns</dt><dd>7-day return window</dd></dl>
         </aside>
       </div>
       {p.category && <Shelf title={`More in ${p.categoryName}`} link={`/s?category=${p.category}`} products={related} />}

@@ -124,7 +124,7 @@ export default function SellerRegister() {
     <AuthShell
       title="Open your shop"
       sub="Register as a verified seller: manage your inventory, customize your storefront, and reach customers."
-      headline={['Your shop,', 'freshly', 'baked']}
+      headline={['Your shop,', 'our', 'customers']}
       foot={
         <>
           Already registered as a seller? <Link to="/seller/login">Sign in to Seller Central</Link> · Shopping instead? <Link to="/login">Customer sign-in</Link>

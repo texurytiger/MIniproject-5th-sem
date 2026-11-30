@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import Icon from '../app/Icons';
 import ProductArt from './ProductArt';
 import { cart, off, rupees } from './cart';
+import { BRAND } from '../config';
 
 /** BAGUETTE wordmark: Helvetica Now Bold with only the E in italics, as in the Canva logo. */
 export function Logo({ className = '' }) {
-  return <span className={`bg-logo ${className}`} aria-label="BAGUETTE">BAGU<i>E</i>TTE</span>;
+  const w = BRAND.short; const k = BRAND.italicAt;
+  return <span className={`bg-logo ${className}`} aria-label={w}>{k >= 0 && k < w.length ? <>{w.slice(0, k)}<i>{w[k]}</i>{w.slice(k + 1)}</> : w}</span>;
 }
 
 export function Stars({ value, count }) {

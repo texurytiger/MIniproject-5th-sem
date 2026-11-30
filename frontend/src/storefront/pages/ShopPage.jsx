@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../../app/api';
 import Icon from '../../app/Icons';
 import { ProductCard } from '../components';
+import { BRAND } from '../../config';
 
 /** Public shop page: banner, logo, about, featured products first, return policy. Everything comes from the seller's "My shop" tab. */
 export default function ShopPage() {
@@ -27,7 +28,7 @@ export default function ShopPage() {
         <div className="shop-id">
           <div className="shop-logo">{shop.logoUrl ? <img src={shop.logoUrl} alt="" /> : <span>{shop.name[0]}</span>}</div>
           <div>
-            <span className="eyebrow light">Shop on BAGUETTE</span>
+            <span className="eyebrow light">Shop on {BRAND.name}</span>
             <h1>{shop.name}</h1>
             <span className="shop-count">{products.length} product{products.length === 1 ? '' : 's'}</span>
           </div>
