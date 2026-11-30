@@ -89,24 +89,27 @@ INSERT INTO categories (id, slug, name, parent_id) VALUES
  (7,'beauty','Beauty',NULL), (8,'skincare','Skincare',7), (9,'makeup','Makeup',7);
 
 -- Product photos live in frontend/public/img/products. Prices are the BAGUETTE demo prices.
-INSERT INTO products (id, seller_id, name, description, price, mrp, rating, reviews, stock, image, image_url, featured, status) VALUES
- (1, 3,'Jacquard Case','Soft-touch silicone phone case in warm tan, raised edges for the camera.',1299,1999,4.5,1240,60,'jacquard-case','/img/products/jacquard-case.png',1,'APPROVED'),
- (2, 3,'ANC Zony XM5','Over-ear wireless headphones with adaptive noise cancelling and 30 h battery.',29990,34990,4.7,3301,14,'anc-zony-xm5','/img/products/anc-zony-xm5.png',1,'APPROVED'),
- (3, 4,'True Wireless Bud','Compact earbuds with charging case, 24 h total playback.',4999,7999,4.3,2876,40,'true-wireless-bud','/img/products/true-wireless-bud.png',1,'APPROVED'),
- (4, 4,'Woofer','Bookshelf speaker in matte black, deep bass from a 6.5 inch driver.',18999,22999,4.4,640,9,'woofer','/img/products/woofer.png',0,'APPROVED'),
- (5, 3,'Cleopatric Chair','Rust-brown lounge chair with tapered walnut legs.',24999,29999,4.6,412,6,'cleopatric-chair','/img/products/cleopatric-chair.png',0,'APPROVED'),
- (6, 4,'Borivili Chase','Tufted boucle armchair with a curved shell and wooden legs.',32999,32999,4.5,288,4,'borivili-chase','/img/products/borivili-chase.png',1,'APPROVED'),
- (7, 3,'3-Seater Lounger','Linen three-seater sofa, cushions and throw included.',64999,79999,4.8,190,3,'three-seater-lounger','/img/products/three-seater-lounger.png',1,'APPROVED'),
- (8, 4,'Luxe Vase','Hand-thrown stoneware ring vase, matte cream glaze.',2499,2499,4.2,96,12,'luxe-vase','/img/products/luxe-vase.png',0,'APPROVED'),
- (9, 3,'Jacquard Vase Duo','A pair of sculptural ceramic vases in sand and chalk.',3999,4499,4.4,154,0,'jacquard-vase-duo','/img/products/jacquard-vase-duo.png',0,'SOLD_OUT'),
- (10,4,'Skin Velore Creme','Nourishing face cream, 50 g, for daily hydration.',1299,1499,4.4,1520,30,'skin-velore-creme','/img/products/skin-velore-creme.png',0,'APPROVED'),
- (11,3,'Alu Serum','Lightweight radiance serum that doubles as a sheer tint.',899,1099,4.1,980,50,'alu-serum','/img/products/alu-serum.png',0,'APPROVED'),
- (12,4,'Alu Foundation','Buildable natural-finish liquid foundation, 30 ml.',1199,1199,4.0,0,25,'alu-foundation','/img/products/alu-foundation.png',0,'PENDING');
+INSERT INTO products (id, seller_id, name, description, price, mrp, rating, reviews, stock, image, image_url, featured, status, listing_status, verified_stock_qty) VALUES
+ (1, 3,'Jacquard Case','Soft-touch silicone phone case in warm tan, raised edges for the camera.',1299,1999,4.5,1240,60,'jacquard-case','/img/products/jacquard-case.png',1,'APPROVED','APPROVED',60),
+ (2, 3,'ANC Zony XM5','Over-ear wireless headphones with adaptive noise cancelling and 30 h battery.',29990,34990,4.7,3301,14,'anc-zony-xm5','/img/products/anc-zony-xm5.png',1,'APPROVED','APPROVED',14),
+ (3, 4,'True Wireless Bud','Compact earbuds with charging case, 24 h total playback.',4999,7999,4.3,2876,40,'true-wireless-bud','/img/products/true-wireless-bud.png',1,'APPROVED','APPROVED',40),
+ (4, 4,'Woofer','Bookshelf speaker in matte black, deep bass from a 6.5 inch driver.',18999,22999,4.4,640,9,'woofer','/img/products/woofer.png',0,'APPROVED','APPROVED',9),
+ (5, 3,'Cleopatric Chair','Rust-brown lounge chair with tapered walnut legs.',24999,29999,4.6,412,6,'cleopatric-chair','/img/products/cleopatric-chair.png',0,'APPROVED','APPROVED',6),
+ (6, 4,'Borivili Chase','Tufted boucle armchair with a curved shell and wooden legs.',32999,32999,4.5,288,4,'borivili-chase','/img/products/borivili-chase.png',1,'APPROVED','APPROVED',4),
+ (7, 3,'3-Seater Lounger','Linen three-seater sofa, cushions and throw included.',64999,79999,4.8,190,3,'three-seater-lounger','/img/products/three-seater-lounger.png',1,'APPROVED','APPROVED',3),
+ (8, 4,'Luxe Vase','Hand-thrown stoneware ring vase, matte cream glaze.',2499,2499,4.2,96,12,'luxe-vase','/img/products/luxe-vase.png',0,'APPROVED','APPROVED',12),
+ (9, 3,'Jacquard Vase Duo','A pair of sculptural ceramic vases in sand and chalk.',3999,4499,4.4,154,0,'jacquard-vase-duo','/img/products/jacquard-vase-duo.png',0,'SOLD_OUT','APPROVED',0),
+ (10,4,'Skin Velore Creme','Nourishing face cream, 50 g, for daily hydration.',1299,1499,4.4,1520,30,'skin-velore-creme','/img/products/skin-velore-creme.png',0,'APPROVED','APPROVED',30),
+ (11,3,'Alu Serum','Lightweight radiance serum that doubles as a sheer tint.',899,1099,4.1,980,50,'alu-serum','/img/products/alu-serum.png',0,'APPROVED','APPROVED',50),
+ (12,4,'Alu Foundation','Buildable natural-finish liquid foundation, 30 ml.',1199,1199,4.0,0,25,'alu-foundation','/img/products/alu-foundation.png',0,'PENDING','APPROVED',25),
+ (13,4,'Terracotta Planter Set','Handcrafted terracotta indoor planters with drainage trays (set of 2).',1899,2499,4.0,0,25,'luxe-vase','/img/products/luxe-vase.png',0,'APPROVED','PENDING_WAREHOUSE',NULL),
+ (14,4,'Studio Monitor Stand','Solid walnut desktop riser for studio speakers and audio gear.',3499,4299,4.0,0,18,'woofer','/img/products/woofer.png',0,'APPROVED','PENDING_WAREHOUSE',NULL);
 
 INSERT INTO product_categories (product_id, category_id) VALUES
  (1,1),(1,3), (2,1),(2,2), (3,1),(3,2),(3,3), (4,1),(4,2),
  (5,4),(5,5), (6,4),(6,5), (7,4),(7,5), (8,4),(8,6), (9,4),(9,6),
- (10,7),(10,8), (11,7),(11,8),(11,9), (12,7),(12,9);
+ (10,7),(10,8), (11,7),(11,8),(11,9), (12,7),(12,9),
+ (13,4),(13,6), (14,1),(14,2);
 
 -- The two demo shops are already approved by the admin (new shops start PENDING).
 INSERT INTO shops (seller_id, slug, name, about, return_policy, logo_url, banner_url, status, reviewed_by, reviewed_at) VALUES

@@ -202,13 +202,15 @@ const audit = {
 
 const productCols = `p.id, p.seller_id AS sellerId, s.name AS sellerName, sh.slug AS shopSlug, sh.name AS shopName, sh.status AS shopStatus,
   p.name, p.description, p.price, p.mrp, p.rating, p.reviews, p.stock, p.image, p.image_url AS imageUrl, p.featured, p.status,
+  p.listing_status AS listingStatus, p.verified_stock_qty AS verifiedStockQty, p.reviewed_by AS reviewedBy,
+  rv.name AS reviewedByName, p.reviewed_at AS reviewedAt, p.rejection_reason AS rejectionReason,
   p.created_at AS createdAt,
   (SELECT GROUP_CONCAT(c.slug ORDER BY c.parent_id IS NOT NULL, c.id SEPARATOR ',') FROM product_categories pc
      JOIN categories c ON c.id = pc.category_id WHERE pc.product_id = p.id) AS categorySlugs,
   (SELECT GROUP_CONCAT(c.name ORDER BY c.parent_id IS NOT NULL, c.id SEPARATOR '|') FROM product_categories pc
      JOIN categories c ON c.id = pc.category_id WHERE pc.product_id = p.id) AS categoryNames`;
-const productFrom = 'FROM products p JOIN users s ON s.id = p.seller_id LEFT JOIN shops sh ON sh.seller_id = p.seller_id';
-/** Customers only see a product when it is APPROVED and its shop (if it has one) is approved too. */
+const productFrom = 'FROM products p JOIN users s ON s.id = p.seller_id LEFT JOIN shops sh ON sh.seller_id = p.seller_id LEFT JOIN users rv ON rv.id = p.reviewed_by';
+/** Customers only see a product when it is APPROVED, warehouse-verified, and its shop (if it has one) is approved too. */
 const SHOP_VISIBLE = "NOT EXISTS (SELECT 1 FROM shops vs WHERE vs.seller_id = p.seller_id AND vs.status <> 'APPROVED')";
 
 /** Turn the GROUP_CONCAT strings into arrays; keep `category`/`categoryName` (first one) for older pages. */
@@ -236,16 +238,17 @@ const catalog = {
       `SELECT c.id, c.slug, c.name, c.parent_id AS parentId, COUNT(DISTINCT p.id) AS products
          FROM categories c
          LEFT JOIN product_categories pc ON pc.category_id = c.id
-         LEFT JOIN products p ON p.id = pc.product_id AND p.status = 'APPROVED' AND ${SHOP_VISIBLE}
+         LEFT JOIN products p ON p.id = pc.product_id AND p.status = 'APPROVED' AND p.listing_status = 'APPROVED' AND ${SHOP_VISIBLE}
         GROUP BY c.id ORDER BY c.parent_id IS NOT NULL, c.name`);
     return rows;
   },
   /**
-   * Storefront: APPROVED only. categoryIds = the chosen category plus all its sub-categories (worked out by the caller).
+   * Storefront: APPROVED only (both product status and warehouse listing_status).
+   * categoryIds = the chosen category plus all its sub-categories (worked out by the caller).
    * q uses the FULLTEXT index, with a LIKE fallback.
    */
   async storefront({ categoryIds, q, limit, sort, minPrice, maxPrice, minRating }) {
-    const where = ["p.status = 'APPROVED'", SHOP_VISIBLE]; const args = [];
+    const where = ["p.status = 'APPROVED'", "p.listing_status = 'APPROVED'", SHOP_VISIBLE]; const args = [];
     if (categoryIds && categoryIds.length) {
       where.push('EXISTS (SELECT 1 FROM product_categories pc WHERE pc.product_id = p.id AND pc.category_id IN (?))');
       args.push(categoryIds);
@@ -265,7 +268,7 @@ const catalog = {
     return shapeAll(rows);
   },
   async priceRange() {
-    const [[r]] = await pool.query(`SELECT MIN(price) AS min, MAX(price) AS max FROM products p WHERE p.status = 'APPROVED' AND ${SHOP_VISIBLE}`);
+    const [[r]] = await pool.query(`SELECT MIN(price) AS min, MAX(price) AS max FROM products p WHERE p.status = 'APPROVED' AND p.listing_status = 'APPROVED' AND ${SHOP_VISIBLE}`);
     return { min: Number(r.min || 0), max: Number(r.max || 0) };
   },
   async byId(id) {
@@ -323,8 +326,8 @@ const catalog = {
       const initialStock = Number(stock || 0);
       const initialStatus = initialStock === 0 ? 'SOLD_OUT' : 'APPROVED';
       const [res] = await c.query(
-        `INSERT INTO products (seller_id, name, description, price, mrp, stock, image, image_url, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO products (seller_id, name, description, price, mrp, stock, image, image_url, status, listing_status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_WAREHOUSE')`,
         [sellerId, name, description || '', price, mrp != null ? mrp : price, initialStock, image || 'book', imageUrl || null, initialStatus]
       );
       const productId = res.insertId;
@@ -362,6 +365,53 @@ const catalog = {
   async lowStockCount(threshold) {
     const [[r]] = await pool.query("SELECT COUNT(*) AS n FROM products WHERE stock <= ? AND status <> 'PENDING'", [threshold]);
     return Number(r.n);
+  },
+  async pendingWarehouse() {
+    const [rows] = await pool.query(
+      `SELECT ${productCols} ${productFrom} WHERE p.listing_status = 'PENDING_WAREHOUSE' ORDER BY p.created_at ASC, p.id ASC`
+    );
+    return shapeAll(rows);
+  },
+  async approveWarehouseStock({ productId, warehouseUserId, verifiedStockQty }) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.query(
+        `UPDATE products
+            SET stock = ?,
+                verified_stock_qty = ?,
+                listing_status = 'APPROVED',
+                status = CASE WHEN status = 'PENDING' THEN 'PENDING' ELSE 'APPROVED' END,
+                reviewed_by = ?,
+                reviewed_at = CURRENT_TIMESTAMP(3),
+                rejection_reason = NULL
+          WHERE id = ?`,
+        [verifiedStockQty, verifiedStockQty, warehouseUserId, productId]
+      );
+      await conn.query(
+        `INSERT INTO stock (product_id, change_qty, reason, actor_id) VALUES (?, ?, 'RESTOCK', ?)`,
+        [productId, verifiedStockQty, warehouseUserId]
+      );
+      await conn.commit();
+      return this.byId(productId);
+    } catch (e) {
+      await conn.rollback();
+      throw e;
+    } finally {
+      conn.release();
+    }
+  },
+  async rejectWarehouseListing({ productId, warehouseUserId, reason }) {
+    await pool.query(
+      `UPDATE products
+          SET listing_status = 'REJECTED',
+              reviewed_by = ?,
+              reviewed_at = CURRENT_TIMESTAMP(3),
+              rejection_reason = ?
+        WHERE id = ?`,
+      [warehouseUserId, reason, productId]
+    );
+    return this.byId(productId);
   },
 };
 

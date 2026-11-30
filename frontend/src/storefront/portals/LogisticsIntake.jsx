@@ -315,6 +315,12 @@ function NewDeliveryModal({ products, onClose, onCreated }) {
 export default function LogisticsIntake() {
   const [shipments, setShipments] = useState([]);
   const [products, setProducts] = useState([]);
+  const [pendingProducts, setPendingProducts] = useState([]);
+  const [section, setSection] = useState('approvals');
+  const [stockDrafts, setStockDrafts] = useState({});
+  const [rejectDrafts, setRejectDrafts] = useState({});
+  const [rejectOpenId, setRejectOpenId] = useState(null);
+  const [approvalBusyId, setApprovalBusyId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');
   const [confirmModal, setConfirmModal] = useState(null);
@@ -325,12 +331,16 @@ export default function LogisticsIntake() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [intakeRes, prodRes] = await Promise.all([
+      const [intakeRes, prodRes, pendingRes] = await Promise.all([
         api('/ops/intake'),
-        api('/ops/stock'),
+        api('/ops/stock').catch(() => ({ products: [] })),
+        api('/products/pending-approval').catch(() => ({ products: [] })),
       ]);
       setShipments(intakeRes.shipments || []);
       setProducts(prodRes.products || []);
+      const pend = pendingRes.products || [];
+      setPendingProducts(pend);
+      setStockDrafts(Object.fromEntries(pend.map((p) => [p.id, String(p.stock || 1)])));
     } catch {
       // Fallback
     } finally {
@@ -341,6 +351,57 @@ export default function LogisticsIntake() {
   useEffect(() => {
     loadData();
   }, []);
+
+  const handleApproveProduct = async (prod) => {
+    const qty = Number(stockDrafts[prod.id] ?? prod.stock);
+    if (!Number.isInteger(qty) || qty <= 0) {
+      setToast({ ok: false, text: 'Verified stock quantity must be a whole number greater than 0.' });
+      return;
+    }
+    setApprovalBusyId(prod.id);
+    try {
+      await api(`/products/${prod.id}/approve-stock`, {
+        method: 'POST',
+        body: { verifiedStockQty: qty },
+      });
+      setPendingProducts((prev) => prev.filter((p) => p.id !== prod.id));
+      setToast({
+        ok: true,
+        text: `Approved "${prod.name}" with ${qty} verified units. It is now live on the storefront!`,
+      });
+      setTimeout(() => setToast(null), 5000);
+    } catch (e) {
+      setToast({ ok: false, text: e.message || 'Could not approve product listing.' });
+    } finally {
+      setApprovalBusyId(null);
+    }
+  };
+
+  const handleRejectProduct = async (prod) => {
+    const reason = String(rejectDrafts[prod.id] || '').trim();
+    if (reason.length < 3) {
+      setToast({ ok: false, text: 'Please enter a rejection reason (at least 3 characters).' });
+      return;
+    }
+    setApprovalBusyId(prod.id);
+    try {
+      await api(`/products/${prod.id}/reject-stock`, {
+        method: 'POST',
+        body: { reason },
+      });
+      setPendingProducts((prev) => prev.filter((p) => p.id !== prod.id));
+      setRejectOpenId(null);
+      setToast({
+        ok: false,
+        text: `Rejected "${prod.name}" (${reason}). Seller has been notified.`,
+      });
+      setTimeout(() => setToast(null), 5000);
+    } catch (e) {
+      setToast({ ok: false, text: e.message || 'Could not reject product listing.' });
+    } finally {
+      setApprovalBusyId(null);
+    }
+  };
 
   const handleConfirmed = (updatedShipment, updatedProd) => {
     setShipments((prev) => prev.map((s) => (s.id === updatedShipment.id ? updatedShipment : s)));
@@ -426,7 +487,130 @@ export default function LogisticsIntake() {
         </div>
       </div>
 
-      {/* Filter Tabs */}
+      {/* Section Switcher: Product Stock Approvals vs Inbound Consignments */}
+      <div style={{ display: 'flex', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          className={`btn small ${section === 'approvals' ? 'primary' : 'outline'}`}
+          onClick={() => setSection('approvals')}
+        >
+          Product Stock Approvals ({pendingProducts.length})
+        </button>
+        <button
+          type="button"
+          className={`btn small ${section === 'intake' ? 'primary' : 'outline'}`}
+          onClick={() => setSection('intake')}
+        >
+          Inbound Consignments ({shipments.length})
+        </button>
+      </div>
+
+      {section === 'approvals' ? (
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {loading ? (
+            <div style={{ padding: '30px 0', textAlign: 'center', color: '#777' }}>Loading pending product listings...</div>
+          ) : pendingProducts.length === 0 ? (
+            <div className="pt-empty"><Icon name="check" /><h3>All caught up</h3><p className="muted">No seller products are waiting for warehouse stock verification.</p></div>
+          ) : (
+            pendingProducts.map((prod) => (
+              <div
+                key={prod.id}
+                style={{
+                  background: '#FEFCF8',
+                  border: '1.5px solid #E8BA7B',
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                  boxShadow: '0 2px 6px rgba(18,16,14,0.02)',
+                }}
+              >
+                <div style={{ background: '#FFF8EE', borderBottom: '1px solid #EAE2D8', padding: '12px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                  <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div>
+                      <span style={{ fontSize: 10, textTransform: 'uppercase', color: '#888', fontWeight: 700 }}>SKU</span>
+                      <div style={{ fontSize: 14, fontWeight: 700, fontFamily: 'monospace', color: '#1D1916' }}>T3-{String(prod.id).padStart(4, '0')}</div>
+                    </div>
+                    <div>
+                      <span style={{ fontSize: 10, textTransform: 'uppercase', color: '#888', fontWeight: 700 }}>Product</span>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#1D1916' }}>{prod.name}</div>
+                    </div>
+                    <div>
+                      <span style={{ fontSize: 10, textTransform: 'uppercase', color: '#888', fontWeight: 700 }}>Seller</span>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: '#1D1916' }}>{prod.sellerName}</div>
+                    </div>
+                  </div>
+                  <span style={{ background: '#FFF7EB', border: '1px solid #F3DCAC', color: '#B4561F', padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700, textTransform: 'uppercase' }}>
+                    ⏳ Pending Warehouse Verification
+                  </span>
+                </div>
+
+                <div style={{ padding: '16px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
+                  <div style={{ flex: '1 1 260px' }}>
+                    <div style={{ fontSize: 12.5, color: '#555', marginBottom: 4 }}>{prod.description || 'No description provided.'}</div>
+                    <div style={{ fontSize: 12, color: '#777' }}>Price: <b>₹{Number(prod.price).toLocaleString('en-IN')}</b> · Seller requested stock: <b>{prod.stock} units</b></div>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600 }}>
+                      <span>Verified Stock:</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max="100000"
+                        value={stockDrafts[prod.id] ?? String(prod.stock)}
+                        onChange={(e) => setStockDrafts((prev) => ({ ...prev, [prod.id]: e.target.value }))}
+                        style={{ width: 88, padding: '6px 10px', borderRadius: 6, border: '1px solid #D4CBBD', fontSize: 13, fontWeight: 700 }}
+                        aria-label={`Verified stock for ${prod.name}`}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="btn small"
+                      style={{ background: '#FCEBEA', border: '1px solid #F6C1BD', color: '#A62822' }}
+                      disabled={approvalBusyId === prod.id}
+                      onClick={() => setRejectOpenId(rejectOpenId === prod.id ? null : prod.id)}
+                    >
+                      Reject
+                    </button>
+                    <button
+                      type="button"
+                      className="btn small primary"
+                      style={{ background: '#1B6E3E', borderColor: '#1B6E3E' }}
+                      disabled={approvalBusyId === prod.id}
+                      onClick={() => handleApproveProduct(prod)}
+                    >
+                      {approvalBusyId === prod.id ? 'Publishing…' : 'Approve & Publish to Storefront'}
+                    </button>
+                  </div>
+                </div>
+
+                {rejectOpenId === prod.id && (
+                  <div style={{ background: '#FFF5F5', borderTop: '1px solid #F6C1BD', padding: '12px 18px', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <input
+                      type="text"
+                      placeholder="Enter rejection reason (e.g. Stock not received at warehouse bay)"
+                      value={rejectDrafts[prod.id] || ''}
+                      onChange={(e) => setRejectDrafts((prev) => ({ ...prev, [prod.id]: e.target.value }))}
+                      style={{ flex: '1 1 260px', padding: '7px 12px', borderRadius: 6, border: '1px solid #D4CBBD', fontSize: 13 }}
+                    />
+                    <button
+                      type="button"
+                      className="btn small"
+                      style={{ background: '#A62822', color: '#fff', border: 'none' }}
+                      disabled={approvalBusyId === prod.id}
+                      onClick={() => handleRejectProduct(prod)}
+                    >
+                      Confirm Reject
+                    </button>
+                    <button type="button" className="btn small outline" onClick={() => setRejectOpenId(null)}>Cancel</button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </section>
+      ) : (
+        <>
+          {/* Filter Tabs */}
       <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid #EAE2D8', paddingBottom: 10, flexWrap: 'wrap' }}>
         {[
           { key: 'ALL', label: `All Consignments (${shipments.length})` },
@@ -581,6 +765,8 @@ export default function LogisticsIntake() {
             );
           })}
         </div>
+      )}
+        </>
       )}
 
       {/* Modals */}

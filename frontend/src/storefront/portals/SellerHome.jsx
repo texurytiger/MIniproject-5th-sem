@@ -323,12 +323,23 @@ function Row({ p, cats, tree, onSaved, onDeleted, locked }) {
   };
   const saveCats = () => run(() => api(`/seller/products/${p.id}/categories`, { method: 'PUT', body: { categoryIds: catIds } }), 'Categories saved');
   const feature = () => run(() => api(`/seller/products/${p.id}/featured`, { method: 'PUT', body: { featured: !p.featured } }), p.featured ? 'Removed from featured' : 'Featured');
-  const [cls, label] = STATUS[p.status];
+  const listingBadge = (() => {
+    if (p.listingStatus === 'PENDING_WAREHOUSE') return ['warn', 'Pending Warehouse Verification'];
+    if (p.listingStatus === 'REJECTED') return ['deny', 'Rejected'];
+    if (p.status === 'APPROVED') return ['allow', 'Live / Approved'];
+    return STATUS[p.status] || ['warn', p.status];
+  })();
+  const [cls, label] = listingBadge;
   return (
     <>
       <tr>
         <td><div className="inv-prod"><ProductArt image={p.image} imageUrl={p.imageUrl} category={p.category} /><div><Link to={`/p/${p.id}`}>{p.name}</Link><span>{p.categoryNames.join(' · ') || 'No category'} · ID {p.id}</span></div></div></td>
-        <td><span className={`badge dot ${cls}`}>{label}</span></td>
+        <td>
+          <span className={`badge dot ${cls}`}>{label}</span>
+          {p.listingStatus === 'REJECTED' && p.rejectionReason && (
+            <div className="small" style={{ color: 'var(--deny)', marginTop: 4 }}>{p.rejectionReason}</div>
+          )}
+        </td>
         <td><div className="inv-in"><span>₹</span><input type="number" min="0" value={price} onChange={(e) => setPrice(e.target.value)} aria-label={`Price of ${p.name}`} /></div></td>
         <td><input className="inv-qty" type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} aria-label={`Stock of ${p.name}`} /></td>
         <td className="right">

@@ -68,12 +68,12 @@ const CATEGORIES = [
 ];
 
 const PRODUCTS = [
-  { id: 1, sellerId: 3, sellerName: 'Kavya Crafts', name: 'Jacquard Case', description: 'Soft-touch silicone phone case in warm tan, raised edges for the camera.', price: 4000, mrp: 4999, rating: 4.5, reviews: 1240, stock: 60, image: 'jacquard-case', imageUrl: '/img/products/jacquard-case.png', featured: 1, status: 'APPROVED', categories: ['electronics', 'mobile'] },
-  { id: 2, sellerId: 3, sellerName: 'Kavya Crafts', name: 'ANC Zony XM5', description: 'Over-ear wireless headphones with adaptive noise cancelling and 30 h battery.', price: 55000, mrp: 64990, rating: 4.7, reviews: 3301, stock: 14, image: 'anc-zony-xm5', imageUrl: '/img/products/anc-zony-xm5.png', featured: 1, status: 'APPROVED', categories: ['electronics', 'audio'] },
-  { id: 3, sellerId: 4, sellerName: 'Nilgiri Goods', name: 'True Wireless Bud', description: 'Compact earbuds with charging case, 24 h total playback.', price: 7000, mrp: 9999, rating: 4.3, reviews: 2876, stock: 40, image: 'true-wireless-bud', imageUrl: '/img/products/true-wireless-bud.png', featured: 1, status: 'APPROVED', categories: ['electronics', 'audio', 'mobile'] },
-  { id: 4, sellerId: 4, sellerName: 'Nilgiri Goods', name: 'Woofer', description: 'Bookshelf speaker in matte black, deep bass from a 6.5 inch driver.', price: 79999, mrp: 89999, rating: 4.4, reviews: 640, stock: 9, image: 'woofer', imageUrl: '/img/products/woofer.png', featured: 0, status: 'APPROVED', categories: ['electronics', 'audio'] },
-  { id: 5, sellerId: 3, sellerName: 'Kavya Crafts', name: 'Cleopatric Chair', description: 'Rust-brown lounge chair with tapered walnut legs.', price: 45000, mrp: 52000, rating: 4.6, reviews: 412, stock: 6, image: 'cleopatric-chair', imageUrl: '/img/products/cleopatric-chair.png', featured: 0, status: 'APPROVED', categories: ['home', 'furniture'] },
-  { id: 6, sellerId: 4, sellerName: 'Nilgiri Goods', name: 'Borivili Chase', description: 'Tufted boucle armchair with a curved shell and wooden legs.', price: 55000, mrp: 55000, rating: 4.5, reviews: 288, stock: 4, image: 'borivili-chase', imageUrl: '/img/products/borivili-chase.png', featured: 1, status: 'APPROVED', categories: ['home', 'furniture'] },
+  { id: 1, sellerId: 3, sellerName: 'Kavya Crafts', name: 'Jacquard Case', description: 'Soft-touch silicone phone case in warm tan, raised edges for the camera.', price: 4000, mrp: 4999, rating: 4.5, reviews: 1240, stock: 60, image: 'jacquard-case', imageUrl: '/img/products/jacquard-case.png', featured: 1, status: 'APPROVED', listingStatus: 'APPROVED', verifiedStockQty: 60, categories: ['electronics', 'mobile'] },
+  { id: 2, sellerId: 3, sellerName: 'Kavya Crafts', name: 'ANC Zony XM5', description: 'Over-ear wireless headphones with adaptive noise cancelling and 30 h battery.', price: 55000, mrp: 64990, rating: 4.7, reviews: 3301, stock: 14, image: 'anc-zony-xm5', imageUrl: '/img/products/anc-zony-xm5.png', featured: 1, status: 'APPROVED', listingStatus: 'APPROVED', verifiedStockQty: 14, categories: ['electronics', 'audio'] },
+  { id: 3, sellerId: 4, sellerName: 'Nilgiri Goods', name: 'True Wireless Bud', description: 'Compact earbuds with charging case, 24 h total playback.', price: 7000, mrp: 9999, rating: 4.3, reviews: 2876, stock: 40, image: 'true-wireless-bud', imageUrl: '/img/products/true-wireless-bud.png', featured: 1, status: 'APPROVED', listingStatus: 'APPROVED', verifiedStockQty: 40, categories: ['electronics', 'audio', 'mobile'] },
+  { id: 4, sellerId: 4, sellerName: 'Nilgiri Goods', name: 'Woofer', description: 'Bookshelf speaker in matte black, deep bass from a 6.5 inch driver.', price: 79999, mrp: 89999, rating: 4.4, reviews: 640, stock: 9, image: 'woofer', imageUrl: '/img/products/woofer.png', featured: 0, status: 'APPROVED', listingStatus: 'APPROVED', verifiedStockQty: 9, categories: ['electronics', 'audio'] },
+  { id: 5, sellerId: 3, sellerName: 'Kavya Crafts', name: 'Cleopatric Chair', description: 'Rust-brown lounge chair with tapered walnut legs.', price: 45000, mrp: 52000, rating: 4.6, reviews: 412, stock: 6, image: 'cleopatric-chair', imageUrl: '/img/products/cleopatric-chair.png', featured: 0, status: 'APPROVED', listingStatus: 'APPROVED', verifiedStockQty: 6, categories: ['home', 'furniture'] },
+  { id: 6, sellerId: 4, sellerName: 'Nilgiri Goods', name: 'Borivili Chase', description: 'Tufted boucle armchair with a curved shell and wooden legs.', price: 55000, mrp: 55000, rating: 4.5, reviews: 288, stock: 4, image: 'borivili-chase', imageUrl: '/img/products/borivili-chase.png', featured: 1, status: 'APPROVED', listingStatus: 'APPROVED', verifiedStockQty: 4, categories: ['home', 'furniture'] },
 ];
 
 const INITIAL_ORDERS = [
@@ -243,7 +243,7 @@ const fallback = {
     async statusCounts() { return { APPROVED: 5, SOLD_OUT: 1, PENDING: 0 }; },
     async lowStockCount() { return 2; },
     async storefront({ categoryIds, q, limit = 24, sort = 'featured', minPrice, maxPrice, minRating } = {}) {
-      let list = PRODUCTS.filter((p) => p.status === 'APPROVED');
+      let list = PRODUCTS.filter((p) => p.status === 'APPROVED' && (!p.listingStatus || p.listingStatus === 'APPROVED'));
       if (categoryIds && categoryIds.length) {
         if (categoryIds.includes(-1)) return [];
         const allowedSlugs = new Set();
@@ -276,6 +276,30 @@ const fallback = {
         if (stock !== null && stock !== undefined) p.stock = stock;
         if (price !== null && price !== undefined) p.price = price;
       }
+      return p;
+    },
+    async pendingWarehouse() {
+      return PRODUCTS.filter((p) => p.listingStatus === 'PENDING_WAREHOUSE');
+    },
+    async approveWarehouseStock({ productId, warehouseUserId, verifiedStockQty }) {
+      const p = PRODUCTS.find((x) => x.id === Number(productId));
+      if (!p) return null;
+      p.stock = verifiedStockQty;
+      p.verifiedStockQty = verifiedStockQty;
+      p.listingStatus = 'APPROVED';
+      if (p.status !== 'PENDING') p.status = 'APPROVED';
+      p.reviewedBy = warehouseUserId;
+      p.reviewedAt = new Date().toISOString();
+      p.rejectionReason = null;
+      return p;
+    },
+    async rejectWarehouseListing({ productId, warehouseUserId, reason }) {
+      const p = PRODUCTS.find((x) => x.id === Number(productId));
+      if (!p) return null;
+      p.listingStatus = 'REJECTED';
+      p.reviewedBy = warehouseUserId;
+      p.reviewedAt = new Date().toISOString();
+      p.rejectionReason = reason;
       return p;
     },
   },

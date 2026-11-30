@@ -98,8 +98,14 @@ CREATE TABLE products (
   image_url   VARCHAR(255)  NULL,                    -- product photo, e.g. /img/products/woofer.png
   featured    TINYINT(1)    NOT NULL DEFAULT 0,      -- shown first on the seller's shop page
   status      ENUM('PENDING','APPROVED','SOLD_OUT') NOT NULL DEFAULT 'APPROVED',
+  listing_status     ENUM('PENDING_WAREHOUSE','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING_WAREHOUSE',
+  verified_stock_qty INT UNSIGNED NULL,
+  reviewed_by        INT NULL,
+  reviewed_at        TIMESTAMP(3) NULL,
+  rejection_reason   VARCHAR(255) NULL,
   created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_prod_seller FOREIGN KEY (seller_id) REFERENCES users(id),
+  CONSTRAINT fk_prod_reviewed_by FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT chk_prod_stock_status CHECK (NOT (stock = 0 AND status = 'APPROVED')),
   FULLTEXT KEY ft_products (name, description)
 );

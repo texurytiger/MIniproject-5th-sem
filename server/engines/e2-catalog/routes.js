@@ -160,6 +160,28 @@ r.get('/seller/analytics', requireUser, guard('product', 'create'), wrap(async (
 }));
 
 /* ---------- staff / admin ---------- */
+r.get('/products/pending-approval', requireUser, guard('stock', 'update'), wrap(async (_req, res) => {
+  res.json({ products: await catalogService.listPendingProducts() });
+}));
+
+r.post('/products/:id/approve-stock', requireUser, guard('stock', 'update'), wrap(async (req, res) => {
+  const product = await catalogService.verifyAndApproveProduct({
+    productId: req.params.id,
+    warehouseUserId: req.user.id,
+    verifiedStockQty: req.body.verifiedStockQty,
+  });
+  res.json({ ok: true, product });
+}));
+
+r.post('/products/:id/reject-stock', requireUser, guard('stock', 'update'), wrap(async (req, res) => {
+  const product = await catalogService.rejectProductListing({
+    productId: req.params.id,
+    warehouseUserId: req.user.id,
+    reason: req.body.reason,
+  });
+  res.json({ ok: true, product });
+}));
+
 r.get('/ops/stock', requireUser, guard('stock', 'read'), wrap(async (_req, res) => {
   res.json({ products: await catalogService.getOpsStock() });
 }));

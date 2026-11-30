@@ -113,7 +113,7 @@ class CatalogService {
 
   async getPublicProduct(id) {
     const p = await this.store.catalog.byId(toInt(id));
-    if (!p || p.status === PRODUCT_STATUS.PENDING || !shopVisible(p.shopStatus)) {
+    if (!p || p.status === PRODUCT_STATUS.PENDING || (p.listingStatus && p.listingStatus !== 'APPROVED') || !shopVisible(p.shopStatus)) {
       throw new HttpError(404, 'NOT_FOUND', 'Product not found.');
     }
     return p;
@@ -162,7 +162,7 @@ class CatalogService {
     if (!found || found.status !== SHOP_STATUS.APPROVED) throw new HttpError(404, 'NOT_FOUND', 'Shop not found.');
     const { status, reviewNote, reviewedAt, appliedAt, ...shop } = found;
     const products = (await this.store.catalog.bySeller(shop.sellerId))
-      .filter((p) => p.status !== PRODUCT_STATUS.PENDING)
+      .filter((p) => p.status !== PRODUCT_STATUS.PENDING && (!p.listingStatus || p.listingStatus === 'APPROVED'))
       .sort((a, b) => Number(b.featured) - Number(a.featured) || a.id - b.id);
     return { shop, products };
   }
@@ -307,6 +307,32 @@ class CatalogService {
 
   getOpsStock() {
     return this.store.catalog.all();
+  }
+
+  listPendingProducts() {
+    return this.store.catalog.pendingWarehouse();
+  }
+
+  async verifyAndApproveProduct({ productId, warehouseUserId, verifiedStockQty }) {
+    const pid = toInt(productId);
+    const qty = toInt(verifiedStockQty);
+    validator()
+      .check(Number.isInteger(qty) && qty > 0 && qty <= 100000, 'verifiedStockQty', 'must be a whole number greater than 0')
+      .throwIfAny();
+    const existing = await this.store.catalog.byId(pid);
+    if (!existing) throw new HttpError(404, 'NOT_FOUND', 'Product not found.');
+    return this.store.catalog.approveWarehouseStock({ productId: pid, warehouseUserId, verifiedStockQty: qty });
+  }
+
+  async rejectProductListing({ productId, warehouseUserId, reason }) {
+    const pid = toInt(productId);
+    const cleanReason = String(reason || '').trim();
+    validator()
+      .check(cleanReason.length >= 3 && cleanReason.length <= 255, 'reason', 'provide a rejection reason (3 to 255 characters)')
+      .throwIfAny();
+    const existing = await this.store.catalog.byId(pid);
+    if (!existing) throw new HttpError(404, 'NOT_FOUND', 'Product not found.');
+    return this.store.catalog.rejectWarehouseListing({ productId: pid, warehouseUserId, reason: cleanReason });
   }
 
   async correctOpsStock(rawId, rawStock) {
