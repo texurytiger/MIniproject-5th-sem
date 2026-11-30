@@ -290,7 +290,9 @@ class CatalogService {
    * clicking at once cannot skip a step. Cancelling before the parcel leaves (PAID / PACKED) puts the stock back.
    */
   async moveOrder(id, status, userId, note) {
-    const allowedFrom = Object.entries(ORDER_TRANSITIONS).filter(([, next]) => next.includes(status)).map(([from]) => from);
+    // OUT_FOR_DELIVERY belongs to the driver flow (delivery routes): the warehouse cannot move those orders by hand.
+    const allowedFrom = Object.entries(ORDER_TRANSITIONS)
+      .filter(([from, next]) => next.includes(status) && from !== ORDER_STATUS.OUT_FOR_DELIVERY).map(([from]) => from);
     const r = await this.store.orders.transition(id, status, { actorId: userId, note, allowedFrom });
     if (!r.ok && r.code === 'NOT_FOUND') throw new HttpError(404, 'NOT_FOUND', 'Order not found.');
     if (!r.ok) {

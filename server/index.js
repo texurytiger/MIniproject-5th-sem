@@ -48,6 +48,7 @@ app.use('/api', require('./engines/e2-catalog/routes'));
 app.use('/api', require('./engines/e2-payments/routes'));
 app.use('/api', require('./engines/e2-hr/routes'));
 app.use('/api', require('./engines/e2-support/routes'));                     // customer support tickets
+app.use('/api', require('./engines/e1-routing/routes'));                     // own-fleet delivery runs + route planning
 app.use('/api', (_req, _res, next) => next(new HttpError(404, 'NOT_FOUND', 'No such API route.')));
 
 // Serve the built React app (npm run build) from the same port.
@@ -75,6 +76,12 @@ cache.build()
   .catch((e) => console.error(`[E1] permission cache NOT built: ${/ECONNREFUSED/.test(e.code) ? 'MySQL is not running. Start it in XAMPP, run npm run db:reset, then restart.' : e.message}\n     Until then every protected request is refused (fail closed).`))
   .finally(() => {
     const server = app.listen(PORT, () => console.log(`Team 3 Store API on http://localhost:${PORT}`));
+    // Checkout: every minute, cancel unpaid orders past their 10-minute window and give their stock back.
+    // (Payment also re-checks the deadline under a row lock, so an expired order can never be paid in between.)
+    const data = require('./engines/e3-data');
+    setInterval(() => {
+      data.orders.expireUnpaid().then((n) => n && console.log(`[checkout] expired ${n} unpaid order(s), stock released`)).catch(() => {});
+    }, 60 * 1000).unref();
     server.on('error', (e) => {
       console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is already in use: another copy of the server is probably still running. Close it and try again.` : e.message);
       process.exit(1);

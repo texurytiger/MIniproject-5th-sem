@@ -3,13 +3,14 @@ import { useAuth } from '../../../app/AuthContext';
 import { api } from '../../../app/api';
 import { initials } from '../../../app/Icons';
 import { Alert, PageHead } from './shared';
+import { useFlash } from '../../../app/toast';
 
 /** FR-07 / UC-E1-06 Assign Role to User. Takes effect on the user's very next request. */
 export default function UsersPage() {
   const { me, can } = useAuth();
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   const [filter, setFilter] = useState('');
 
   const load = async () => {

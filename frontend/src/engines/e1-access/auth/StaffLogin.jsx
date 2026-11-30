@@ -10,7 +10,7 @@ import { BRAND } from '../../../config';
 
 const LABEL = {
   FINANCE: 'Finance', FINANCE_ASSOCIATE: 'Finance associates', WAREHOUSE_STAFF: 'Warehouse', WAREHOUSE_ASSOCIATE: 'Warehouse associates',
-  HR: 'Human Resources', CUSTOMER_SUPPORT: 'Customer Support', CEO: 'Leadership',
+  HR: 'Human Resources', CUSTOMER_SUPPORT: 'Customer Support', DELIVERY_DRIVER: 'Delivery drivers', CEO: 'Leadership',
 };
 
 /**
@@ -66,7 +66,7 @@ export default function StaffLogin() {
             accounts={[
               ['finance@team3.test', 'Finance officer'], ['finance.associate@team3.test', 'Finance associate'],
               ['warehouse@team3.test', 'Warehouse manager'], ['warehouse.associate@team3.test', 'Warehouse associate'],
-              ['support@team3.test', 'Customer support'], ['hr@team3.test', 'HR'], ['ceo@team3.test', 'CEO (no permissions)'],
+              ['support@team3.test', 'Customer support'], ['driver1@team3.test', 'Delivery driver'], ['hr@team3.test', 'HR'], ['ceo@team3.test', 'CEO (no permissions)'],
               ['seller1@team3.test', 'A seller tries staff (fails)'],
             ]}
             onPick={(em) => { setEmail(em); setPassword(DEMO_PW); setError(null); setFieldErr({}); }}

@@ -171,3 +171,24 @@ There's no rename feature in the API or UI.
 - New tables: `support_tickets`, `ticket_messages`, `stock_receipts` (4 sample rows).
 - Demo accounts (Password@123): finance.associate@team3.test (team of finance@), warehouse.associate@team3.test (team of warehouse@), warehouse.associate2@team3.test (no team), support@team3.test.
 - Seed data for 005 lives only in the migration (db:reset runs it after seed.sql).
+
+
+## Added: migration 006 (D-DEL)
+
+- `orders.status` + `OUT_FOR_DELIVERY` (also in `e2-common/statuses.js` and `frontend/src/storefront/statuses.js`; ORDER_TRANSITIONS: PACKED → OUT_FOR_DELIVERY, OUT_FOR_DELIVERY → DELIVERED | PACKED).
+- `delivery_zones` (pincode PK, area, city, latitude, longitude): 14 Bengaluru pincodes.
+- `delivery_runs` (id, driver_id FK users, status PLANNED/ON_ROUTE/DONE, pickup_at, total_km, naive_km, created_by, started_at, finished_at).
+- `delivery_stops` (PK run_id + order_id, stop_no UNIQUE per run, status PENDING/DELIVERED/FAILED, note, finished_at).
+- Role DELIVERY_DRIVER (staff_login 1); permissions delivery:read, delivery:assign (WAREHOUSE_STAFF, ADMIN), delivery:read_own, delivery:update_own (driver).
+- Demo drivers: driver1@team3.test (Ravi Driver), driver2@team3.test (Kiran Driver), password Password@123.
+
+
+## Added: migration 007 (D-CHK)
+
+- `orders.idempotency_key` (UNIQUE with customer_id) and `orders.expires_at` (+ index (status, expires_at)).
+- `addresses` (user_id FK CASCADE, label, name, phone, line1, line2, city, state, pincode, is_default). Demo customer has one (Indiranagar, default).
+- Permissions `address:read_own`, `address:update_own` (CUSTOMER).
+
+## Added: migration 008 (D-PRICE)
+
+- Re-prices the 12 demo products and the 5 seed orders (+ items, transactions, refunds) only where they still hold the old seed values. Demo range now ₹899–₹64,999. `seed.sql` carries the same values.

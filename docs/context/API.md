@@ -154,3 +154,32 @@ Frontend `api.js` throws `ApiError`. `ours = true` for 5xx, network and server-d
 | GET | /ops/intake, POST /ops/intake/:id/confirm, /reject, /new | stock:read / stock:update | MySQL `stock_receipts`; confirm/reject only once (409 ALREADY_DECIDED); seller = product owner |
 | POST | /seller/intake | product:update (own) + approved shop | Seller declares a shipment of their own product |
 | (removed) | POST /ops/orders/reset | — | did nothing on MySQL |
+
+
+## Delivery (D-DEL)
+
+| Method | Path | Guard | Notes |
+| --- | --- | --- | --- |
+| GET | /ops/delivery/board | delivery:read | warehouse, maxStops, drivers (+ open run), ready.local (PACKED, in zones, not in an active run), ready.outstation, runs, zones |
+| POST | /ops/delivery/preview | delivery:assign | orderIds → planned order, legs, totalKm, naiveKm (nearest neighbour alone); 409 CANNOT_PLAN with a reason per order |
+| POST | /ops/delivery/runs | delivery:assign | driverId, orderIds (1–15), pickupAt? (default now + 30 min) → 201 run with stops in route order; 409 NOT_A_DRIVER / DRIVER_BUSY / NOT_READY / ALREADY_ASSIGNED / CANNOT_PLAN |
+| DELETE | /ops/delivery/runs/:id | delivery:assign | only PLANNED (409 NOT_PLANNED) |
+| GET | /driver/runs | delivery:read_own | own runs, open first |
+| GET | /driver/runs/:id | delivery:read (own via read_own) | |
+| POST | /driver/runs/:id/start | delivery:update (own) | PLANNED → ON_ROUTE; PACKED orders → OUT_FOR_DELIVERY (history note names the driver) |
+| POST | /driver/runs/:id/stops/:orderId/delivered | delivery:update (own) | note?; order → DELIVERED; 409 NOT_ON_ROUTE / ALREADY_DONE |
+| POST | /driver/runs/:id/stops/:orderId/failed | delivery:update (own) | reason 3–200; order → PACKED (back to the warehouse); last stop closes the run (DONE) |
+
+
+## Checkout (D-CHK) and sign-in privacy (D-PRIV)
+
+| Method | Path | Guard | Notes |
+| --- | --- | --- | --- |
+| POST | /orders | order:create | items + (addressId \| typed shipping fields) + idempotencyKey? (or Idempotency-Key header). **shippingFee from the body is ignored.** 201 new / 200 `replayed: true` for the same key. Order has `expiresAt` (10 min). 409 OUT_OF_STOCK / NOT_AVAILABLE (unapproved shop) |
+| POST | /checkout/quote | order:create | Same body, nothing saved: lines (price, problem), kind LOCAL\|COURIER, km, area, fee, subtotal, total, freeAbove, canOrder |
+| POST | /orders/:id/pay | payment:create (own) | Now 409 ORDER_EXPIRED after the window (the order is cancelled, stock released) |
+| GET/POST | /my/addresses | address:read_own / update_own | max 10; label, name, phone (10–15 digits), line1, line2?, city, state, pincode (6) |
+| PUT/DELETE | /my/addresses/:id | address:update_own | own only (404 otherwise); deleting the default promotes the newest |
+| PUT | /my/addresses/:id/default | address:update_own | exactly one default |
+
+`POST /auth/login`: WRONG_PORTAL / ROLE_MISMATCH now carry the neutral message "This account can't sign in on this page." and **no `details.portalHint`**; BAD_CREDENTIALS never mentions remaining attempts.

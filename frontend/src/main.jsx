@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './app/AuthContext';
 import App from './app/App';
+import { Toaster } from './app/toast';
 import './styles.css';
 import './storefront/store.css';
 import './baguette.css';
@@ -41,6 +42,7 @@ createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <AuthProvider>
           <App />
+          <Toaster />
         </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>

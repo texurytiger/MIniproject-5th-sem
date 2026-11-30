@@ -1,0 +1,745 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BAGUETTE Workflow Explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: the team's Architecture Explorer look (dark board, orange packets) — layered component board on top, request player below. Single dark theme by choice. */
+:root{
+  --bg:#0b0b0c; --card:#131315; --card-2:#1a1a1d; --line:#26262a; --line-2:#34343a;
+  --text:#f4f4f5; --muted:#a1a1aa; --dim:#6b6b73; --ink-on-accent:#0b0b0c;
+  --accent:#ff7a1a; --accent-soft:rgba(255,122,26,.14); --glow:rgba(255,122,26,.5);
+  --accent-2:#facc15; --accent-2-soft:rgba(250,204,21,.14);
+  --ok:#22c55e; --ok-soft:rgba(34,197,94,.14); --err:#ef4444; --err-soft:rgba(239,68,68,.14); --warn:#f59e0b;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --head:"Space Grotesk","Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+:root[data-accent="blue"]{--accent:#3b82f6;--accent-soft:rgba(59,130,246,.15);--glow:rgba(59,130,246,.55);--accent-2:#22d3ee;--accent-2-soft:rgba(34,211,238,.14)}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:13.5px;line-height:1.45}
+body{padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+button{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{max-width:1020px;margin:0 auto;padding-block:18px 22px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+h1{font-family:var(--head);font-size:22px;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:2px 0 0;font-size:13px;max-width:68ch}
+.theme{border:1px solid var(--line-2);background:var(--card);border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.theme i{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.chip{border:1px solid var(--line-2);background:var(--card);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.chip b{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.chip.on{background:var(--text);color:var(--ink-on-accent);border-color:var(--text)} .chip.on b{color:var(--ink-on-accent)}
+
+.board{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;position:relative}
+.diagram{position:relative}
+svg.wires{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:3}
+.layer{position:relative;margin-bottom:22px}
+.layer:last-child{margin-bottom:0}
+.lh{display:flex;align-items:center;gap:8px;margin:0 2px 6px;flex-wrap:wrap}
+.lh h2{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.lh .tag{font-family:var(--mono);font-size:10.5px;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:1px 6px}
+.lh .who{font-size:11.5px;color:var(--dim)}
+.grid{display:grid;gap:8px}
+.c2{grid-template-columns:repeat(2,minmax(0,1fr))} .c3{grid-template-columns:repeat(3,minmax(0,1fr))} .c4{grid-template-columns:repeat(4,minmax(0,1fr))} .c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:640px){.c3,.c4,.c5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.split{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+@media (max-width:820px){.split{grid-template-columns:1fr}}
+.grp{border:1px dashed var(--line-2);border-radius:12px;padding:8px;min-width:0}
+.node{position:relative;z-index:2;text-align:left;background:var(--card-2);border:1px solid var(--line-2);border-radius:10px;padding:8px 9px;cursor:pointer;min-height:52px;display:flex;flex-direction:column;justify-content:center;gap:1px;transition:border-color .2s,box-shadow .25s,opacity .25s;min-width:0}
+.node:hover{border-color:var(--accent)}
+.node .t{font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node .s{color:var(--dim);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node.db{border-top:3px double var(--line-2)}
+.node.sel{border-color:var(--text)}
+.node.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),0 0 20px var(--glow)}
+.node.active2{border-color:var(--accent-2);box-shadow:0 0 0 3px var(--accent-2-soft)}
+.node.err{border-color:var(--err);box-shadow:0 0 0 3px var(--err-soft)}
+.node.locked::after{content:"LOCK";position:absolute;right:6px;bottom:4px;font-family:var(--mono);font-size:9px;font-weight:700;color:var(--accent-2);border:1px solid var(--accent-2);border-radius:4px;padding:0 3px}
+.dimmed .node:not(.hl){opacity:.25}
+.flow{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:5 5;animation:dash .7s linear infinite}
+.flow.b{stroke:var(--accent-2)}
+@keyframes dash{to{stroke-dashoffset:-20}}
+.pk{filter:drop-shadow(0 0 6px var(--glow))} .pk.wait{animation:blink .8s infinite} @keyframes blink{50%{opacity:.25}}
+.legend{display:flex;flex-wrap:wrap;gap:12px;color:var(--dim);font-size:11.5px;margin-top:10px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:16px;height:0;border-top:2px dashed var(--accent)} .legend i.b{border-color:var(--accent-2)}
+
+.panel{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tab{flex:1;background:none;border:0;padding:10px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.tab.on{color:var(--text);border-bottom-color:var(--accent)}
+.pbody{padding:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+select{background:var(--card-2);color:var(--text);border:1px solid var(--line-2);border-radius:9px;height:32px;padding:0 8px;font:inherit;font-size:12.5px}
+.btn{border:1px solid var(--line-2);background:var(--card-2);border-radius:9px;height:32px;padding:0 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
+.btn:hover{border-color:var(--accent)} .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--ink-on-accent);font-weight:700}
+.btn.warn{color:var(--err);border-color:rgba(239,68,68,.4)} .btn.warn.on{background:var(--err-soft);border-color:var(--err)}
+.btn svg{width:13px;height:13px}
+.spacer{flex:1}
+.head2{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}
+.head2 .ic{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--accent);display:grid;place-items:center;color:var(--accent);font-family:var(--mono);font-size:11px;flex:none}
+.head2 .k{font-family:var(--mono);font-size:10.5px;color:var(--accent);text-transform:uppercase}
+.head2 h3{margin:0;font-family:var(--head);font-size:17px}
+.head2 p{margin:2px 0 0;color:var(--muted);font-size:12.5px;max-width:72ch}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tg{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line-2);border-radius:6px;padding:0 6px;color:var(--muted)}
+.tg.a{color:var(--accent);border-color:var(--accent-soft);background:var(--accent-soft)} .tg.ok{color:var(--ok);border-color:var(--ok-soft);background:var(--ok-soft)}
+.cols{display:grid;grid-template-columns:140px minmax(0,1fr);gap:14px}
+@media (max-width:560px){.cols{grid-template-columns:1fr}.phone{display:none!important}}
+.phone{background:#050505;border:5px solid #222;border-radius:20px;padding:9px 8px 10px;min-height:236px;display:flex;flex-direction:column;position:relative;align-self:start}
+.phone .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:46px;height:10px;background:#222;border-radius:0 0 8px 8px}
+.phone .sb{display:flex;justify-content:space-between;font-size:9px;color:var(--dim);margin:1px 2px 9px}
+.phone .pt{font-family:var(--head);font-weight:700;font-size:12px;margin-bottom:6px}
+.pbox{border:1px solid var(--line-2);border-radius:9px;padding:7px;font-size:10.5px;color:var(--muted);transition:.3s}
+.pbox b{display:block;color:var(--text);font-size:11.5px;margin-bottom:2px}
+.pbox.ok{border-color:var(--ok);background:var(--ok-soft)} .pbox.ok b{color:var(--ok)}
+.pbox.err{border-color:var(--err);background:var(--err-soft)} .pbox.err b{color:var(--err)}
+.pbox.wait{border-color:var(--accent);background:var(--accent-soft)} .pbox.wait b{color:var(--accent)}
+.pbtn{margin-top:auto;background:var(--accent);color:var(--ink-on-accent);border-radius:8px;text-align:center;font-weight:700;font-size:10.5px;padding:6px}
+.now{border:1px solid var(--accent);background:var(--accent-soft);border-radius:12px;padding:10px 11px;margin-bottom:12px;min-height:84px}
+.now.err{border-color:var(--err);background:var(--err-soft)}
+.now .l1{display:flex;gap:8px;align-items:flex-start}
+.m{font-family:var(--mono);font-size:10px;font-weight:700;border-radius:5px;padding:2px 5px;border:1px solid var(--line-2);color:var(--muted);flex:none;background:var(--card)}
+.m.GET,.m.POST,.m.PUT,.m.PATCH,.m.DELETE{color:var(--accent);border-color:var(--accent)} .m.SQL{color:var(--accent-2);border-color:var(--accent-2)}
+.ep{font-family:var(--mono);font-size:11.5px;flex:1;word-break:break-word;min-width:0}
+.code{font-family:var(--mono);font-size:11px;font-weight:700;flex:none}
+.code.ok{color:var(--ok)} .code.err{color:var(--err)} .code.info{color:var(--muted)}
+.now .note{color:var(--text);opacity:.85;font-size:12px;margin:6px 0}
+.now .idle{color:var(--muted);font-size:12.5px}
+.flowh{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+ol.steps{list-style:none;margin:0;padding:0;position:relative}
+ol.steps li{display:grid;grid-template-columns:22px auto minmax(0,1fr);gap:8px;align-items:center;padding:4px 0;position:relative;font-size:12px;color:var(--dim);cursor:pointer}
+ol.steps li::before{content:"";position:absolute;left:10.5px;top:22px;bottom:-6px;width:1px;background:var(--line-2)}
+ol.steps li:last-child::before{display:none}
+ol.steps .n{width:22px;height:22px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font-size:10.5px;font-family:var(--mono);background:var(--card);position:relative;z-index:1}
+ol.steps .x{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ol.steps li.done{color:var(--muted)} ol.steps li.done .n{border-color:var(--accent);color:var(--accent)}
+ol.steps li.cur{color:var(--text)} ol.steps li.cur .n{background:var(--accent);border-color:var(--accent);color:var(--ink-on-accent);box-shadow:0 0 0 4px var(--accent-soft)}
+ol.steps li.bad .n{border-color:var(--err);color:var(--err)} ol.steps li.bad.cur .n{background:var(--err);color:#fff;box-shadow:0 0 0 4px var(--err-soft)}
+ol.steps li.bad .x{color:var(--err)}
+.dt h3{margin:0;font-family:var(--head);font-size:17px}
+.dt p{margin:8px 0;color:var(--text);opacity:.9;max-width:75ch}
+.dt dl{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;margin:10px 0;font-size:12.5px}
+.dt dt{color:var(--dim)} .dt dd{margin:0;min-width:0;word-break:break-word}
+.dt .lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:12px 0 5px;font-weight:600}
+.lk{background:var(--card-2);border:1px solid var(--line-2);border-radius:7px;padding:3px 8px;font-family:var(--mono);font-size:11px;cursor:pointer;margin:0 5px 5px 0}
+.lk:hover{border-color:var(--accent)}
+.empty{color:var(--dim);font-size:12.5px;padding:8px 0}
+.foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--dim);font-size:11px;margin-top:12px}
+.stats{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 10px}
+.stat{border:1px solid var(--line-2);border-radius:999px;padding:4px 11px;font-size:12px;color:var(--muted);background:var(--card)}
+.stat b{color:var(--text);margin-right:3px}
+.stat.a{border-color:var(--accent-soft);background:var(--accent-soft);color:var(--accent)} .stat.a b{color:var(--accent)}
+.groups{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.groups .chip{padding:3px 10px;font-size:11.5px}
+.stabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:10px;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+.stabs::-webkit-scrollbar{height:6px}.stabs::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:6px}
+.stab{flex:none;display:flex;align-items:center;gap:8px;border:1px solid var(--line-2);background:var(--card);border-radius:11px;padding:8px 12px;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);position:relative;overflow:hidden}
+.stab .no{font-family:var(--mono);font-size:10.5px;border-radius:5px;padding:1px 5px;background:var(--card-2);color:var(--muted)}
+.stab:hover{border-color:var(--accent);color:var(--text)}
+.stab.on{background:var(--text);color:var(--ink-on-accent);border-color:var(--text)} .stab.on .no{background:var(--ink-on-accent);color:var(--text)}
+.stab .tp{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);width:0}
+.ebar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+.ebar .lab{font-size:11px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin-right:2px}
+.ebar .chip{padding:3px 9px;font-size:11.5px}
+.pline{height:3px;background:var(--line)} .pline div{height:100%;width:0;background:var(--accent);transition:width .35s}
+.auto{font-size:11px;color:var(--dim);display:inline-flex;align-items:center;gap:6px}
+.auto i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)} .auto.off i{background:var(--dim);box-shadow:none}
+@media (prefers-reduced-motion:reduce){.flow,.pk.wait{animation:none}}
+</style>
+
+<div class="app">
+  <div class="top">
+    <div><h1>BAGUETTE workflow explorer</h1><p class="sub">Watch every workflow in the store move through the real code: which page sends the request, how <code>authenticate()</code>, <code>guard()</code> and <code>authorize()</code> decide, which engine applies the rules, and which tables change. Pick a workflow, or let it play through all of them.</p></div>
+    <button class="theme" id="theme" title="Switch accent colour"><i></i><span id="themeName">Orange</span></button>
+  </div>
+  <div class="stats"><span class="stat"><b>4</b>subject engines</span><span class="stat"><b>31</b>components</span><span class="stat a"><b>13</b>workflows</span><span class="stat"><b>108</b>automated tests</span><span class="stat"><b>All</b>built and running</span></div>
+  <div class="groups" id="groups"></div>
+  <div class="stabs" id="stabs" role="tablist" aria-label="Workflows"></div>
+
+  <div class="board">
+    <div class="ebar"><span class="lab">Engines</span><span id="eng"></span></div>
+    <div class="diagram" id="diagram">
+      <svg class="wires" id="wires"></svg>
+      <div class="layer"><div class="lh"><h2>Pages</h2><span class="tag">E4 · WT</span><span class="who">React + Vite · what each person sees</span></div><div class="grid c5" id="L-pres"></div></div>
+      <div class="layer"><div class="lh"><h2>Every request passes here</h2><span class="tag">E4 · WT + E1</span><span class="who">Express REST API · server/index.js</span></div><div class="grid c4" id="L-gate"></div></div>
+      <div class="layer"><div class="lh"><h2>Engines</h2></div>
+        <div class="split">
+          <div class="grp"><div class="lh"><span class="tag">E1 · DAA &amp; OS</span><span class="who">access, algorithms · Manthan</span></div><div class="grid c3" id="L-e1"></div></div>
+          <div class="grp"><div class="lh"><span class="tag">E2 · OOPS</span><span class="who">business rules · Sohan</span></div><div class="grid c3" id="L-e2"></div></div>
+        </div>
+      </div>
+      <div class="layer"><div class="lh"><h2>Background and outside</h2><span class="who">no page calls these directly</span></div><div class="grid c2" id="L-ext"></div></div>
+      <div class="layer"><div class="lh"><h2>Data</h2><span class="tag">E3 · DBMS</span><span class="who">MySQL · all SQL in e3-data/index.js with ? placeholders · Ayush</span></div><div class="grid c4" id="L-data"></div></div>
+    </div>
+    <div class="legend"><span><i></i>request</span><span><i class="b"></i>second request at the same moment</span><span>LOCK = row held by SELECT … FOR UPDATE</span><span>Click a box for details</span></div>
+  </div>
+
+  <div class="panel">
+    <div class="pline"><div id="pfill"></div></div>
+    <div class="tabs"><button class="tab on" data-tab="flow">Workflow</button><button class="tab" data-tab="detail">Component</button></div>
+    <div class="pbody" id="pane-flow">
+      <div class="bar">
+        <button class="btn" id="prev" aria-label="Previous workflow">‹</button>
+        <button class="btn primary" id="play"></button>
+        <button class="btn" id="next" aria-label="Next workflow">›</button>
+        <button class="btn" id="step" title="Next step (→)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l10-7zM17 5h2v14h-2z"/></svg>Step</button>
+        <button class="btn" id="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>Restart</button>
+        <button class="btn warn" id="variant" hidden></button>
+        <span class="spacer"></span>
+        <span class="auto" id="auto"><i></i><span>Auto-playing all workflows</span></span>
+        <select id="speed" aria-label="Speed"><option value="0.6">0.5×</option><option value="1" selected>1×</option><option value="1.8">2×</option></select>
+      </div>
+      <div class="head2"><div class="ic" id="sIc">01</div><div><div class="k" id="sK"></div><h3 id="sTitle"></h3><p id="sDesc"></p><div class="tags" id="sTags"></div></div></div>
+      <div class="cols">
+        <div class="phone"><div class="notch"></div><div class="sb"><span>9:41</span><span>5G</span></div><div class="pt" id="pT"></div><div class="pbox" id="pB"><b id="pH"></b><span id="pD"></span></div><div class="pbtn" id="pBtn"></div></div>
+        <div style="min-width:0">
+          <div class="now" id="now"></div>
+          <div class="flowh"><span id="flowName">Main flow</span><span id="count"></span></div>
+          <ol class="steps" id="steps"></ol>
+        </div>
+      </div>
+    </div>
+    <div class="pbody" id="pane-detail" hidden><div class="dt" id="detail"><div class="empty">Click any box in the diagram to see what it does, which file it lives in and which workflows use it.</div></div></div>
+  </div>
+  <div class="foot"><span>Team 3 · KLE Technological University · checked against the code on 30 Nov 2026</span><span>E1 Manthan · E2 Sohan · E3 Ayush · E4 Kushvendra</span></div>
+</div>
+
+<script>
+/* ======================= DATA ======================= */
+const ENG = {
+  E1: { subj: "DAA & OS", owner: "Manthan Raykar", name: "Access & algorithms" },
+  E2: { subj: "OOPS", owner: "Sohan Patil", name: "Business rules" },
+  E3: { subj: "DBMS", owner: "Ayush Ojha", name: "Database" },
+  E4: { subj: "WT", owner: "Kushvendra Singh Rathore", name: "Web layer" },
+};
+const NODES = {
+  // pages (E4)
+  "p-auth": { L: "pres", eng: "E4", t: "Sign-in pages", s: "customer · seller · staff · admin", f: "frontend/src/engines/e1-access/auth/",
+    d: "Four sign-in pages plus register. Each page tells the server which area it is for; the server compares that with the role stored on the account. A wrong page always gets the same neutral message, so nobody can learn what kind of account an email is.",
+    p: ["POST /api/auth/login", "POST /api/auth/register", "POST /api/auth/register-seller"] },
+  "p-store": { L: "pres", eng: "E4", t: "Storefront", s: "search · cart · checkout · orders", f: "frontend/src/storefront/",
+    d: "Home, search, product pages, cart (kept in the browser only), checkout with saved addresses, order tracking, cancel, refund and help tickets. Every action pops a confirmation.",
+    p: ["Cart in localStorage, max 10 per product", "Checkout · Account · Help"] },
+  "p-seller": { L: "pres", eng: "E4", t: "Seller Central", s: "inventory · shop · insights", f: "frontend/src/storefront/portals/SellerHome.jsx",
+    d: "Sellers manage their own products, shop page and stock shipments to our warehouse, and see orders, payments and charts for their products only.",
+    p: ["Inventory, My shop, Insights", "Send stock to the warehouse"] },
+  "p-ops": { L: "pres", eng: "E4", t: "Staff workspace", s: "warehouse · delivery · finance · support · HR", f: "frontend/src/storefront/portals/OpsHome.jsx",
+    d: "One workspace whose tabs depend on the role: stock and intake, order queue, delivery runs, the driver's own runs, refunds, support tickets, HR applicants and account requests, team.",
+    p: ["Tabs shown from the user's permissions", "The server re-checks every call"] },
+  "p-admin": { L: "pres", eng: "E4", t: "Admin console", s: "users · roles · approvals · audit", f: "frontend/src/engines/e1-access/pages/",
+    d: "Admin-only pages: users and staff accounts, the role tree and its permissions, seller and product approvals, categories, account requests from HR, the audit log and the overview dashboard.",
+    p: ["Roles, Users, Staff, Approvals", "Audit log, Overview"] },
+  // gateway
+  "g-api": { L: "gate", eng: "E4", t: "REST API · /api", s: "express.json · routes · validation", f: "server/index.js",
+    d: "One API for every page. express.json() turns the body into req.body (100 KB limit). Routes validate input and answer 400 with field errors before any data changes.",
+    p: ["JSON in, JSON out", "200 / 201 / 204 / 400 / 401 / 403 / 404 / 409"] },
+  "g-auth": { L: "gate", eng: "E1", t: "authenticate()", s: "identify: JWT + fresh user", f: "server/engines/e1-access/session.js",
+    d: "Runs on every request. No token: the caller carries on as an anonymous visitor. With a token: verify the HS256 signature and expiry, then re-read the user from MySQL. A deactivated account or an old token_version gives 401, so logout and role changes apply on the very next request.",
+    p: ["401 SESSION_ENDED / BAD_TOKEN", "sets req.user"] },
+  "g-guard": { L: "gate", eng: "E1", t: "guard(resource, action, ownerOf)", s: "on every protected route", f: "server/engines/e1-access/session.js",
+    d: "Middleware on each protected route. No user: 401. A temporary password set by an admin: 403 PASSWORD_CHANGE_REQUIRED for everything except changing it. Otherwise it looks up who owns the row (when the route needs it) and asks authorize() for the decision.",
+    p: ["401 NO_TOKEN", "403 when authorize() says DENY"] },
+  "g-err": { L: "gate", eng: "E4", t: "Error handler", s: "{ error, message, details? }", f: "server/core/http.js · server/index.js",
+    d: "Every refusal from every engine leaves through one handler with the same shape. The website shows it as a red pop-up or an inline message.",
+    p: ["HttpError(status, code, message, details)", "wrap() catches async errors"] },
+  // E1
+  "e1-login": { L: "e1", eng: "E1", t: "Sign-in protection", s: "IP window · account lock", f: "server/engines/e1-access/loginGuard.js · routes.auth.js",
+    d: "Per IP: more than 30 wrong passwords in a 15-minute sliding window gives 429. Per account: 5 wrong passwords from unknown devices lock new devices for 15 minutes; a browser that signed in before carries an HMAC-signed cookie and is not locked out. Unknown emails still run bcrypt on a dummy hash, so timing reveals nothing.",
+    p: ["ipBlocked, recordIpFailure", "isKnownDevice, rememberDevice"] },
+  "e1-cache": { L: "e1", eng: "E1", t: "Permission cache", s: "DFS over role tree → hash map", f: "server/engines/e1-access/permissionCache.js",
+    d: "At startup and after every role edit, a depth-first walk (with a stack) gives each role its own permissions plus everything its parents hold. The map is built aside and swapped in with one assignment. A role caught in a loop gets an empty set.",
+    p: ["has(role, permission) in O(1)", "permissionsOf(role)"] },
+  "e1-authz": { L: "e1", eng: "E1", t: "authorize()", s: "O(1) · deny by default · audited", f: "server/engines/e1-access/authorize.js",
+    d: "The single decision point. One hash lookup: GRANTED; or only the _own grant and the row is yours: GRANTED_OWN; else NOT_OWNER or NO_PERMISSION. The decision is written to audit_log before it is returned; if that write fails the answer becomes DENY (fail closed).",
+    p: ["ALLOW: GRANTED, GRANTED_OWN", "DENY: NOT_OWNER, NO_PERMISSION, FAIL_CLOSED"] },
+  "e1-cycle": { L: "e1", eng: "E1", t: "Cycle check", s: "DFS down the role's subtree", f: "server/engines/e1-access/permissionCache.js",
+    d: "Before a role gets a new parent, a depth-first search walks down through its children. If the new parent is found there, the move would make a loop: 409 and nothing is saved.",
+    p: ["wouldCreateCycle(roleId, parentId)"] },
+  "e1-route": { L: "e1", eng: "E1", t: "Route planner", s: "haversine · nearest neighbour · 2-opt", f: "server/engines/e1-routing/route.js",
+    d: "Orders a delivery run's stops: straight-line km by the haversine formula, a first route by nearest neighbour (always drive to the closest unvisited stop), then 2-opt reverses any stretch that makes the total shorter until nothing helps.",
+    p: ["plan(warehouse, stops)", "km before and after 2-opt"] },
+  "e1-search": { L: "e1", eng: "E1", t: "Search + typo fix", s: "FULLTEXT · edit distance", f: "server/engines/e2-catalog/ (search) · E1 typo corrector",
+    d: "Search is MySQL FULLTEXT over approved products. Only when it finds nothing, each word is matched to the catalog vocabulary with a trigram index and Damerau-Levenshtein edit distance, and the search runs once more.",
+    p: ["correct(query)", "'Showing results for'"] },
+  // E2
+  "e2-catalog": { L: "e2", eng: "E2", t: "CatalogService", s: "products · shops · intake · ops", f: "server/engines/e2-catalog/",
+    d: "Product and shop rules (approved shops only, stock 0 means SOLD_OUT), seller stock shipments, warehouse order moves and fulfilment issues.",
+    p: ["createProduct, approveProduct", "updateOpsOrderStatus, reportIssue"] },
+  "e2-pay": { L: "e2", eng: "E2", t: "PaymentSimulator", s: "Strategy: UPI · Card · Net banking", f: "server/engines/e2-payments/PaymentSimulator.js",
+    d: "Mock payments: each method is a strategy behind one interface. It checks the order belongs to the caller (403 NOT_OWNER), runs the mock outcome, and records it through E3. No real money and no card data are stored.",
+    p: ["createOrder (idempotency key)", "simulatePayment"] },
+  "e2-ship": { L: "e2", eng: "E2", t: "ShippingCalculator", s: "zone km fee · courier flat", f: "server/engines/e2-payments/ShippingCalculator.js",
+    d: "Inside our 14 zones: ₹20 + ₹5 per km from the warehouse. Outside: ₹149 by courier. Free from ₹5,000. All from .env. The browser's fee is never used.",
+    p: ["locate(pincode)", "feeFor(subtotal, place)"] },
+  "e2-status": { L: "e2", eng: "E2", t: "Order state machine", s: "ORDER_TRANSITIONS", f: "server/engines/e2-common/statuses.js",
+    d: "PENDING_PAYMENT → PAID → PACKED → SHIPPED (courier) or OUT_FOR_DELIVERY → DELIVERED. A failed doorstep attempt goes back to PACKED. Any other move: 409 INVALID_TRANSITION.",
+    p: ["allowed(from, to)", "DELIVERED and CANCELLED are final"] },
+  "e2-support": { L: "e2", eng: "E2", t: "Support tickets", s: "refund · exchange · no action", f: "server/engines/e2-support/routes.js",
+    d: "One open ticket per order. An agent resolves with REFUND (a request Finance must approve: maker-checker), EXCHANGE (a free replacement order through the warehouse) or NO_ACTION, always with a note the customer sees.",
+    p: ["resolve(ticket, resolution, note)"] },
+  "e2-refund": { L: "e2", eng: "E2", t: "Refund rules", s: "₹5,000 associate limit · escalate", f: "server/engines/e2-catalog/routes.js",
+    d: "Finance associates decide refunds up to ₹5,000 (REFUND_ASSOCIATE_LIMIT). Above it they get 403 ABOVE_LIMIT and escalate to their own officer; FINANCE officers hold refund:approve_any.",
+    p: ["canApproveAny(user)", "escalate to the team's officer"] },
+  // background and outside
+  "x-timer": { L: "ext", eng: "E2", t: "Expiry sweep", s: "every 60 s in the API process", f: "server/index.js · e3-data orders.expireUnpaid()",
+    d: "Cancels PENDING_PAYMENT orders whose 10-minute deadline has passed and puts their stock back.",
+    p: ["expireUnpaid()"] },
+  "x-maps": { L: "ext", eng: "—", t: "Google Maps link", s: "directions URL · no API key", f: "frontend/src/storefront/portals/RouteMap.jsx",
+    d: "Outside our system. The driver's page builds a directions link (warehouse → stops, at most 9 waypoints); our own offline sketch draws the planned order.",
+    p: ["googleMapsLink(warehouse, stops)"] },
+  // E3 data
+  "d-access": { L: "data", eng: "E3", t: "Access tables", s: "users · roles · role_permissions · account_requests", f: "db/schema.sql",
+    d: "UNIQUE email, bcrypt hashes only, token_version for revocation, must_change_password, roles.parent_role_id (the role tree), HR account requests.",
+    p: ["UNIQUE(email)", "roles.parent_role_id self-relation"], db: true },
+  "d-audit": { L: "data", eng: "E3", t: "audit_log", s: "insert-only · every ALLOW and DENY", f: "db/schema.sql",
+    d: "One row per decision and sign-in: who, what, owner, ALLOW or DENY, reason, IP, time. Our code has no UPDATE or DELETE for it.",
+    p: ["INDEX(user_id, id)", "INDEX(decision, id)"], db: true },
+  "d-catalog": { L: "data", eng: "E3", t: "Catalog & stock", s: "products · shops · stock · stock_receipts", f: "db/schema.sql",
+    d: "Products (CHECK: stock 0 cannot be APPROVED), categories tree, shops, the stock ledger and seller shipments waiting at the dock.",
+    p: ["FULLTEXT(name, description)", "chk_prod_stock_status"], db: true },
+  "d-orders": { L: "data", eng: "E3", t: "Orders", s: "orders · order_items · history · addresses", f: "db/schema.sql",
+    d: "Orders with idempotency_key (UNIQUE per customer) and expires_at, their items and status history, and each customer's saved addresses.",
+    p: ["UNIQUE(customer_id, idempotency_key)", "INDEX(status, expires_at)"], db: true },
+  "d-pay": { L: "data", eng: "E3", t: "Money", s: "transactions · refunds · invoices", f: "db/schema.sql",
+    d: "Only status, amount and method are stored. No card number, CVV or expiry column exists anywhere.",
+    p: ["idempotency_key UNIQUE", "refund status REQUESTED → APPROVED"], db: true },
+  "d-support": { L: "data", eng: "E3", t: "Support", s: "support_tickets · ticket_messages", f: "db/schema.sql",
+    d: "Tickets on orders and the message thread between customer and agent.", p: ["one open ticket per order"], db: true },
+  "d-delivery": { L: "data", eng: "E3", t: "Delivery", s: "delivery_zones · runs · stops", f: "db/schema.sql",
+    d: "The 14 zones with coordinates, each run (driver, pickup time, km) and its ordered stops.", p: ["one open run per driver", "max 15 stops"], db: true },
+  "d-hr": { L: "data", eng: "E3", t: "HR", s: "candidates", f: "db/schema.sql",
+    d: "Applicants from APPLIED to OFFERED or REJECTED; an OFFERED applicant can be linked to an account request.", p: ["status pipeline"], db: true },
+};
+const WIRES = [["p-auth","g-api"],["p-store","g-api"],["p-seller","g-api"],["p-ops","g-api"],["p-admin","g-api"],["g-api","g-auth"],["g-auth","g-guard"],["g-guard","e1-authz"],["g-api","g-err"],
+  ["e1-authz","e1-cache"],["e1-authz","d-audit"],["e1-login","d-access"],["e1-cache","d-access"],["e1-cycle","d-access"],["e1-route","d-delivery"],["e1-route","x-maps"],["e1-search","d-catalog"],
+  ["e2-catalog","d-catalog"],["e2-pay","d-pay"],["e2-pay","d-orders"],["e2-ship","d-delivery"],["e2-status","d-orders"],["e2-support","d-support"],["e2-support","d-pay"],["e2-refund","d-pay"],["x-timer","d-orders"]];
+
+/* step: h = hops [from, to, kind?] (kind 'b' = second request, 'bwait' = second request waits) */
+const GROUPS = { customer: "Customer", seller: "Seller", ops: "Warehouse & delivery", money: "Support & finance", admin: "HR & admin" };
+const SCEN = [
+ { id: "signin", g: "customer", title: "Sign in", eng: ["E4", "E1", "E3"],
+   desc: "A customer signs in on the customer page. The page sends the role it is for; the server compares it with the role stored on the account.",
+   opt: "A seller account on the customer page",
+   steps: (bad) => [
+    { h: [["p-auth","g-api"]], m: "POST", e: "/api/auth/login {email, password, portal:'staff', role:'CUSTOMER'}", c: "…", n: "JSON through api.js. The role sent here only says which page this is.", en: ["E4"], ph: ["Sign in", "wait", "Signing in…", bad ? "seller1@team3.test" : "customer@team3.test"] },
+    { h: [["g-api","g-auth"]], m: "CALL", e: "authenticate(): no token → anonymous visitor", c: "guest", n: "Sign-in is public: there is no guard on this route.", en: ["E1"] },
+    { h: [["g-api","e1-login"]], m: "CALL", e: "ipBlocked(ip): wrong passwords from this IP in the last 15 min", c: "ok", n: "More than 30 would give 429 for this network only, not for the account.", en: ["E1"] },
+    { h: [["e1-login","d-access"]], m: "SQL", e: "SELECT … password_hash, role, failed_logins, locked_until FROM users WHERE email = ?", c: "1 row", n: "The email is a ? parameter, never pasted into the SQL.", en: ["E3"] },
+    { h: [["d-access","e1-login"]], m: "CALL", e: "bcrypt.compare(password, hash)", c: "match", n: "Cost 10 with a random salt. An unknown email is compared with a dummy hash so the timing is the same.", en: ["E1"] },
+    { h: [["e1-login","e1-login"]], m: "CALL", e: bad ? "account role SELLER ≠ page role CUSTOMER" : "account role CUSTOMER = page role CUSTOMER", c: bad ? "ROLE_MISMATCH" : "ok", err: bad, hot: bad ? "err" : null, n: bad ? "The real reason is kept for the audit log only." : "The role always comes from the database, never from the form.", en: ["E1"] },
+    { h: [["e1-login","d-audit"]], m: "SQL", e: "INSERT INTO audit_log (session:login, " + (bad ? "DENY, ROLE_MISMATCH" : "ALLOW, GRANTED") + ")", c: "1 row", n: "Every sign-in attempt is recorded, allowed or not.", en: ["E3"] },
+    ...(bad ? [
+      { h: [["g-err","p-auth"]], m: "POST", e: "/api/auth/login → { error:'ROLE_MISMATCH', message }", c: "401", err: true, n: "Same neutral message for every wrong page: it never says what kind of account this is.", en: ["E4"], ph: ["Sign in", "err", "This account can't sign in on this page.", "Links to the three sign-in pages"] },
+    ] : [
+      { h: [["g-api","p-auth"]], m: "POST", e: "/api/auth/login", c: "200", n: "A JWT (HS256, 2 hours) carrying only { sub: userId, tv: tokenVersion }, plus a trusted-device cookie.", en: ["E4"], ph: ["BAGUETTE", "ok", "Signed in as Arjun Mehta.", "Token saved in localStorage"] },
+    ]),
+   ] },
+ { id: "search", g: "customer", title: "Search with typos", eng: ["E4", "E1", "E3"],
+   desc: "A shopper who is not signed in types \"wireles headphines\". The first search finds nothing, so E1 fixes both words with edit distance and searches once more.",
+   steps: () => [
+    { h: [["p-store","g-api"]], m: "GET", e: "/api/catalog/products?q=wireles+headphines", c: "…", n: "Two spelling mistakes.", en: ["E4"], ph: ["Search", "wait", "Searching…", "wireles headphines"] },
+    { h: [["g-api","g-auth"]], m: "CALL", e: "authenticate(): no token → anonymous", c: "guest", n: "Browsing and search are public: no guard.", en: ["E1"] },
+    { h: [["g-api","d-catalog"]], m: "SQL", e: "MATCH(name, description) AGAINST('wireles headphines') AND status = 'APPROVED'", c: "0 rows", n: "Nothing matches the misspelled words.", en: ["E3"] },
+    { h: [["g-api","e1-search"]], m: "CALL", e: "correct('wireles headphines')", c: "2 fixes", n: "Trigram candidates, then Damerau-Levenshtein: wireles → wireless, headphines → headphones (1 edit each).", en: ["E1"] },
+    { h: [["e1-search","d-catalog"]], m: "SQL", e: "MATCH(…) AGAINST('wireless headphones') AND status = 'APPROVED'", c: "found", n: "SOLD_OUT products never appear in search.", en: ["E3"] },
+    { h: [["g-api","p-store"]], m: "GET", e: "/api/catalog/products?q=…", c: "200", n: "Results with a line saying the spelling was corrected.", en: ["E4"], ph: ["Search", "ok", "Showing results for: wireless headphones", "Spelling corrected"] },
+   ] },
+ { id: "order", g: "customer", title: "Checkout: quote and place order", eng: ["E4", "E1", "E2", "E3"],
+   desc: "The customer checks out 2 × Jacquard Case to their saved Indiranagar address. The server prices everything itself, then takes the stock under a row lock.",
+   opt: "Only 1 left in stock",
+   steps: (bad) => [
+    { h: [["p-store","g-api"]], m: "POST", e: "/api/checkout/quote {items:[{productId:1, quantity:2}], addressId}", c: "…", n: "The cart lives in the browser; prices from it are never trusted.", en: ["E4"], ph: ["Checkout", "wait", "Calculating…", "2 × Jacquard Case"] },
+    { h: [["g-api","g-auth"]], m: "CALL", e: "authenticate(): verify JWT, re-read user #5", c: "CUSTOMER", n: "Signature, expiry and token_version checked.", en: ["E1"] },
+    { h: [["g-auth","g-guard"]], m: "CALL", e: "guard('order', 'create')", c: "…", n: "Same guard on the quote and on placing the order.", en: ["E1"] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(user 5, order, create) → cache[CUSTOMER] has 'order:create'", c: "GRANTED", n: "One hash lookup, then the decision is audited.", en: ["E1"] },
+    { h: [["e1-authz","d-audit"]], m: "SQL", e: "INSERT INTO audit_log (ALLOW, GRANTED, order:create)", c: "1 row", n: "Written before the answer; a failed write would mean DENY.", en: ["E3"] },
+    { h: [["g-api","e2-ship"]], m: "CALL", e: "ShippingCalculator: 560038 → Indiranagar, 5.1 km → ₹20 + ₹5 × 5.1", c: "₹46", n: "Free from ₹5,000; ₹149 courier outside our zones. Nothing is saved by a quote.", en: ["E2"] },
+    { h: [["p-store","g-api"]], m: "POST", e: "/api/orders {items, addressId, idempotencyKey}", c: "…", n: "Place order and pay. The key makes a double click return the same order.", en: ["E4"], ph: ["Checkout", "wait", "Placing order…", "Total ₹2,644"] },
+    { h: [["g-api","d-orders"]], m: "SQL", e: "SELECT id FROM orders WHERE customer_id = ? AND idempotency_key = ?", c: "0 rows", n: "Not a repeat click, so a new order is made.", en: ["E3"] },
+    { h: [["g-api","d-catalog"]], m: "SQL", e: "BEGIN; SELECT … FROM products WHERE id IN (1) ORDER BY id FOR UPDATE", c: bad ? "stock 1" : "stock 14", n: "Rows locked in id order: no other checkout can take this stock until COMMIT, and multi-item carts cannot deadlock.", en: ["E3"], lock: "d-catalog" },
+    ...(bad ? [
+      { h: [["d-catalog","d-catalog"]], m: "SQL", e: "stock 1 < quantity 2 → ROLLBACK", c: "OUT_OF_STOCK", err: true, hot: "err", n: "Nothing was taken and no order exists.", en: ["E3"], unlock: true },
+      { h: [["g-err","p-store"]], m: "POST", e: "/api/orders → { error:'OUT_OF_STOCK', details:{productId, stock:1} }", c: "409", err: true, n: "The quote is refreshed and shows the problem next to the item.", en: ["E4"], ph: ["Checkout", "err", "Only 1 left", "Fix my cart"] },
+    ] : [
+      { h: [["d-catalog","d-orders"]], m: "SQL", e: "UPDATE products SET stock = stock − 2; INSERT orders (PENDING_PAYMENT, expires_at = NOW() + 10 min), order_items, order_status_history; COMMIT", c: "committed", n: "The fee is the server's, never the browser's.", en: ["E3"], unlock: true },
+      { h: [["g-api","p-store"]], m: "POST", e: "/api/orders", c: "201", n: "Order #27 is reserved; the page shows a 10-minute countdown.", en: ["E4"], ph: ["Checkout", "ok", "Order #27 reserved", "Pay within 9:59"] },
+    ]),
+   ] },
+ { id: "pay", g: "customer", title: "Pay with UPI", eng: ["E4", "E1", "E2", "E3"],
+   desc: "The customer pays order #27 with mock UPI. The payment re-checks the 10-minute deadline under a row lock.",
+   opt: "Paying after the 10 minutes",
+   steps: (late) => [
+    { h: [["p-store","g-api"]], m: "POST", e: "/api/orders/27/pay {method:'UPI', details:{upiId:'arjun@okaxis'}}", c: "…", n: "Demo payment: no real money moves.", en: ["E4"], ph: ["Payment", "wait", "Paying ₹2,644…", "UPI · arjun@okaxis"] },
+    { h: [["g-auth","g-guard"]], m: "CALL", e: "guard('payment', 'create', ownerOfOrder): loads order #27", c: "…", n: "The guard loads the order so the route can use it.", en: ["E1"] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(user 5, payment, create) → cache[CUSTOMER] has 'payment:create'", c: "GRANTED", n: "Audited like every check.", en: ["E1"] },
+    { h: [["g-api","e2-pay"]], m: "CALL", e: "PaymentSimulator: order #27 belongs to user 5? · strategy UPI", c: "ok", n: "Someone else's order would get 403 NOT_OWNER here.", en: ["E2"] },
+    { h: [["e2-pay","d-orders"]], m: "SQL", e: "BEGIN; SELECT status, expires_at < NOW() FROM orders WHERE id = 27 FOR UPDATE", c: late ? "expired" : "PENDING_PAYMENT", err: late, hot: late ? "err" : null, n: late ? "The deadline passed, so no payment is taken." : "Still inside the 10 minutes.", en: ["E3"], lock: "d-orders" },
+    ...(late ? [
+      { h: [["d-orders","d-catalog"]], m: "SQL", e: "order → CANCELLED; UPDATE products SET stock = stock + 2", c: "committed", n: "The items go back on sale.", en: ["E3"], unlock: true },
+      { h: [["x-timer","d-orders"]], m: "CALL", e: "expireUnpaid() every 60 s", c: "safety net", n: "If nobody had tried to pay, this sweep would have cancelled the order anyway.", en: ["E2"] },
+      { h: [["g-err","p-store"]], m: "POST", e: "/api/orders/27/pay → { error:'ORDER_EXPIRED' }", c: "409", err: true, n: "The customer places the order again.", en: ["E4"], ph: ["Payment", "err", "Payment window passed", "Place the order again"] },
+    ] : [
+      { h: [["e2-pay","d-pay"]], m: "SQL", e: "INSERT INTO transactions (amount 2644, method 'UPI', status 'SUCCESS', idempotency_key)", c: "1 row", n: "Status, amount and method only. No card or UPI secrets are stored.", en: ["E3"] },
+      { h: [["d-pay","d-orders"]], m: "SQL", e: "UPDATE orders SET status = 'PAID'; INSERT order_status_history; COMMIT", c: "committed", n: "PENDING_PAYMENT → PAID.", en: ["E3"], unlock: true },
+      { h: [["g-api","p-store"]], m: "POST", e: "/api/orders/27/pay", c: "201", n: "The cart is cleared and the confirmation page opens.", en: ["E4"], ph: ["Order placed", "ok", "Payment received", "Order #27 is confirmed"] },
+    ]),
+   ] },
+ { id: "race", g: "customer", title: "Last unit: two buyers", eng: ["E4", "E1", "E3"],
+   desc: "A product has 1 unit left and two customers press Place order at the same moment. The row lock gives exactly one winner.",
+   steps: () => [
+    { h: [["p-store","g-api"],["p-store","g-api","b"]], m: "POST", e: "/api/orders · buyer A and buyer B", c: "…", n: "Both arrive together. Stock = 1.", en: ["E4"], ph: ["Checkout", "wait", "Placing order…", "1 × Luxe Vase"] },
+    { h: [["g-guard","e1-authz"],["g-guard","e1-authz","b"]], m: "CALL", e: "authorize(order, create) × 2", c: "GRANTED × 2", n: "Both are allowed to try.", en: ["E1"] },
+    { h: [["g-api","d-catalog"],["g-api","d-catalog","bwait"]], m: "SQL", e: "A: BEGIN; SELECT … FROM products WHERE id IN (8) FOR UPDATE", c: "stock 1", n: "A holds the row lock; B waits (mutual exclusion).", en: ["E3"], lock: "d-catalog" },
+    { h: [["d-catalog","d-orders"]], m: "SQL", e: "A: stock 1 → 0, status SOLD_OUT; INSERT order; COMMIT", c: "committed", n: "The CHECK constraint forbids stock 0 with status APPROVED.", en: ["E3"], unlock: true },
+    { h: [["g-api","d-catalog","b"]], m: "SQL", e: "B: lock granted · stock 0 < 1 → ROLLBACK", c: "OUT_OF_STOCK", err: true, n: "B never sees the old stock.", en: ["E3"] },
+    { h: [["g-api","p-store"],["g-err","p-store","b"]], m: "POST", e: "/api/orders → A: 201 · B: 409 OUT_OF_STOCK", c: "201 / 409", n: "One winner, nothing oversold, no deadlock.", en: ["E4"], ph: ["Checkout", "ok", "Order placed", "Buyer B was told: out of stock"] },
+   ] },
+ { id: "cancel", g: "customer", title: "Cancel an order", eng: ["E4", "E1", "E2", "E3"],
+   desc: "The customer cancels order #27 from their account page. Cancelling is allowed only before the warehouse packs it.",
+   opt: "Already packed",
+   steps: (packed) => [
+    { h: [["p-store","g-api"]], m: "POST", e: "/api/customer/orders/27/cancel {reason}", c: "…", n: "From Your orders.", en: ["E4"], ph: ["Your orders", "wait", "Cancelling…", "Order #27 · " + (packed ? "PACKED" : "PAID")] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(user 5, order, cancel_own)", c: "GRANTED_OWN", n: "Customers hold only the _own version.", en: ["E1"] },
+    { h: [["g-api","d-orders"]], m: "SQL", e: "SELECT … FROM orders WHERE id = 27 AND customer_id = 5", c: packed ? "PACKED" : "PAID", n: "Another customer's order id would give 404.", en: ["E3"] },
+    { h: [["g-api","e2-status"]], m: "CALL", e: "status must be PENDING_PAYMENT or PAID", c: packed ? "CANNOT_CANCEL" : "ok", err: packed, hot: packed ? "err" : null, n: packed ? "Once packed, the customer asks for a refund after delivery instead." : "Allowed.", en: ["E2"] },
+    ...(packed ? [
+      { h: [["g-err","p-store"]], m: "POST", e: "/api/customer/orders/27/cancel", c: "409", err: true, n: "Cannot cancel an order that has already been packed or shipped.", en: ["E4"], ph: ["Your orders", "err", "Cannot cancel", "Already packed"] },
+    ] : [
+      { h: [["e2-status","d-orders"]], m: "SQL", e: "UPDATE orders SET status = 'CANCELLED'; INSERT order_status_history", c: "1 row", n: "The timeline shows who cancelled and why.", en: ["E3"] },
+      { h: [["d-orders","d-catalog"]], m: "SQL", e: "UPDATE products SET stock = stock + 2", c: "committed", n: "Stock goes back because the order never left the warehouse.", en: ["E3"] },
+      { h: [["g-api","p-store"]], m: "POST", e: "/api/customer/orders/27/cancel", c: "200", n: "Pop-up: Order cancelled.", en: ["E4"], ph: ["Your orders", "ok", "Order cancelled", "Order #27"] },
+    ]),
+   ] },
+ { id: "signout", g: "customer", title: "Sign out kills every copy", eng: ["E4", "E1", "E3"],
+   desc: "A JWT cannot be deleted, so logout raises the user's token_version. Any copy of the old token dies on its next request.",
+   steps: () => [
+    { h: [["p-store","g-api"]], m: "POST", e: "/api/auth/logout", c: "…", n: "From the account menu.", en: ["E4"], ph: ["Account", "wait", "Signing out…", "Arjun Mehta"] },
+    { h: [["g-api","g-auth"]], m: "CALL", e: "authenticate(): token tv 4 = user tv 4", c: "ok", n: "The token is still valid at this moment.", en: ["E1"] },
+    { h: [["g-api","d-access"]], m: "SQL", e: "UPDATE users SET token_version = token_version + 1 WHERE id = 5", c: "tv 5", n: "One number makes every older token invalid.", en: ["E3"] },
+    { h: [["g-auth","d-audit"]], m: "SQL", e: "INSERT INTO audit_log (session:login, ALLOW, LOGOUT)", c: "1 row", n: "Sign-outs are audited too.", en: ["E3"] },
+    { h: [["g-api","p-store"]], m: "POST", e: "/api/auth/logout", c: "204", n: "The browser deletes its token and clears the cart.", en: ["E4"], ph: ["BAGUETTE", "ok", "You have been signed out.", "See you soon!"] },
+    { h: [["p-store","g-api"]], m: "GET", e: "/api/customer/orders · with a copy of the old token", c: "…", n: "Someone kept a copy of the token from before.", en: ["E4"] },
+    { h: [["g-api","g-auth"]], m: "CALL", e: "signature fine, but token tv 4 ≠ user tv 5", c: "SESSION_ENDED", err: true, hot: "err", n: "The user is re-read on every request, so the old copy is refused.", en: ["E1"] },
+    { h: [["g-err","p-store"]], m: "GET", e: "→ { error:'SESSION_ENDED', message }", c: "401", err: true, n: "Your session has ended. Please sign in again.", en: ["E4"], ph: ["BAGUETTE", "err", "Session ended", "Please sign in again"] },
+   ] },
+ { id: "seller", g: "seller", title: "Seller edits a product", eng: ["E4", "E1", "E3"],
+   desc: "Seller #3 tries to change the price of product #12, which belongs to seller #4. The decision is one O(1) lookup plus an ownership check.",
+   opt: "Edit own product #11 instead",
+   steps: (own) => { const id = own ? 11 : 12, owner = own ? 3 : 4; return [
+    { h: [["p-seller","g-api"]], m: "PATCH", e: "/api/catalog/products/" + id + " {price: 1499}", c: "…", n: "Signed in as seller1 (user #3), Seller Central → Inventory.", en: ["E4"], ph: ["Edit product", "wait", "Saving…", "Product #" + id + " · ₹1,499"] },
+    { h: [["g-api","g-auth"]], m: "CALL", e: "authenticate(): verify JWT, reload user #3", c: "SELLER", n: "Role re-read, so a change by Admin applies at once.", en: ["E1"] },
+    { h: [["g-auth","g-guard"]], m: "CALL", e: "guard('product', 'update', ownerOfProduct): owner of #" + id + " = user #" + owner, c: "…", n: "The guard looks up the product's seller first.", en: ["E1"] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(user 3, product, update, owner " + owner + ")", c: "…", n: "One request, one decision.", en: ["E1"] },
+    { h: [["e1-authz","e1-cache"]], m: "CALL", e: "cache[SELLER]: 'product:update'? no · 'product:update_own'? yes", c: "O(1)", n: "A missing key would mean DENY by default.", en: ["E1"] },
+    { h: [["e1-cache","e1-authz"]], m: "CALL", e: own ? "owner #3 = user #3" : "owner #4 ≠ user #3", c: own ? "GRANTED_OWN" : "NOT_OWNER", err: !own, hot: own ? null : "err", n: "_own permissions need an owner match.", en: ["E1"] },
+    { h: [["e1-authz","d-audit"]], m: "SQL", e: "INSERT INTO audit_log (" + (own ? "ALLOW, GRANTED_OWN" : "DENY, NOT_OWNER") + ")", c: "1 row", n: "If this insert fails, the answer becomes DENY.", en: ["E3"] },
+    ...(own ? [ { h: [["g-api","d-catalog"]], m: "SQL", e: "UPDATE products SET price = ? WHERE id = 11", c: "1 row", n: "Validation first (price 0 or more). Stock 0 would also set SOLD_OUT.", en: ["E3"] } ] : []),
+    own ? { h: [["g-api","p-seller"]], m: "PATCH", e: "/api/catalog/products/11", c: "200", n: "Saved.", en: ["E4"], ph: ["Edit product", "ok", "Product updated.", "Product #11 · ₹1,499"] }
+        : { h: [["g-err","p-seller"]], m: "PATCH", e: "/api/catalog/products/12 → { error:'NOT_OWNER' }", c: "403", err: true, n: "The route code never ran.", en: ["E4"], ph: ["Edit product", "err", "Not allowed", "You can only change items that belong to you."] },
+   ]; } },
+ { id: "intake", g: "seller", title: "Seller restock, warehouse accepts", eng: ["E4", "E1", "E2", "E3"],
+   desc: "A seller declares 20 units of their product on the way to our warehouse. Stock rises only when the warehouse confirms the shipment at the dock.",
+   opt: "Warehouse rejects at the dock",
+   steps: (rej) => [
+    { h: [["p-seller","g-api"]], m: "POST", e: "/api/seller/intake {productId: 11, expectedQty: 20}", c: "…", n: "Send stock to the warehouse.", en: ["E4"], ph: ["Send stock", "wait", "Sending…", "20 units of product #11"] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(seller 3, product, update, owner of #11 = 3)", c: "GRANTED_OWN", n: "Sellers can only send stock for their own products.", en: ["E1"] },
+    { h: [["g-api","d-catalog"]], m: "SQL", e: "INSERT INTO stock_receipts (product 11, expected_qty 20, status 'PENDING_INSPECTION')", c: "1 row", n: "Stock does not change yet.", en: ["E3"] },
+    { h: [["p-ops","g-api"]], m: "POST", e: rej ? "/api/ops/intake/7/reject {reason}" : "/api/ops/intake/7/confirm {receivedQty: 20, bay}", c: "…", n: "Warehouse staff open Logistics intake.", en: ["E4"], ph: ["Logistics intake", "wait", rej ? "Rejecting…" : "Accepting…", "Shipment #7 · 20 units"] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(warehouse, stock, update)", c: "GRANTED", n: "WAREHOUSE_STAFF inherits stock:update.", en: ["E1"] },
+    { h: [["g-api","d-catalog"]], m: "SQL", e: "BEGIN; SELECT * FROM stock_receipts WHERE id = 7 FOR UPDATE", c: "PENDING_INSPECTION", n: "Locked, so two staff clicking at once cannot add the stock twice (409 ALREADY_DECIDED).", en: ["E3"], lock: "d-catalog" },
+    rej ? { h: [["d-catalog","d-catalog"]], m: "SQL", e: "UPDATE stock_receipts SET status = 'REJECTED', notes = 'Rejected at dock: …'; COMMIT", c: "1 row", n: "Stock stays as it was; the seller sees why.", en: ["E3"], unlock: true }
+        : { h: [["d-catalog","d-catalog"]], m: "SQL", e: "UPDATE products SET stock = stock + 20 (SOLD_OUT → APPROVED); INSERT stock (RESTOCK); receipt RECEIVED; COMMIT", c: "committed", n: "A sold-out product comes back on sale.", en: ["E3"], unlock: true },
+    { h: [["g-api","p-ops"]], m: "POST", e: rej ? "/api/ops/intake/7/reject" : "/api/ops/intake/7/confirm", c: "200", n: "The pop-up confirms the action.", en: ["E4"], ph: ["Logistics intake", "ok", rej ? "Shipment rejected." : "Restock accepted.", rej ? "The seller will be told why." : "Stock has been added."] },
+   ] },
+ { id: "delivery", g: "ops", title: "Pack, plan a run, deliver", eng: ["E4", "E1", "E2", "E3"],
+   desc: "The warehouse packs three orders in our zones, the server plans the shortest visiting order, and driver Kiran delivers them.",
+   opt: "Nobody home at a stop",
+   steps: (fail) => [
+    { h: [["p-ops","g-api"]], m: "PATCH", e: "/api/ops/orders/26/status {status:'PACKED'}", c: "…", n: "Orders tab → Pick & Pack.", en: ["E4"], ph: ["Orders", "wait", "Packing…", "Order #26"] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(warehouse, order, update_status)", c: "GRANTED", n: "Audited.", en: ["E1"] },
+    { h: [["g-api","e2-status"]], m: "CALL", e: "ORDER_TRANSITIONS: PAID → PACKED", c: "ok", n: "Any other move would be 409 INVALID_TRANSITION.", en: ["E2"] },
+    { h: [["e2-status","d-orders"]], m: "SQL", e: "SELECT … FOR UPDATE; UPDATE status = 'PACKED'; INSERT history; COMMIT", c: "committed", n: "Status and history in one transaction.", en: ["E3"] },
+    { h: [["p-ops","g-api"]], m: "POST", e: "/api/ops/delivery/preview {orderIds:[10, 12, 26]}", c: "…", n: "Delivery runs → tick three packed orders.", en: ["E4"], ph: ["Delivery runs", "wait", "Planning…", "3 stops"] },
+    { h: [["g-api","e1-route"]], m: "CALL", e: "plan(): haversine km → nearest neighbour 37.08 km → 2-opt 33.47 km", c: "−3.6 km", n: "Visiting order: HSR Layout → Whitefield → Indiranagar.", en: ["E1"] },
+    { h: [["e1-route","d-delivery"]], m: "SQL", e: "POST /api/ops/delivery/runs → INSERT delivery_runs (Kiran), delivery_stops × 3", c: "run #2", n: "One open run per driver, at most 15 stops.", en: ["E3"] },
+    { h: [["p-ops","g-api"]], m: "POST", e: "/api/driver/runs/2/start", c: "…", n: "Kiran's My deliveries page.", en: ["E4"], ph: ["My deliveries", "wait", "Starting run…", "Run #2 · 3 stops"] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(driver, delivery, update, owner of run 2)", c: "GRANTED_OWN", n: "A driver can only start their own run.", en: ["E1"] },
+    { h: [["g-api","d-orders"]], m: "SQL", e: "UPDATE orders SET status = 'OUT_FOR_DELIVERY' (3 orders)", c: "3 rows", n: "Orders cancelled meanwhile would be dropped from the run.", en: ["E3"] },
+    { h: [["e1-route","x-maps"]], m: "CALL", e: "googleMapsLink(warehouse, stops)", c: "URL", n: "Directions with no API key; the page also draws its own sketch.", en: ["E4"] },
+    { h: [["p-ops","g-api"]], m: "POST", e: "/api/driver/runs/2/stops/12/" + (fail ? "failed" : "delivered"), c: "…", n: "At the first stop.", en: ["E4"] },
+    { h: [["g-api","e2-status"]], m: "CALL", e: fail ? "OUT_FOR_DELIVERY → PACKED (back to the warehouse)" : "OUT_FOR_DELIVERY → DELIVERED", c: "ok", n: fail ? "A failed attempt is a legal move: the parcel goes on another run." : "The customer's timeline updates.", en: ["E2"] },
+    { h: [["e2-status","d-orders"]], m: "SQL", e: "UPDATE orders, delivery_stops; INSERT history", c: "committed", n: "The run finishes when no stop is left.", en: ["E3"] },
+    { h: [["g-api","p-ops"]], m: "POST", e: "/api/driver/runs/2/stops/12/" + (fail ? "failed" : "delivered"), c: "200", n: "Next stop shown.", en: ["E4"], ph: ["My deliveries", fail ? "err" : "ok", fail ? "Marked: could not deliver" : "Delivered", fail ? "Order #12 goes back to PACKED" : "Order #12 · HSR Layout"] },
+   ] },
+ { id: "refund", g: "money", title: "Ticket → refund → Finance", eng: ["E4", "E1", "E2", "E3"],
+   desc: "A customer reports a damaged item. Support resolves the ticket with a refund, and Finance approves the money (maker-checker).",
+   opt: "Refund above ₹5,000, decided by an associate",
+   steps: (big) => { const amt = big ? "₹29,990" : "₹1,299"; return [
+    { h: [["p-store","g-api"]], m: "POST", e: "/api/my/tickets {orderId, category:'DAMAGED', message}", c: "…", n: "Account → Help.", en: ["E4"], ph: ["Help", "wait", "Sending…", "Damaged item"] },
+    { h: [["g-api","d-support"]], m: "SQL", e: "INSERT support_tickets (OPEN), ticket_messages", c: "2 rows", n: "Guard ticket:create_own; one open ticket per order.", en: ["E3"] },
+    { h: [["p-ops","g-api"]], m: "POST", e: "/api/support/tickets/4/resolve {resolution:'REFUND', note}", c: "…", n: "A support agent decides.", en: ["E4"] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(support, ticket, resolve)", c: "GRANTED", n: "CUSTOMER_SUPPORT holds ticket:resolve.", en: ["E1"] },
+    { h: [["g-api","e2-support"]], m: "CALL", e: "resolve: REFUND → a refund request, not a payment", c: "ok", n: "Support can promise, only Finance can pay.", en: ["E2"] },
+    { h: [["e2-support","d-pay"]], m: "SQL", e: "INSERT INTO refunds (order, transaction, amount " + amt + ", status 'REQUESTED')", c: "1 row", n: "The ticket is marked resolved with the customer-visible note.", en: ["E3"] },
+    { h: [["p-ops","g-api"]], m: "PATCH", e: "/api/ops/refunds/9 {decision:'APPROVED'}", c: "…", n: "A Finance associate opens Refunds.", en: ["E4"], ph: ["Refunds", "wait", "Approving…", "Refund #9 · " + amt] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(associate, refund, approve)", c: "GRANTED", n: "Associates may decide, within their limit.", en: ["E1"] },
+    { h: [["g-api","e2-refund"]], m: "CALL", e: big ? "₹29,990 > ₹5,000 limit and no refund:approve_any" : "₹1,299 ≤ ₹5,000 limit", c: big ? "ABOVE_LIMIT" : "ok", err: big, hot: big ? "err" : null, n: big ? "The associate cannot approve or reject this one." : "Inside the associate's limit.", en: ["E2"] },
+    ...(big ? [
+      { h: [["g-err","p-ops"]], m: "PATCH", e: "/api/ops/refunds/9 → { error:'ABOVE_LIMIT', details:{limit:5000} }", c: "403", err: true, n: "The page offers Escalate instead.", en: ["E4"] },
+      { h: [["p-ops","g-api"]], m: "POST", e: "/api/ops/refunds/9/escalate", c: "200", n: "Sent to the associate's own officer (team manager); with no team, any FINANCE officer.", en: ["E4"], ph: ["Refunds", "ok", "Refund escalated to Finance.", "Your officer decides refunds above ₹5,000"] },
+    ] : [
+      { h: [["e2-refund","d-pay"]], m: "SQL", e: "SELECT … FROM refunds WHERE id = 9 FOR UPDATE; status 'APPROVED'; order CANCELLED + history; COMMIT", c: "committed", n: "Locked, so a second click gets 409 ALREADY_DECIDED.", en: ["E3"] },
+      { h: [["g-api","p-ops"]], m: "PATCH", e: "/api/ops/refunds/9", c: "200", n: "The customer sees the refund on their order.", en: ["E4"], ph: ["Refunds", "ok", "Refund decision saved.", "Refund #9 · ₹1,299 approved"] },
+    ]),
+   ]; } },
+ { id: "hr", g: "admin", title: "HR requests an account, Admin approves", eng: ["E4", "E1", "E3"],
+   desc: "HR asks for a delivery driver account. Only an Admin can approve it, and the new person must replace the temporary password first.",
+   opt: "HR asks for a SELLER account",
+   steps: (bad) => [
+    { h: [["p-ops","g-api"]], m: "POST", e: "/api/accounts/requests {type:'CREATE', name, email, roleId: " + (bad ? "SELLER" : "DELIVERY_DRIVER") + ", reason}", c: "…", n: "HR → Account requests.", en: ["E4"], ph: ["Account requests", "wait", "Sending…", bad ? "Role: SELLER" : "Role: DELIVERY_DRIVER"] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(hr, account_request, create)", c: "GRANTED", n: "Audited.", en: ["E1"] },
+    { h: [["g-api","e1-cache"]], m: "CALL", e: "is the role a staff role? (staff_login = 1, not CEO)", c: bad ? "no" : "yes", err: bad, hot: bad ? "err" : null, n: bad ? "HR deals with staff accounts only." : "DELIVERY_DRIVER sits under EMPLOYEE with staff_login = 1.", en: ["E1"] },
+    ...(bad ? [
+      { h: [["g-err","p-ops"]], m: "POST", e: "→ { error:'VALIDATION', details:{ roleId:'HR can only request staff accounts' } }", c: "400", err: true, n: "Nothing is saved.", en: ["E4"], ph: ["Account requests", "err", "Please fix the highlighted fields", "HR can only request staff accounts"] },
+    ] : [
+      { h: [["g-api","d-access"]], m: "SQL", e: "INSERT INTO account_requests (CREATE, status 'PENDING')", c: "1 row", n: "A duplicate pending request for the same email gives 409.", en: ["E3"] },
+      { h: [["p-admin","g-api"]], m: "PUT", e: "/api/accounts/requests/12/approve (with a temporary password)", c: "…", n: "Admin → Account requests.", en: ["E4"], ph: ["Account requests", "wait", "Approving…", "Request #12"] },
+      { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(admin, account_request, decide)", c: "GRANTED", n: "Only ADMIN holds decide.", en: ["E1"] },
+      { h: [["g-api","d-access"]], m: "SQL", e: "BEGIN; SELECT … FOR UPDATE; raised by someone else? INSERT users (must_change_password = 1); APPROVED; COMMIT", c: "committed", n: "An admin cannot approve their own request (403 SELF_APPROVAL).", en: ["E3"] },
+      { h: [["p-auth","g-api"]], m: "GET", e: "the new driver signs in, then opens any protected page", c: "…", n: "First sign-in with the temporary password.", en: ["E4"] },
+      { h: [["g-auth","g-guard"]], m: "CALL", e: "guard(): must_change_password = 1", c: "403 until changed", n: "Everything except changing the password is refused (and audited) until they choose their own.", en: ["E1"], ph: ["BAGUETTE", "ok", "Choose a new password", "Required before you continue"] },
+    ]),
+   ] },
+ { id: "role", g: "admin", title: "Admin changes the role tree", eng: ["E4", "E1", "E3"],
+   desc: "An admin tries to make EMPLOYEE a child of FINANCE. FINANCE already sits below EMPLOYEE, so the DFS finds the loop before anything is saved.",
+   opt: "Make a valid change instead",
+   steps: (ok) => [
+    { h: [["p-admin","g-api"]], m: "PUT", e: ok ? "/api/admin/roles/7/parent {parentRoleId: 2}" : "/api/admin/roles/3/parent {parentRoleId: 4}", c: "…", n: ok ? "Put CEO under CUSTOMER." : "EMPLOYEE under FINANCE.", en: ["E4"], ph: ["Roles", "wait", "Saving…", ok ? "CEO → parent CUSTOMER" : "EMPLOYEE → parent FINANCE"] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(admin, role, manage)", c: "GRANTED", n: "Only ADMIN holds role:manage.", en: ["E1"] },
+    { h: [["e1-authz","d-audit"]], m: "SQL", e: "INSERT INTO audit_log (ALLOW, role:manage)", c: "1 row", n: "Audited before the change is attempted.", en: ["E3"] },
+    { h: [["g-api","e1-cycle"]], m: "CALL", e: ok ? "wouldCreateCycle(CEO, CUSTOMER): DFS down from CEO" : "wouldCreateCycle(EMPLOYEE, FINANCE): DFS down from EMPLOYEE", c: ok ? "no cycle" : "cycle", err: !ok, hot: ok ? null : "err", n: ok ? "CUSTOMER is not below CEO: safe." : "EMPLOYEE → FINANCE_ASSOCIATE → FINANCE: the DFS finds FINANCE, so this would be a loop.", en: ["E1"] },
+    ...(ok ? [
+      { h: [["e1-cycle","d-access"]], m: "SQL", e: "UPDATE roles SET parent_role_id = ? WHERE id = ?", c: "1 row", n: "Saved.", en: ["E3"] },
+      { h: [["d-access","e1-cache"]], m: "CALL", e: "rebuild the cache: DFS over the role tree, then swap", c: "12 roles", n: "CEO inherits CUSTOMER's permissions on the next request.", en: ["E1"] },
+      { h: [["g-api","p-admin"]], m: "PUT", e: "/api/admin/roles/7/parent", c: "200", n: "Parent changed. Permission cache rebuilt.", en: ["E4"], ph: ["Roles", "ok", "Saved", "CEO inherits from CUSTOMER"] },
+    ] : [
+      { h: [["g-err","p-admin"]], m: "PUT", e: "/api/admin/roles/3/parent", c: "409", err: true, n: "Nothing was saved.", en: ["E4"], ph: ["Roles", "err", "409 · cycle", "This change would create a loop"] },
+    ]),
+   ] },
+];
+
+/* ======================= APP ======================= */
+const $ = (s) => document.querySelector(s);
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NS = "http://www.w3.org/2000/svg";
+
+const where = { pres: "L-pres", gate: "L-gate", e1: "L-e1", e2: "L-e2", ext: "L-ext", data: "L-data" };
+for (const [id, n] of Object.entries(NODES)) {
+  const b = el("button", "node" + (n.db ? " db" : ""));
+  b.id = id;
+  b.innerHTML = `<span class="t">${esc(n.t)}</span><span class="s">${esc(n.s)}</span>`;
+  b.title = n.t + " · " + n.s;
+  b.addEventListener("click", () => showDetail(id));
+  $("#" + where[n.L]).appendChild(b);
+}
+
+/* engine filter */
+const chips = $("#eng");
+[["ALL", "All engines"], ...Object.entries(ENG).map(([k, v]) => [k, `<b>${k}</b>${esc(v.subj)} · ${esc(v.owner.split(" ")[0])}`])].forEach(([k, label]) => {
+  const c = el("button", "chip" + (k === "ALL" ? " on" : ""), label);
+  c.addEventListener("click", () => {
+    chips.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === c));
+    $("#diagram").classList.toggle("dimmed", k !== "ALL");
+    for (const [id, n] of Object.entries(NODES)) document.getElementById(id).classList.toggle("hl", n.eng === k);
+  });
+  chips.appendChild(c);
+});
+
+/* geometry */
+const svg = $("#wires");
+function R(id) {
+  const d = $("#diagram").getBoundingClientRect(), r = document.getElementById(id).getBoundingClientRect();
+  return { l: r.left - d.left, t: r.top - d.top, r: r.right - d.left, b: r.bottom - d.top, cx: (r.left + r.right) / 2 - d.left, cy: (r.top + r.bottom) / 2 - d.top };
+}
+function pathBetween(a, b) {
+  const A = R(a), B = R(b), cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  if (B.t >= A.b - 4 || A.t >= B.b - 4) {
+    const down = B.t >= A.b - 4;
+    const x1 = cl(A.cx + (B.cx - A.cx) * .2, A.l + 12, A.r - 12), x2 = cl(B.cx + (A.cx - B.cx) * .2, B.l + 12, B.r - 12);
+    const y1 = down ? A.b : A.t, y2 = down ? B.t : B.b, k = (y2 - y1) * .5;
+    return `M${x1} ${y1} C${x1} ${y1 + k} ${x2} ${y2 - k} ${x2} ${y2}`;
+  }
+  const right = B.l >= A.r - 4, x1 = right ? A.r : A.l, x2 = right ? B.l : B.r, k = (x2 - x1) * .5;
+  return `M${x1} ${A.cy} C${x1 + k} ${A.cy} ${x2 - k} ${B.cy} ${x2} ${B.cy}`;
+}
+function sizeSvg() { const d = $("#diagram"); svg.setAttribute("width", d.offsetWidth); svg.setAttribute("height", d.offsetHeight); }
+new ResizeObserver(sizeSvg).observe($("#diagram"));
+
+/* group filter + tabs */
+let groupOn = "all";
+const gbar = $("#groups");
+[["all", "All workflows"], ...Object.entries(GROUPS)].forEach(([k, label]) => {
+  const c = el("button", "chip" + (k === "all" ? " on" : ""), esc(label) + (k === "all" ? "" : ` <b>${SCEN.filter((s) => s.g === k).length}</b>`));
+  c.addEventListener("click", () => {
+    groupOn = k; gbar.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === c));
+    document.querySelectorAll(".stab").forEach((t) => (t.hidden = k !== "all" && SCEN.find((s) => s.id === t.dataset.id).g !== k));
+    const first = SCEN.find((s) => k === "all" || s.g === k); if (first) { select(first.id); if (!userPaused) start(); }
+  });
+  gbar.appendChild(c);
+});
+
+let cur = null, steps = [], idx = 0, playing = false, busy = false, timer = null, waiters = [], variant = false, gen = 0;
+const speed = () => parseFloat($("#speed").value);
+let userPaused = false, visible = true;
+SCEN.forEach((s, i) => {
+  const t = el("button", "stab", `<span class="no">${String(i + 1).padStart(2, "0")}</span>${esc(s.title)}<span class="tp"></span>`);
+  t.setAttribute("role", "tab"); t.dataset.id = s.id;
+  t.addEventListener("click", () => { select(s.id); if (!userPaused) start(); });
+  $("#stabs").appendChild(t);
+});
+$("#variant").addEventListener("click", () => { variant = !variant; select(cur.id, true); if (!userPaused) start(); });
+const visibleScen = () => SCEN.filter((s) => groupOn === "all" || s.g === groupOn);
+
+function select(id, keep) {
+  clearTimeout(timer); busy = false; gen++;
+  cur = SCEN.find((s) => s.id === id);
+  document.querySelectorAll(".stab").forEach((t) => {
+    const on = t.dataset.id === id; t.classList.toggle("on", on); t.setAttribute("aria-selected", on);
+    if (on) { const box = $("#stabs"); box.scrollTo({ left: t.offsetLeft - box.offsetLeft - 8, behavior: reduce ? "auto" : "smooth" }); }
+  });
+  if (!keep) variant = false;
+  const v = $("#variant"); v.hidden = !cur.opt; v.classList.toggle("on", variant); v.textContent = (variant ? "✓ " : "⚠ ") + (cur.opt || "");
+  steps = cur.steps(variant); idx = 0;
+  const n = SCEN.indexOf(cur) + 1;
+  $("#sIc").textContent = String(n).padStart(2, "0");
+  $("#sK").textContent = `Workflow ${String(n).padStart(2, "0")} · ${GROUPS[cur.g]}`;
+  $("#sTitle").textContent = cur.title; $("#sDesc").textContent = cur.desc;
+  $("#sTags").innerHTML = `<span class="tg ok">Built</span>` + cur.eng.map((e) => `<span class="tg">${e} ${ENG[e].subj}</span>`).join("");
+  $("#flowName").textContent = variant ? "Exception flow" : "Main flow";
+  $("#steps").innerHTML = steps.map((s, i) => `<li class="${s.err ? "bad" : ""}"><span class="n">${i + 1}</span><span class="m ${s.m}">${s.m}</span><span class="x" title="${esc(s.e)}">${esc(s.e)}</span></li>`).join("");
+  $("#steps").querySelectorAll("li").forEach((li, i) => li.addEventListener("click", () => jump(i)));
+  $("#now").className = "now"; $("#now").innerHTML = `<div class="idle">Press <b>Play</b>, or <b>Step</b> through it one call at a time. Click any step to jump there.${cur.opt ? " The red button shows what happens when it goes wrong." : ""}</div>`;
+  clearMarks(); phone(["BAGUETTE", "", "Ready", cur.title]); prog(); setPlay();
+}
+function prog() {
+  $("#count").textContent = `${idx} / ${steps.length}`;
+  const w = (steps.length ? idx / steps.length * 100 : 0) + "%"; $("#pfill").style.width = w;
+  document.querySelectorAll(".stab .tp").forEach((x) => (x.style.width = x.closest(".stab").classList.contains("on") ? w : 0));
+  $("#steps").querySelectorAll("li").forEach((li, i) => { li.classList.toggle("done", i < idx - 1); li.classList.toggle("cur", i === idx - 1); });
+}
+function clearMarks() {
+  document.querySelectorAll(".node").forEach((n) => n.classList.remove("active", "active2", "err", "locked"));
+  svg.innerHTML = ""; waiters = [];
+}
+function phone([t, tone, h, d]) {
+  $("#pT").textContent = t; $("#pH").textContent = h; $("#pD").textContent = d; $("#pB").className = "pbox" + (tone ? " " + tone : "");
+  $("#pBtn").textContent = tone === "err" ? "Try again" : tone === "ok" ? "Continue" : tone === "wait" ? "Please wait…" : "Open app";
+}
+function showNow(s) {
+  const code = s.c || "", cls = s.err ? "err" : /^(2\d\d|ALLOW|GRANTED|ok|match|committed|no cycle|found|guest|yes|CUSTOMER|SELLER|PENDING|stock|tv|URL|run|\d+ rows?|1 row|₹|−)/.test(code) ? "ok" : "info";
+  $("#now").className = "now" + (s.err ? " err" : "");
+  $("#now").innerHTML = `<div class="l1"><span class="m ${s.m}">${s.m}</span><span class="ep">${esc(s.e)}</span><span class="code ${cls}">${esc(code)}</span></div>
+    <div class="note">${esc(s.n || "")}</div><div class="tags">${(s.en || []).map((e) => `<span class="tg">${e} ${ENG[e] ? ENG[e].subj : ""}</span>`).join("")}${s.h.map((h) => `<span class="tg a">${esc(NODES[h[0]].t)} → ${esc(NODES[h[1]].t)}</span>`).slice(0, 1).join("")}</div>`;
+}
+function hop([a, b, kind], dur) {
+  return new Promise((res) => {
+    const two = kind && kind.startsWith("b"), wait = kind && kind.endsWith("wait");
+    const na = document.getElementById(a), nb = document.getElementById(b);
+    na.classList.add(two ? "active2" : "active");
+    if (a === b || dur === 0) { nb.classList.add(two ? "active2" : "active"); return setTimeout(res, dur ? dur * .5 : 0); }
+    const p = document.createElementNS(NS, "path"); p.setAttribute("d", pathBetween(a, b)); p.setAttribute("class", "flow" + (two ? " b" : "")); svg.appendChild(p);
+    const c = document.createElementNS(NS, "circle"); c.setAttribute("r", 5.5); c.setAttribute("class", "pk"); c.setAttribute("fill", two ? "var(--accent-2)" : "var(--accent)"); svg.appendChild(c);
+    const len = p.getTotalLength(), stopAt = wait ? .5 : 1, t0 = performance.now();
+    const tick = (now) => {
+      const k = reduce ? stopAt : Math.min(stopAt, (now - t0) / dur), e = wait ? k : (k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+      const pt = p.getPointAtLength(len * e); c.setAttribute("cx", pt.x); c.setAttribute("cy", pt.y);
+      if (k < stopAt) return requestAnimationFrame(tick);
+      if (wait) { c.classList.add("wait"); waiters.push(c, p); return res(); }
+      nb.classList.add(two ? "active2" : "active"); setTimeout(() => { c.remove(); p.style.opacity = .3; res(); }, 100);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+async function runStep(instant) {
+  if (!cur || busy || idx >= steps.length) return;
+  busy = true; const my = gen;
+  const s = steps[idx];
+  document.querySelectorAll(".node").forEach((n) => n.classList.remove("active", "active2", "err"));
+  [...svg.children].forEach((x) => { if (!waiters.includes(x)) x.remove(); });
+  if (!s.h.some((h) => h[2] === "bwait") && s.h.some((h) => h[2] === "b")) { waiters.forEach((w) => w.remove()); waiters = []; }
+  idx++; prog(); showNow(s);
+  if (s.ph && s.ph[1] === "wait") phone(s.ph);
+  await Promise.all(s.h.map((h) => hop(h, instant ? 0 : 900 / speed())));
+  if (my !== gen) return;
+  if (s.lock) document.getElementById(s.lock).classList.add("locked");
+  if (s.unlock) document.querySelectorAll(".node.locked").forEach((n) => n.classList.remove("locked"));
+  if (s.hot === "err" || (s.err && s.h.length === 1)) document.getElementById(s.h[0][1]).classList.add("err");
+  if (s.ph && s.ph[1] !== "wait") phone(s.ph);
+  busy = false;
+  if (idx >= steps.length) {
+    waiters.forEach((w) => w.remove()); waiters = [];
+    if (playing && !instant) timer = setTimeout(() => { const list = visibleScen(); select(list[(list.indexOf(cur) + 1) % list.length].id); timer = setTimeout(() => runStep(), 700 / speed()); }, 2600 / speed());
+    else setPlay();
+    return;
+  }
+  if (playing && !instant) timer = setTimeout(() => runStep(), 600 / speed());
+}
+async function jump(i) {
+  stop(); userPaused = true; select(cur.id, true);
+  for (let k = 0; k < i; k++) await runStep(true);
+  await runStep();
+}
+function play() { if (idx >= steps.length) select(cur.id, true); playing = true; setPlay(); runStep(); }
+function start() { if (!visible || reduce) return; clearTimeout(timer); playing = true; setPlay(); timer = setTimeout(() => runStep(), 500 / speed()); }
+function stop() { playing = false; clearTimeout(timer); setPlay(); }
+function setPlay() {
+  const au = $("#auto"); au.classList.toggle("off", !playing); au.lastChild.textContent = playing ? "Auto-playing all workflows" : "Paused";
+  $("#play").innerHTML = playing ? `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>Pause`
+    : `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>${idx && idx >= steps.length ? "Replay" : "Play"}`;
+}
+$("#play").addEventListener("click", () => { if (playing) { userPaused = true; stop(); } else { userPaused = false; play(); } });
+$("#step").addEventListener("click", () => { userPaused = true; stop(); if (idx >= steps.length) select(cur.id, true); runStep(); });
+$("#reset").addEventListener("click", () => { select(cur.id, true); if (!userPaused) start(); });
+const go = (d) => { const list = visibleScen(); select(list[(list.indexOf(cur) + d + list.length) % list.length].id); if (!userPaused) start(); };
+$("#prev").addEventListener("click", () => go(-1)); $("#next").addEventListener("click", () => go(1));
+new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (!visible) stop(); else if (!userPaused && !playing) { if (idx >= steps.length) select(cur.id, true); start(); } }, { threshold: 0.15 }).observe($("#diagram"));
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("select,input")) return;
+  if (e.code === "Space") { e.preventDefault(); $("#play").click(); }
+  if (e.code === "ArrowRight") { e.preventDefault(); $("#step").click(); }
+});
+
+/* tabs + details */
+function showTab(t) {
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === t));
+  $("#pane-flow").hidden = t !== "flow"; $("#pane-detail").hidden = t !== "detail";
+}
+document.querySelectorAll(".tab").forEach((x) => x.addEventListener("click", () => showTab(x.dataset.tab)));
+function showDetail(id) {
+  const n = NODES[id], e = ENG[n.eng];
+  document.querySelectorAll(".node.sel").forEach((x) => x.classList.remove("sel")); document.getElementById(id).classList.add("sel");
+  const links = WIRES.filter((w) => w.includes(id)).map((w) => (w[0] === id ? w[1] : w[0]));
+  const used = SCEN.filter((s) => [...s.steps(false), ...(s.opt ? s.steps(true) : [])].some((st) => st.h.some((h) => h[0] === id || h[1] === id)));
+  $("#detail").innerHTML = `
+    <div class="head2" style="margin:0"><div class="ic">${n.eng === "—" ? "EX" : n.eng}</div><div><div class="k">${n.eng === "—" ? "Outside our system" : `${n.eng} · ${e.subj}`}</div><h3>${esc(n.t)}</h3><p>${esc(n.s)}</p></div></div>
+    <p>${esc(n.d)}</p>
+    <dl><dt>File</dt><dd><code>${esc(n.f)}</code></dd>${e ? `<dt>Owner</dt><dd>${esc(e.owner)} · ${n.eng} ${esc(e.name)}</dd>` : ""}</dl>
+    <div class="lbl">Provides</div><div>${n.p.map((x) => `<span class="lk" style="cursor:default">${esc(x)}</span>`).join("")}</div>
+    ${links.length ? `<div class="lbl">Connected to</div><div>${links.map((l) => `<button class="lk" data-n="${l}">${esc(NODES[l].t)}</button>`).join("")}</div>` : ""}
+    ${used.length ? `<div class="lbl">Used in workflows</div><div>${used.map((s) => `<button class="lk" data-s="${s.id}">▶ ${esc(s.title)}</button>`).join("")}</div>` : ""}`;
+  $("#detail").querySelectorAll("[data-n]").forEach((b) => b.addEventListener("click", () => showDetail(b.dataset.n)));
+  $("#detail").querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => { select(b.dataset.s); showTab("flow"); userPaused = false; start(); }));
+  showTab("detail");
+}
+
+/* accent */
+function setTheme(t) { document.documentElement.dataset.accent = t; $("#themeName").textContent = t === "blue" ? "Blue" : "Orange"; try { localStorage.setItem("t3-accent", t); } catch (e) {} }
+$("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.accent === "blue" ? "orange" : "blue"));
+try { if (localStorage.getItem("t3-accent") === "blue") setTheme("blue"); } catch (e) {}
+
+select("signin"); sizeSvg(); if (reduce) userPaused = true;
+</script>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth, homeFor, PORTALS } from '../../../app/AuthContext';
+import { useAuth, homeFor } from '../../../app/AuthContext';
 import { isLocal } from '../../../app/api';
 import Icon from '../../../app/Icons';
 
@@ -34,7 +34,7 @@ export function useSignIn(portal, role) {
       if (err.ours) setError({ ours: true, text: err.message, dev: err.devInfo });
       else if (err.code === 'BAD_CREDENTIALS') setFieldErr({ password: err.message.replace('Incorrect email or password.', "That email and password don't match.") || err.message });
       else if (err.code === 'VALIDATION' && err.details) setFieldErr(err.details);
-      else setError({ text: err.message, hint: err.details && err.details.portalHint });
+      else setError({ text: err.message });   // the server never says which kind of account it is
     } finally { setBusy(false); }
   }
   const clearField = (k) => setFieldErr((f) => { if (!f[k]) return f; const n = { ...f }; delete n[k]; return n; });
@@ -56,14 +56,13 @@ export function SignInError({ error }) {
       </div>
     );
   }
-  const portal = error.hint && PORTALS[error.hint];
   return (
     <div className="auth-alert" role="alert">
       <Icon name="alert" />
       <div>
         <b>We couldn't sign you in</b>
         <span>{error.text}</span>
-        {portal && <span>This is a {error.hint.toLowerCase().replace('_', ' ')} account. <Link to={portal.to}>Go to {portal.label} →</Link></span>}
+        <span>Check you are on the right sign-in page: <Link to="/login">customers</Link> · <Link to="/seller/login">sellers</Link> · <Link to="/staff/login">staff</Link>.</span>
       </div>
     </div>
   );
@@ -109,6 +108,7 @@ export function DemoAccounts({ accounts, onPick, dark }) {
 const ROLE_LABEL = {
   CUSTOMER: 'Customer', SELLER: 'Seller', ADMIN: 'Admin', FINANCE: 'Finance', WAREHOUSE_STAFF: 'Warehouse', CEO: 'CEO', HR: 'HR',
   FINANCE_ASSOCIATE: 'Finance associate', WAREHOUSE_ASSOCIATE: 'Warehouse associate', CUSTOMER_SUPPORT: 'Customer support',
+  DELIVERY_DRIVER: 'Delivery driver',
 };
 const HOME_LABEL = { '/': 'the store', '/seller': 'Seller Central', '/ops': 'the staff workspace', '/admin': 'the admin console' };
 export function AlreadySignedIn({ wanted }) {

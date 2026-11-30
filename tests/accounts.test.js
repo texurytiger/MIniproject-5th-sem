@@ -71,7 +71,7 @@ test('TC-AC-03 HR can only request staff roles, cannot approve, and customers ca
     assert.equal(r.status, 400, name); assert.ok(r.data.details.roleId);
   }
   const offered = (await call('GET', '/accounts/roles', { token: h })).data.roles.map((r) => r.name).sort();
-  assert.deepEqual(offered, ['CUSTOMER_SUPPORT', 'FINANCE', 'FINANCE_ASSOCIATE', 'HR', 'WAREHOUSE_ASSOCIATE', 'WAREHOUSE_STAFF']);
+  assert.deepEqual(offered, ['CUSTOMER_SUPPORT', 'DELIVERY_DRIVER', 'FINANCE', 'FINANCE_ASSOCIATE', 'HR', 'WAREHOUSE_ASSOCIATE', 'WAREHOUSE_STAFF']);
   const made = await call('POST', '/accounts/requests', { token: h, body: { type: 'CREATE', name: 'Self Approve', email: uniq('sa'), roleId: await roleId('FINANCE'), reason: 'test' } });
   assert.equal((await call('PUT', `/accounts/requests/${made.data.request.id}/approve`, { token: h, body: { tempPassword: 'TempPass123' } })).status, 403, 'HR cannot approve');
   const cust = await tokenOf('customer@team3.test', PW, 'staff', 'CUSTOMER');
@@ -129,7 +129,7 @@ test('TC-AC-07 fired: HR requests deletion -> approved -> account gone, audit hi
 test('TC-AC-08 HR can only target staff accounts (not admin, CEO, customers, sellers) and never themselves', async () => {
   const h = await hr();
   const dir = (await call('GET', '/accounts/directory', { token: h })).data.users;
-  const STAFF = ['FINANCE', 'FINANCE_ASSOCIATE', 'HR', 'WAREHOUSE_STAFF', 'WAREHOUSE_ASSOCIATE', 'CUSTOMER_SUPPORT'];
+  const STAFF = ['FINANCE', 'FINANCE_ASSOCIATE', 'HR', 'WAREHOUSE_STAFF', 'WAREHOUSE_ASSOCIATE', 'CUSTOMER_SUPPORT', 'DELIVERY_DRIVER'];
   assert.ok(dir.length && dir.every((u) => STAFF.includes(u.role)), 'directory lists staff only');
   for (const id of [1, 2, 3, 7]) {                                  // admin, customer, seller, CEO
     const r = await call('POST', '/accounts/requests', { token: h, body: { type: 'DELETE', targetUserId: id, reason: 'no way' } });

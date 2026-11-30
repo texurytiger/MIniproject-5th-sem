@@ -252,3 +252,14 @@ Covers: HR request → nothing until approval → account works; temporary passw
 Roles and inheritance; promotion through HR → Admin (leaves the old team); teams (unassigned only, department, ALREADY_IN_TEAM); checkout takes stock / OUT_OF_STOCK / cancel restores; warehouse cannot skip steps; refund limit + escalation to the own officer; support EXCHANGE (free replacement, stock taken) and REFUND (Finance sees it, raised by support); ticket privacy; intake in MySQL (confirm once, associates refused, sellers declare own products only).
 
 Test fixes in teammates' files (30 Nov): **TC-E3-03** inserted a product with stock 0 + APPROVED, which Ayush's new `chk_prod_stock_status` rejects before the foreign key; now stock 1 and the connection is always closed. **e2-unit Part B.2** called `data.ping()` and never closed the pool, so with MySQL running the file never exited and `test:all` hung forever. `test:all` now has `--test-timeout=60000`, so a stuck test fails instead of hanging.
+
+
+## Added: delivery (101/101)
+
+- `tests/route.test.js` (RT-01..04, no server): haversine, every stop once, 2-opt never worse than nearest neighbour and fixes a crossing, edge cases, deterministic.
+- `tests/delivery.test.js` (DL-01..04): permissions; full run (preview order, assign, no double assignment, DRIVER_BUSY, other driver 403, start → OUT_FOR_DELIVERY, warehouse cannot close it, delivered / failed → back to ready, run DONE); outstation orders refused (courier path still works); cancel planned vs started.
+
+
+## Added: `tests/checkout.test.js` (CO-01..06) → 108/108
+
+Fee rule (local by km, courier flat, free above threshold, stock problems in the quote); browser fee ignored; idempotent order (one order, stock once); expired order cannot be paid → cancelled + stock back (deadline moved with direct SQL); unapproved-shop product refused; address book (own only, one default, order keeps its copy). e1 sign-in tests now assert no role hint and identical messages.

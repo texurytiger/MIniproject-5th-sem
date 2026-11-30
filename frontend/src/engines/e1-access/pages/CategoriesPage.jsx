@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../../app/api';
 import Icon from '../../../app/Icons';
 import { buildTree } from '../../../storefront/components';
+import { useFlash } from '../../../app/toast';
 
 /** Every category NOT inside `id`'s own branch can be its parent (the server re-checks for loops: 409 CYCLE). */
 function parentOptions(cats, id) {
@@ -15,7 +16,7 @@ function Node({ c, cats, onChanged, depth }) {
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState(c.name);
   const [parentId, setParentId] = useState(c.parentId || '');
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   async function save() {
     setMsg(null);
     try { await api(`/admin/categories/${c.id}`, { method: 'PUT', body: { name, parentId: parentId === '' ? null : Number(parentId) } }); setEdit(false); onChanged(); } catch (e) { setMsg(e.message); }
@@ -57,7 +58,7 @@ function Node({ c, cats, onChanged, depth }) {
 export default function CategoriesPage() {
   const [cats, setCats] = useState(null);
   const [form, setForm] = useState({ name: '', parentId: '' });
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   const load = useCallback(() => api('/admin/categories').then((d) => setCats(d.categories.map(({ children, ...c }) => ({ ...c, subCount: children })))).catch((e) => setMsg({ err: e.message })), []);
   useEffect(() => { load(); }, [load]);
 

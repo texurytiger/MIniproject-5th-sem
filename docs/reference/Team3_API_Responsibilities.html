@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Responsibilities</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#000; --card:#141416; --card-2:#1c1c1f; --line:#2a2a2e; --text:#f4f4f5; --muted:#a1a1aa; --dim:#6b6b73;
+  --accent:#ff7a1a; --accent-soft:rgba(255,122,26,.13); --glow:rgba(255,122,26,.45);
+  --ok:#22c55e; --err:#ef4444;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+:root[data-accent="blue"]{--accent:#3b82f6;--accent-soft:rgba(59,130,246,.14);--glow:rgba(59,130,246,.45)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.45}
+button{font:inherit;color:inherit}
+.app{max-width:760px;margin:0 auto;padding:18px 16px 22px}
+.reqs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:16px}
+.req{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer;display:flex;gap:6px;align-items:center;color:var(--muted)}
+.req b{font-family:var(--mono);font-size:10.5px}
+.req b.ok{color:var(--ok)} .req b.err{color:var(--err)}
+.req:hover{border-color:var(--accent);color:var(--text)}
+.req.on{background:var(--text);color:#000;border-color:var(--text)}
+.card{position:relative;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;transition:border-color .3s,box-shadow .3s,background .3s}
+.card .ic{width:22px;height:22px;margin:0 auto 6px;color:var(--muted)}
+.card h3{margin:0;font-size:15px}
+.card p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.card.lit{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),0 0 24px var(--glow)}
+.api{background:var(--accent-soft);border-color:var(--accent)}
+.api .ic{color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--muted);transition:all .25s}
+.chip:hover{border-color:var(--accent);color:var(--text)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#000;font-weight:600}
+.chip.bad{background:var(--err);border-color:var(--err);color:#fff;font-weight:600}
+.chip.done{border-color:var(--ok);color:var(--ok)}
+.info{margin:10px auto 0;max-width:560px;font-size:12.5px;color:var(--text);opacity:.9;min-height:38px}
+.status{position:absolute;top:10px;right:12px;font-family:var(--mono);font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;opacity:0;transform:translateY(-4px);transition:all .3s}
+.status.show{opacity:1;transform:none}
+.status.ok{color:var(--ok);background:rgba(34,197,94,.14)} .status.err{color:var(--err);background:rgba(239,68,68,.14)}
+.fe .msg{font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-top:6px;min-height:17px}
+.arrow{height:30px;display:flex;justify-content:center;position:relative}
+.arrow::before{content:"";width:1px;height:100%;background:var(--line)}
+.arrow::after{content:"↓";position:absolute;bottom:-4px;color:var(--dim);font-size:13px}
+.arrow.up::after{content:"↑";top:-4px;bottom:auto}
+.arrow i{position:absolute;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--glow);opacity:0;top:0}
+.arrow.go i{animation:down .7s ease forwards}
+.arrow.back i{animation:up .7s ease forwards}
+@keyframes down{0%{top:-4px;opacity:1}100%{top:26px;opacity:1}}
+@keyframes up{0%{top:26px;opacity:1}100%{top:-4px;opacity:1}}
+.arrow.err i{background:var(--err);box-shadow:none}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row .card{text-align:center;padding:12px}
+.row .card h3{font-size:14px}
+.row .card p{font-size:12px}
+.tag{font-family:var(--mono);font-size:10.5px;color:var(--accent)}
+.bar{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:12px;color:var(--dim)}
+.bar button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:12px;color:var(--muted)}
+.bar button:hover{border-color:var(--accent);color:var(--text)}
+.bar .sp{flex:1}
+.prog{height:2px;background:var(--line);border-radius:2px;flex:1;overflow:hidden}
+.prog div{height:100%;background:var(--accent);width:0;transition:width .4s}
+@media (max-width:480px){.row{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.arrow.go i,.arrow.back i{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="reqs" id="reqs"></div>
+
+  <div class="card fe" id="fe">
+    <span class="status" id="status"></span>
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+    <h3>React Frontend (E4 WT)</h3>
+    <p id="feText">User places an order</p>
+    <div class="msg" id="feMsg"></div>
+  </div>
+  <div class="arrow" id="a1"><i></i></div>
+
+  <div class="card api" id="api">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+    <h3>REST API Layer</h3>
+    <p>HTTP(S) · JSON · Validation · Access control</p>
+    <div class="chips" id="chips"></div>
+    <div class="info" id="info">Click a responsibility to see what it does.</div>
+  </div>
+  <div class="arrow" id="a2"><i></i></div>
+
+  <div class="row">
+    <div class="card" id="e1"><div class="tag">E1</div><h3>DAA &amp; OS Engine</h3><p>Permission checks · typo search · stock locks (Sprint 2)</p></div>
+    <div class="card" id="e2"><div class="tag">E2</div><h3>OOPS Engine</h3><p>Orders · payments · business rules (Sprint 2)</p></div>
+  </div>
+  <div class="arrow" id="a3"><i></i></div>
+  <div class="card" id="e3"><div class="tag">E3</div><h3>DBMS Engine</h3><p>Only engine that reads and writes the MySQL database</p></div>
+
+  <div class="bar"><button id="pp">Pause</button><div class="prog"><div id="pf"></div></div><span id="lbl">Auto-playing</span></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const RESP = {
+  json: ["JSON", "Connects the React frontend to the engines. Requests and responses travel as JSON (max 100 KB; broken JSON is refused with 400). The frontend never touches the database."],
+  auth: ["Authentication", "identify() runs on every request: it checks the signed token and reloads the user, so role changes and logouts apply at once. No token: the request carries on as an anonymous visitor. A forged, expired or revoked token: 401."],
+  acl: ["Access control", "Only on protected routes: guard() asks E1 whether this user may do this action on this item. Nobody signed in: 401. No permission: 403. Every decision is logged. Public routes (browse, search, sign-in) skip this step."],
+  val: ["Validation", "Inside the route, after access is granted: checks required fields, formats and limits. Bad input is refused with 400 and one message per field, and nothing is saved."],
+  route: ["Routing", "Sends the request to the right engine and returns its result with a clear status code."],
+};
+$("#chips").innerHTML = Object.entries(RESP).map(([k, [t]]) => `<button class="chip" data-k="${k}">${t}</button>`).join("");
+$("#chips").addEventListener("click", (e) => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  $("#info").textContent = RESP[c.dataset.k][1];
+  $$(".chip").forEach((x) => x.classList.toggle("on", x === c));
+  pause(true);
+});
+
+// each request: steps through the API chips, then the engines it reaches, then the response
+const REQS = [
+  { n: "Place an order (Sprint 2)", m: "POST /api/orders", fe: "User places an order (designed, not built yet)", chips: ["json", "auth", "acl", "val", "route"], eng: ["e1", "e2", "e3"], code: "201", out: "Order ORD-1041 created",
+    note: { e1: "E1 checks permission and locks the stock row", e2: "E2 creates the order (PENDING_PAYMENT)", e3: "E3 reduces stock and saves the order" } },
+  { n: "Search", m: "GET /api/catalog/products?q=headphines", fe: "Visitor searches for a product (no sign-in needed)", chips: ["json", "auth", "val", "route"], eng: ["e3", "e1", "e3"], code: "200", out: "Showing results for: headphones",
+    note: {}, notes: ["E3 runs the FULLTEXT search over approved products: 0 results", "Nothing found, so E1 fixes the typo: headphines → headphones (edit distance)", "E3 searches again with the corrected word"] },
+  { n: "Bad input", m: "POST /api/auth/register", fe: "User submits an invalid form", chips: ["json", "auth", "val"], fail: "val", eng: [], code: "400", out: "email: is not a valid address" },
+  { n: "Not signed in", m: "GET /api/admin/audit", fe: "Request without a session", chips: ["json", "auth", "acl"], fail: "acl", eng: [], code: "401", out: "Please sign in first." },
+  { n: "Not allowed", m: "PATCH /api/catalog/products/12", fe: "Seller edits another seller's product", chips: ["json", "auth", "acl"], fail: "acl", eng: [], code: "403", out: "You can only change items that belong to you." },
+];
+$("#reqs").innerHTML = REQS.map((r, i) => `<button class="req" data-i="${i}"><b class="${r.code < "300" ? "ok" : "err"}">${r.code}</b>${r.n}</button>`).join("");
+$("#reqs").addEventListener("click", (e) => { const b = e.target.closest(".req"); if (!b) return; paused = false; start(+b.dataset.i); });
+
+let ri = 0, timers = [], paused = false, visible = true;
+const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+function clearAll() { timers.forEach(clearTimeout); timers = []; }
+function arrow(id, dir, bad) { const a = $("#" + id); a.className = "arrow"; void a.offsetWidth; a.classList.add(dir === "up" ? "back" : "go"); if (dir === "up") a.classList.add("up"); if (bad) a.classList.add("err"); }
+function lit(ids) { ["fe", "api", "e1", "e2", "e3"].forEach((k) => $("#" + k).classList.toggle("lit", ids.includes(k))); }
+
+function start(i) {
+  clearAll(); ri = i;
+  const r = REQS[i];
+  $$(".req").forEach((b) => b.classList.toggle("on", +b.dataset.i === i));
+  $$(".chip").forEach((c) => (c.className = "chip"));
+  $$(".arrow").forEach((a) => (a.className = "arrow"));
+  $("#status").className = "status"; $("#feText").textContent = r.fe; $("#feMsg").textContent = r.m;
+  $("#info").textContent = "Request sent…";
+  $("#pf").style.width = "0";
+  const plan = [];
+  plan.push(() => { lit(["fe"]); arrow("a1", "down"); });
+  plan.push(() => lit(["api"]));
+  r.chips.forEach((k) => plan.push(() => {
+    $$(".chip").forEach((c) => { if (c.classList.contains("on")) { c.classList.remove("on"); c.classList.add("done"); } });
+    const c = $(`.chip[data-k="${k}"]`);
+    lit(k === "acl" ? ["api", "e1"] : ["api"]);
+    if (r.fail === k) { c.classList.add("bad"); $("#info").textContent = RESP[k][1]; }
+    else { c.classList.add("on"); $("#info").textContent = RESP[k][1]; }
+  }));
+  if (r.eng.length) {
+    plan.push(() => { $$(".chip.on").forEach((c) => { c.classList.remove("on"); c.classList.add("done"); }); arrow("a2", "down"); lit(["api"]); });
+    r.eng.forEach((e, k) => plan.push(() => {
+      lit([e]); if (e === "e3") arrow("a3", "down");
+      $("#info").textContent = (r.notes && r.notes[k]) || r.note[e];
+    }));
+    plan.push(() => { arrow("a2", "up"); lit(["api"]); $("#info").textContent = "The API wraps the result as JSON with a status code."; });
+  }
+  plan.push(() => {
+    arrow("a1", "up", !!r.fail); lit(["fe"]);
+    const s = $("#status"); s.textContent = r.code; s.className = "status show " + (r.code < "300" ? "ok" : "err");
+    $("#feMsg").textContent = r.out;
+    if (!r.fail) $$(".chip.on").forEach((c) => { c.classList.remove("on"); c.classList.add("done"); });
+  });
+  const gap = 900;
+  plan.forEach((fn, k) => later(k * gap, () => { fn(); $("#pf").style.width = ((k + 1) / plan.length * 100) + "%"; }));
+  later(plan.length * gap + 2600, () => { if (!paused && visible) start((ri + 1) % REQS.length); });
+}
+function pause(p) { paused = p; $("#pp").textContent = p ? "Play" : "Pause"; $("#lbl").textContent = p ? "Paused" : "Auto-playing"; if (p) clearAll(); }
+$("#pp").addEventListener("click", () => { if (paused) { pause(false); start((ri + 1) % REQS.length); } else pause(true); });
+
+if (reduce) { pause(true); $("#info").textContent = "Click a responsibility, or pick a request above."; }
+new IntersectionObserver((es) => {
+  visible = es[0].isIntersecting;
+  if (visible && !paused && !timers.length) start(ri); if (!visible) clearAll();
+}, { threshold: .2 }).observe($(".app"));
+try { if (localStorage.getItem("t3-accent") === "blue") document.documentElement.dataset.accent = "blue"; } catch (e) {}
+</script>
+</body>
+</html>

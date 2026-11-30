@@ -6,6 +6,8 @@
  *    so pages can tell the customer "this isn't your fault" instead of blaming their password
  *  - a 401 on a signed-in call clears the session (expired / revoked token)
  */
+import { toast } from './toast';
+
 export const TOKEN_KEY = 'team3.token';
 export const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
@@ -54,7 +56,56 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
     }
     throw new ApiError(res.status, code, (data && data.message) || `Request failed (${res.status})`, data && data.details);
   }
+  if (method !== 'GET') { const t = ackFor(method, path); if (t) toast.auto(t); }
   return data || {};
+}
+
+/**
+ * Acknowledgement shown after a successful change, when the page itself does not say something more specific.
+ * null = no pop-up (sign-in, previews, price quotes, the access lab: they are not "actions" the user must see confirmed).
+ */
+const SILENT = [/^\/auth\/(login|logout|check|refresh)/, /^\/checkout\/quote/, /\/preview$/, /^\/orders(\/\d+\/pay)?$/, /upload-image/];
+const ACK = [
+  [/^\/auth\/register-seller/, 'Application sent. We will review your shop.'],
+  [/^\/auth\/register/, 'Account created. Welcome to BAGUETTE!'],
+  [/^\/auth\/password/, 'Password changed.'],
+  [/^\/auth\/profile/, 'Profile updated.'],
+  [/^\/ops\/intake\/\d+\/confirm/, 'Restock accepted. Stock has been added.'],
+  [/^\/ops\/intake\/\d+\/reject/, 'Shipment rejected. The seller will be told why.'],
+  [/^\/ops\/intake\/new/, 'Delivery registered at the warehouse.'],
+  [/^\/ops\/stock\//, 'Stock updated.'],
+  [/^\/ops\/orders\/\d+\/issue/, 'Issue reported on the order.'],
+  [/^\/ops\/orders\/\d+\/status/, 'Order status updated.'],
+  [/^\/ops\/refunds\/\d+\/escalate/, 'Refund escalated to Finance.'],
+  [/^\/ops\/refunds\//, 'Refund decision saved.'],
+  [/^\/ops\/delivery\/runs/, (m) => (m === 'DELETE' ? 'Delivery run cancelled.' : 'Delivery run created.')],
+  [/^\/driver\/runs\/\d+\/start/, 'Run started. Drive safe!'],
+  [/^\/driver\/runs\/.*\/stops\//, 'Stop updated.'],
+  [/^\/customer\/orders\/\d+\/cancel/, 'Order cancelled.'],
+  [/^\/customer\/orders\/\d+\/refund/, 'Refund requested. We will update you soon.'],
+  [/\/messages$/, 'Message sent.'],
+  [/^\/support\/tickets\/\d+\/resolve/, 'Ticket resolved.'],
+  [/^\/my\/tickets$/, 'Ticket raised. Support will reply here.'],
+  [/^\/my\/addresses\/\d+\/default/, 'Default address changed.'],
+  [/^\/my\/addresses/, (m) => (m === 'DELETE' ? 'Address deleted.' : m === 'POST' ? 'Address saved.' : 'Address updated.')],
+  [/^\/hr\/candidates/, 'Candidate updated.'],
+  [/^\/accounts\/requests\/\d+\//, 'Request decided.'],
+  [/^\/accounts\/requests/, 'Request sent to Admin.'],
+  [/^\/team\/members/, (m) => (m === 'DELETE' ? 'Removed from the team.' : 'Added to the team.')],
+  [/\/approve$/, 'Approved.'],
+  [/\/reject$/, 'Rejected.'],
+  [/^\/seller\/shop\/reapply/, 'Shop sent for review again.'],
+  [/^\/seller\/shop/, 'Shop saved.'],
+  [/\/featured$/, 'Featured setting saved.'],
+  [/^\/seller\/products$/, 'Product submitted for approval.'],
+  [/^\/catalog\/products\//, (m) => (m === 'DELETE' ? 'Product deleted.' : 'Product updated.')],
+];
+function ackFor(method, path) {
+  const p = path.split('?')[0];
+  if (SILENT.some((r) => r.test(p))) return null;
+  const hit = ACK.find(([r]) => r.test(p));
+  if (hit) return typeof hit[1] === 'function' ? hit[1](method) : hit[1];
+  return method === 'DELETE' ? 'Deleted.' : method === 'POST' ? 'Done.' : 'Changes saved.';
 }
 
 /**

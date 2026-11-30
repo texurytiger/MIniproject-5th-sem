@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S4.1 · Relationships, keys and integrity constraints · Team 3 Store</title>
+<style>
+  :root{--bg:#F3F0E9;--surface:#FDFCF8;--surface2:#F7F4EE;--ink:#101010;--ink2:#3A3631;--muted:#7A7266;--line:#E3DBCC;--line2:#D3C9B5;
+    --allow:#2F6B3F;--allowS:#E8F0E6;--deny:#A3341F;--denyS:#F7E7E1;--warn:#8A5A12;--warnS:#F6EEDC;--blue:#2B4C7E;--blueS:#E6ECF5;
+    --serif:Georgia,"Times New Roman",serif;--sans:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;--mono:Consolas,"SF Mono",Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 60px}
+  header .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  h1{font-family:var(--serif);font-size:34px;margin:6px 0 6px;line-height:1.15}
+  h2{font-family:var(--serif);font-size:23px;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 14px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+  .chip{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px}
+  nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:22px}
+  nav.tabs a{text-decoration:none;color:var(--ink2);font-weight:600;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid transparent}
+  nav.tabs a:hover{border-color:var(--line2);background:var(--surface)}
+  section{overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:22px}
+  .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  svg text{font-family:var(--sans)}
+  .tbl{cursor:pointer}
+  .tbl rect.box{fill:var(--surface);stroke:var(--line2);stroke-width:1.2}
+  .tbl rect.head{fill:var(--ink)}
+  .tbl:hover rect.box,.tbl.on rect.box{stroke:var(--ink);stroke-width:2}
+  .tbl.dim{opacity:.35}
+  .rel{fill:none;stroke:var(--muted);stroke-width:1.6}
+  .rel.dash{stroke-dasharray:5 4}
+  .rel.hl{stroke:var(--deny);stroke-width:2.6}
+  .card{text-anchor:middle;font-size:11px;font-weight:700;fill:var(--ink2)}
+  .tlist button{display:inline-block;margin:0 6px 6px 0;border:1px solid var(--line2);background:var(--surface2);border-radius:8px;padding:6px 12px;font:600 13px var(--mono);cursor:pointer}.tlist button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .panel{overflow:auto;min-width:0;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:16px;min-height:300px}
+  .panel h3{margin:0 0 2px;font-family:var(--mono);font-size:18px}
+  .panel p{margin:6px 0 10px;color:var(--ink2);font-size:14px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th{background:var(--ink);color:#fff;text-align:left;font-weight:600;padding:7px 9px}
+  td{border-bottom:1px solid var(--line);padding:7px 9px;vertical-align:top}
+  code,.mono{font-family:var(--mono);font-size:12.5px}
+  code{background:#F1ECE2;padding:1px 5px;border-radius:4px}
+  .b{display:inline-block;font:700 10.5px var(--sans);letter-spacing:.04em;padding:2px 6px;border-radius:5px;margin:1px 2px 1px 0;white-space:nowrap}
+  .PK{background:var(--ink);color:#fff}.FK{background:var(--blueS);color:var(--blue)}.UQ{background:var(--allowS);color:var(--allow)}
+  .NN{background:#ECE6D9;color:var(--ink2)}.CHK{background:var(--warnS);color:var(--warn)}.ENUM{background:var(--warnS);color:var(--warn)}
+  .IDX{background:#EEE;color:#555}.DEF{background:#F4F1EA;color:var(--muted)}.APP{background:var(--denyS);color:var(--deny)}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;color:var(--muted);margin-top:10px}
+  .rels{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+  .rcard{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--surface2);cursor:pointer}
+  .rcard:hover,.rcard.on{border-color:var(--ink)}
+  .rcard .t{font-family:var(--mono);font-weight:700;font-size:13.5px}
+  .rcard .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-top:8px}
+  .rcard p{margin:4px 0 0;font-size:13.5px;color:var(--ink2)}
+  .scen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px}
+  @media (max-width:860px){.scen{grid-template-columns:1fr}}
+  .slist button{display:block;width:100%;text-align:left;background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:8px;font:600 14px var(--sans);color:var(--ink);cursor:pointer}
+  .slist button:hover,.slist button.on{border-color:var(--ink);background:#fff}
+  .slist small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+  pre{white-space:pre-wrap;word-break:break-word;background:#101010;color:#EDE6D6;padding:12px 14px;border-radius:9px;overflow:auto;font:12.5px/1.5 var(--mono);margin:8px 0}
+  .result{border-radius:9px;padding:12px 14px;margin:10px 0;font-size:14px}
+  .result.no{background:var(--denyS);border:1px solid #E7C3B7}.result.yes{background:var(--allowS);border:1px solid #C6D9C2}.result.warn{background:var(--warnS);border:1px solid #E6D3AC}
+  .result b{display:block;margin-bottom:3px}
+  .err{font-family:var(--mono);font-size:12.5px;color:var(--deny);word-break:break-word}
+  .run{background:var(--ink);color:#fff;border:0;border-radius:8px;padding:9px 16px;font:600 14px var(--sans);cursor:pointer}
+  .filters{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+  .filters button{border:1px solid var(--line2);background:var(--surface2);border-radius:999px;padding:5px 12px;font:600 13px var(--sans);cursor:pointer;color:var(--ink2)}
+  .filters button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input.search{max-width:100%;border:1px solid var(--line2);border-radius:8px;padding:7px 10px;font:14px var(--sans);width:240px;background:#fff}
+  .note{background:var(--warnS);border-left:4px solid var(--warn);padding:10px 14px;border-radius:6px;font-size:14px;margin:12px 0}
+  .ok{color:var(--allow);font-weight:700}.bad{color:var(--deny);font-weight:700}
+  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:10px}
+</style>
+<style>
+  .chen{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
+  #erd{display:block;height:auto}
+  #erd g.tbl{cursor:pointer}
+  #erd g.tbl.on rect.box{stroke:var(--deny);stroke-width:2.4}
+  #erd g.rel.on path{stroke:var(--deny);stroke-width:2.6}
+  #erd g.rel.on text{fill:var(--deny)}
+  .chenleg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px;font-size:13px;color:var(--ink2);margin:10px 2px 0}
+  .chenleg span{display:flex;gap:8px;align-items:center}
+  .chenleg svg{flex:none}
+  .chenleg span b{flex:none;min-width:92px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">S4.1 · Engine E3 · DBMS</div>
+  <h1>Relationships, keys and integrity constraints</h1>
+  <p class="sub">Team 3 Store database <code>team3_store</code>: 18 tables. The 9 tables the code uses today are drawn and catalogued below; the 9 tables created empty for Sprint 3 (checkout, payments, refunds) are listed in section 5. Every result on this page was produced by running the statement against the real schema on 23 Nov 2026 (MariaDB 10.11, InnoDB, strict mode).</p>
+  <div class="meta">
+    <span class="chip">Owner: Ayush Ojha (E3)</span><span class="chip">Schema: <code>db/schema.sql</code></span><span class="chip">Data access: <code>server/engines/e3-data/index.js</code></span><span class="chip">Evidence: TC-E3-01 … TC-E3-05</span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <a href="#er">1 · ER diagram</a><a href="#rels">2 · Relationships</a><a href="#lab">3 · Try to break it</a><a href="#catalogue">4 · Constraint catalogue</a><a href="#app">5 · Rules outside the database · Sprint 3 tables</a>
+</nav>
+
+<section id="er">
+  <h2>1 · ER diagram</h2>
+  <p class="sub">Every table with all its columns. Each line runs from a primary key to the foreign key that points at it, with the cardinality at both ends and the relationship name on the line. Click a table (or a name below) to see its types and constraints; click a relationship card in section 2 to highlight its line.</p>
+  <div class="chen"><svg id="erd" viewBox="0 0 1390 690" width="100%" role="img" aria-label="Entity relationship diagram" xmlns="http://www.w3.org/2000/svg"><style>
+  #erd text{font-family:"Segoe UI",system-ui,Arial,sans-serif}
+  #erd .box{fill:#FFFFFF;stroke:#9A9087;stroke-width:1.2}
+  #erd .head{fill:#F1ECE2}
+  #erd .sep{stroke:#9A9087;stroke-width:1.2}
+  #erd .rowsep{stroke:#ECE6DC;stroke-width:1}
+  #erd .tname{font-size:15px;font-weight:700;fill:#101010}
+  #erd .col{font-size:13px;fill:#3A3631}
+  #erd .col.pk{font-weight:700;text-decoration:underline;fill:#101010}
+  #erd .tag{font-size:10.5px;font-weight:700;fill:#7A7266;letter-spacing:.03em}
+  #erd .card{font-size:13px;font-weight:700;fill:#101010}
+  #erd .rname{font-size:12px;font-style:italic;fill:#2B4C7E;paint-order:stroke;stroke:#fff;stroke-width:4px}
+</style><g class="rel r2"><path d="M130 64 L100 64 L100 240 L130 240" fill="none" stroke="#6B6259" stroke-width="1.5"/><text x="121" y="58" class="card" text-anchor="end">1</text><text x="121" y="234" class="card" text-anchor="end">N</text><text x="94" y="152" class="rname" text-anchor="end">grants</text></g><g class="rel r3"><path d="M130 364 L100 364 L100 264 L130 264" fill="none" stroke="#6B6259" stroke-width="1.5"/><text x="121" y="358" class="card" text-anchor="end">1</text><text x="121" y="258" class="card" text-anchor="end">N</text><text x="94" y="318" class="rname" text-anchor="end">granted in</text></g><g class="rel r4"><path d="M340 64 L368 64 L368 160 L440 160" fill="none" stroke="#6B6259" stroke-width="1.5"/><text x="349" y="58" class="card" text-anchor="start">1</text><text x="431" y="154" class="card" text-anchor="end">N</text><text x="374" y="116" class="rname" text-anchor="start">has role</text></g><g class="rel r5"><path d="M650 64 L692 64 L692 88 L740 88" fill="none" stroke="#6B6259" stroke-width="1.5"/><text x="659" y="58" class="card" text-anchor="start">1</text><text x="731" y="82" class="card" text-anchor="end">N</text><text x="686" y="214" class="rname" text-anchor="end">sells</text></g><g class="rel r9"><path d="M650 64 L692 64 L692 484 L740 484" fill="none" stroke="#6B6259" stroke-width="1.5"/><text x="659" y="58" class="card" text-anchor="start">1</text><text x="731" y="478" class="card" text-anchor="end">1</text><text x="686" y="454" class="rname" text-anchor="end">runs</text></g><g class="rel r7"><path d="M545 298 L545 350" fill="none" stroke="#6B6259" stroke-width="1.5" stroke-dasharray="6 4"/><text x="553" y="316" class="card" text-anchor="start">1</text><text x="553" y="340" class="card" text-anchor="start">N</text><text x="533" y="328" class="rname" text-anchor="end">recorded in (no FK)</text></g><g class="rel r6"><path d="M950 64 L1060 64" fill="none" stroke="#6B6259" stroke-width="1.5"/><text x="959" y="58" class="card" text-anchor="start">1</text><text x="1051" y="58" class="card" text-anchor="end">N</text><text x="1005" y="56" class="rname" text-anchor="middle">placed in</text></g><g class="rel r8"><path d="M1270 200 L1300 200 L1300 88 L1270 88" fill="none" stroke="#6B6259" stroke-width="1.5"/><text x="1279" y="194" class="card" text-anchor="start">1</text><text x="1279" y="82" class="card" text-anchor="start">N</text><text x="1306" y="148" class="rname" text-anchor="start">holds</text></g><g class="tbl" id="tbl-roles"><rect x="130" y="20" width="210" height="134" class="box"/><rect x="130" y="20" width="210" height="32" class="head"/><line x1="130" y1="52" x2="340" y2="52" class="sep"/><text x="142" y="41" class="tname">roles</text><text x="142" y="68" class="col pk">id</text><text x="330" y="68" class="tag" text-anchor="end">PK</text><line x1="138" y1="76" x2="332" y2="76" class="rowsep"/><text x="142" y="92" class="col">name</text><text x="330" y="92" class="tag" text-anchor="end">UQ</text><line x1="138" y1="100" x2="332" y2="100" class="rowsep"/><text x="142" y="116" class="col">description</text><line x1="138" y1="124" x2="332" y2="124" class="rowsep"/><text x="142" y="140" class="col">staff_login</text></g><g class="tbl" id="tbl-role_permissions"><rect x="130" y="196" width="210" height="86" class="box"/><rect x="130" y="196" width="210" height="32" class="head"/><line x1="130" y1="228" x2="340" y2="228" class="sep"/><text x="142" y="217" class="tname">role_permissions</text><text x="142" y="244" class="col pk">role_id</text><text x="330" y="244" class="tag" text-anchor="end">PK, FK</text><line x1="138" y1="252" x2="332" y2="252" class="rowsep"/><text x="142" y="268" class="col pk">permission_id</text><text x="330" y="268" class="tag" text-anchor="end">PK, FK</text></g><g class="tbl" id="tbl-permissions"><rect x="130" y="320" width="210" height="134" class="box"/><rect x="130" y="320" width="210" height="32" class="head"/><line x1="130" y1="352" x2="340" y2="352" class="sep"/><text x="142" y="341" class="tname">permissions</text><text x="142" y="368" class="col pk">id</text><text x="330" y="368" class="tag" text-anchor="end">PK</text><line x1="138" y1="376" x2="332" y2="376" class="rowsep"/><text x="142" y="392" class="col">resource</text><text x="330" y="392" class="tag" text-anchor="end">UQ</text><line x1="138" y1="400" x2="332" y2="400" class="rowsep"/><text x="142" y="416" class="col">action</text><text x="330" y="416" class="tag" text-anchor="end">UQ</text><line x1="138" y1="424" x2="332" y2="424" class="rowsep"/><text x="142" y="440" class="col">description</text></g><g class="tbl" id="tbl-users"><rect x="440" y="20" width="210" height="278" class="box"/><rect x="440" y="20" width="210" height="32" class="head"/><line x1="440" y1="52" x2="650" y2="52" class="sep"/><text x="452" y="41" class="tname">users</text><text x="452" y="68" class="col pk">id</text><text x="640" y="68" class="tag" text-anchor="end">PK</text><line x1="448" y1="76" x2="642" y2="76" class="rowsep"/><text x="452" y="92" class="col">name</text><line x1="448" y1="100" x2="642" y2="100" class="rowsep"/><text x="452" y="116" class="col">email</text><text x="640" y="116" class="tag" text-anchor="end">UQ</text><line x1="448" y1="124" x2="642" y2="124" class="rowsep"/><text x="452" y="140" class="col">password_hash</text><line x1="448" y1="148" x2="642" y2="148" class="rowsep"/><text x="452" y="164" class="col">role_id</text><text x="640" y="164" class="tag" text-anchor="end">FK</text><line x1="448" y1="172" x2="642" y2="172" class="rowsep"/><text x="452" y="188" class="col">is_active</text><line x1="448" y1="196" x2="642" y2="196" class="rowsep"/><text x="452" y="212" class="col">token_version</text><line x1="448" y1="220" x2="642" y2="220" class="rowsep"/><text x="452" y="236" class="col">failed_logins</text><line x1="448" y1="244" x2="642" y2="244" class="rowsep"/><text x="452" y="260" class="col">locked_until</text><line x1="448" y1="268" x2="642" y2="268" class="rowsep"/><text x="452" y="284" class="col">created_at</text></g><g class="tbl" id="tbl-audit_log"><rect x="440" y="350" width="210" height="278" class="box"/><rect x="440" y="350" width="210" height="32" class="head"/><line x1="440" y1="382" x2="650" y2="382" class="sep"/><text x="452" y="371" class="tname">audit_log</text><text x="452" y="398" class="col pk">id</text><text x="640" y="398" class="tag" text-anchor="end">PK</text><line x1="448" y1="406" x2="642" y2="406" class="rowsep"/><text x="452" y="422" class="col">user_id</text><text x="640" y="422" class="tag" text-anchor="end">no FK</text><line x1="448" y1="430" x2="642" y2="430" class="rowsep"/><text x="452" y="446" class="col">email</text><line x1="448" y1="454" x2="642" y2="454" class="rowsep"/><text x="452" y="470" class="col">resource</text><line x1="448" y1="478" x2="642" y2="478" class="rowsep"/><text x="452" y="494" class="col">action</text><line x1="448" y1="502" x2="642" y2="502" class="rowsep"/><text x="452" y="518" class="col">owner_id</text><line x1="448" y1="526" x2="642" y2="526" class="rowsep"/><text x="452" y="542" class="col">decision</text><line x1="448" y1="550" x2="642" y2="550" class="rowsep"/><text x="452" y="566" class="col">reason</text><line x1="448" y1="574" x2="642" y2="574" class="rowsep"/><text x="452" y="590" class="col">ip</text><line x1="448" y1="598" x2="642" y2="598" class="rowsep"/><text x="452" y="614" class="col">created_at</text></g><g class="tbl" id="tbl-products"><rect x="740" y="20" width="210" height="374" class="box"/><rect x="740" y="20" width="210" height="32" class="head"/><line x1="740" y1="52" x2="950" y2="52" class="sep"/><text x="752" y="41" class="tname">products</text><text x="752" y="68" class="col pk">id</text><text x="940" y="68" class="tag" text-anchor="end">PK</text><line x1="748" y1="76" x2="942" y2="76" class="rowsep"/><text x="752" y="92" class="col">seller_id</text><text x="940" y="92" class="tag" text-anchor="end">FK</text><line x1="748" y1="100" x2="942" y2="100" class="rowsep"/><text x="752" y="116" class="col">name</text><line x1="748" y1="124" x2="942" y2="124" class="rowsep"/><text x="752" y="140" class="col">description</text><line x1="748" y1="148" x2="942" y2="148" class="rowsep"/><text x="752" y="164" class="col">price</text><line x1="748" y1="172" x2="942" y2="172" class="rowsep"/><text x="752" y="188" class="col">mrp</text><line x1="748" y1="196" x2="942" y2="196" class="rowsep"/><text x="752" y="212" class="col">rating</text><line x1="748" y1="220" x2="942" y2="220" class="rowsep"/><text x="752" y="236" class="col">reviews</text><line x1="748" y1="244" x2="942" y2="244" class="rowsep"/><text x="752" y="260" class="col">stock</text><line x1="748" y1="268" x2="942" y2="268" class="rowsep"/><text x="752" y="284" class="col">image</text><line x1="748" y1="292" x2="942" y2="292" class="rowsep"/><text x="752" y="308" class="col">image_url</text><line x1="748" y1="316" x2="942" y2="316" class="rowsep"/><text x="752" y="332" class="col">featured</text><line x1="748" y1="340" x2="942" y2="340" class="rowsep"/><text x="752" y="356" class="col">status</text><line x1="748" y1="364" x2="942" y2="364" class="rowsep"/><text x="752" y="380" class="col">created_at</text></g><g class="tbl" id="tbl-shops"><rect x="740" y="440" width="210" height="230" class="box"/><rect x="740" y="440" width="210" height="32" class="head"/><line x1="740" y1="472" x2="950" y2="472" class="sep"/><text x="752" y="461" class="tname">shops</text><text x="752" y="488" class="col pk">seller_id</text><text x="940" y="488" class="tag" text-anchor="end">PK, FK</text><line x1="748" y1="496" x2="942" y2="496" class="rowsep"/><text x="752" y="512" class="col">slug</text><text x="940" y="512" class="tag" text-anchor="end">UQ</text><line x1="748" y1="520" x2="942" y2="520" class="rowsep"/><text x="752" y="536" class="col">name</text><line x1="748" y1="544" x2="942" y2="544" class="rowsep"/><text x="752" y="560" class="col">about</text><line x1="748" y1="568" x2="942" y2="568" class="rowsep"/><text x="752" y="584" class="col">return_policy</text><line x1="748" y1="592" x2="942" y2="592" class="rowsep"/><text x="752" y="608" class="col">logo_url</text><line x1="748" y1="616" x2="942" y2="616" class="rowsep"/><text x="752" y="632" class="col">banner_url</text><line x1="748" y1="640" x2="942" y2="640" class="rowsep"/><text x="752" y="656" class="col">updated_at</text></g><g class="tbl" id="tbl-product_categories"><rect x="1060" y="20" width="210" height="86" class="box"/><rect x="1060" y="20" width="210" height="32" class="head"/><line x1="1060" y1="52" x2="1270" y2="52" class="sep"/><text x="1072" y="41" class="tname">product_categories</text><text x="1072" y="68" class="col pk">product_id</text><text x="1260" y="68" class="tag" text-anchor="end">PK, FK</text><line x1="1068" y1="76" x2="1262" y2="76" class="rowsep"/><text x="1072" y="92" class="col pk">category_id</text><text x="1260" y="92" class="tag" text-anchor="end">PK, FK</text></g><g class="tbl" id="tbl-categories"><rect x="1060" y="156" width="210" height="110" class="box"/><rect x="1060" y="156" width="210" height="32" class="head"/><line x1="1060" y1="188" x2="1270" y2="188" class="sep"/><text x="1072" y="177" class="tname">categories</text><text x="1072" y="204" class="col pk">id</text><text x="1260" y="204" class="tag" text-anchor="end">PK</text><line x1="1068" y1="212" x2="1262" y2="212" class="rowsep"/><text x="1072" y="228" class="col">slug</text><text x="1260" y="228" class="tag" text-anchor="end">UQ</text><line x1="1068" y1="236" x2="1262" y2="236" class="rowsep"/><text x="1072" y="252" class="col">name</text></g></svg></div>
+  <div class="chenleg">
+  <span><b>1 — N</b>One-to-many: one row on the "1" side, many rows on the "N" side</span>
+  <span><b>1 — 1</b>One-to-one: users and shops (shops.seller_id is both PK and FK)</span>
+  <span><b>M : N</b>Many-to-many through a link table: roles ↔ permissions (role_permissions), products ↔ categories (product_categories)</span>
+  <span><b>- - -</b>Dashed: logical link with no foreign key (audit_log.user_id can be NULL)</span>
+  <span><b>PK / FK / UQ</b>Primary key (also underlined) / foreign key / unique</span>
+  <span><b><i style="color:#2B4C7E">sells</i></b>Relationship name, read from the "1" side</span>
+</div>
+  <div class="tlist" id="tpick" style="margin-top:14px"></div>
+  <div class="panel" id="tpanel" style="min-height:0"></div>
+</section>
+
+<section id="rels">
+  <h2>2 · Relationships</h2>
+  <p class="sub">Cardinality, the foreign key that implements it, and what happens when the parent row is deleted.</p>
+  <div class="rels" id="rcards"></div>
+</section>
+
+<section id="lab">
+  <h2>3 · Try to break it</h2>
+  <p class="sub">Pick an attack on the data. Press <b>Run</b> to see what the database answered when we ran it.</p>
+  <div class="scen">
+    <div class="slist" id="slist"></div>
+    <div class="panel" id="spanel"></div>
+  </div>
+</section>
+
+<section id="catalogue">
+  <h2>4 · Constraint catalogue</h2>
+  <div class="filters" id="filters"></div>
+  <input class="search" id="q" placeholder="Search table, column or rule…">
+  <div style="overflow:auto;margin-top:10px"><table id="ctable"><thead><tr><th>Table</th><th>Type</th><th>Columns</th><th>Rule</th><th>Purpose</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section id="app">
+  <h2>5 · Rules the database cannot express</h2>
+  <p class="sub">These rules protect the same data but are enforced in code, because SQL constraints cannot check them.</p>
+  <table><thead><tr><th>Rule</th><th>Why not a constraint</th><th>Where it is enforced</th></tr></thead><tbody id="apptable"></tbody></table>
+  <h2 style="margin-top:22px">Created for Sprint 3 (empty, not used by code yet)</h2>
+  <div style="overflow:auto"><table><thead><tr><th>Table</th><th>Keys and constraints</th><th>Purpose</th></tr></thead><tbody id="s3table"></tbody></table></div>
+  <h2 style="margin-top:22px">Known gaps</h2>
+  <table><thead><tr><th>Gap</th><th>Effect today</th></tr></thead><tbody id="gaps"></tbody></table>
+</section>
+
+<footer>Team 3 Store · S4.1 · generated from <code>db/schema.sql</code> as of 23 Nov 2026</footer>
+</div>
+
+<script>
+const T = {
+  roles:{x:40,y:30,desc:'Every role, e.g. ADMIN, CUSTOMER, SELLER, FINANCE. Each user holds exactly one role.',cols:[
+    ['id','INT AUTO_INCREMENT',['PK']],['name','VARCHAR(40)',['UQ','NN']],['description','VARCHAR(160)',['NN','DEF']],['staff_login','TINYINT(1)',['NN','DEF']]]},
+  role_permissions:{x:330,y:30,desc:'Junction table that resolves the many-to-many between roles and permissions: one row per grant.',cols:[
+    ['role_id','INT',['PK','FK','NN']],['permission_id','INT',['PK','FK','NN']]]},
+  permissions:{x:620,y:30,desc:'One row per resource:action pair, e.g. product:update_own.',cols:[
+    ['id','INT AUTO_INCREMENT',['PK']],['resource','VARCHAR(40)',['UQ','NN']],['action','VARCHAR(40)',['UQ','NN']],['description','VARCHAR(160)',['NN','DEF']]]},
+  users:{x:40,y:200,desc:'Every account. Exactly one role per user. Sellers are users with the SELLER role.',cols:[
+    ['id','INT AUTO_INCREMENT',['PK']],['name','VARCHAR(80)',['NN']],['email','VARCHAR(120)',['UQ','NN']],['password_hash','CHAR(60)',['NN']],
+    ['role_id','INT',['FK','NN']],['is_active','TINYINT(1)',['NN','DEF']],['token_version','INT',['NN','DEF']],['failed_logins','INT',['NN','DEF']],
+    ['locked_until','DATETIME NULL',[]],['created_at','TIMESTAMP',['NN','DEF']]]},
+  products:{x:330,y:200,desc:'The catalog. Owned by one seller (a user); placed in one or more categories through product_categories.',cols:[
+    ['id','INT AUTO_INCREMENT',['PK']],['seller_id','INT',['FK','NN']],['name','VARCHAR(120)',['NN','IDX']],
+    ['description','VARCHAR(400)',['NN','DEF','IDX']],['price','DECIMAL(10,2)',['NN','CHK']],['mrp','DECIMAL(10,2)',['NN','CHK']],['rating','DECIMAL(2,1)',['NN','DEF']],
+    ['reviews','INT',['NN','DEF']],['stock','INT',['NN','CHK','DEF']],['image','VARCHAR(40)',['NN']],['image_url','VARCHAR(255) NULL',[]],['featured','TINYINT(1)',['NN','DEF']],
+    ['status','ENUM',['ENUM','NN','DEF']],['created_at','TIMESTAMP',['NN','DEF']]]},
+  product_categories:{x:620,y:200,desc:'Junction table: one product can sit in several categories, and one category holds many products.',cols:[
+    ['product_id','INT',['PK','FK','NN']],['category_id','INT',['PK','FK','NN','IDX']]]},
+  audit_log:{x:40,y:390,desc:'Insert-only record of every authorization decision and sign-in attempt. user_id is deliberately not a foreign key: failed sign-ins for e-mails that do not exist are logged with user_id NULL.',cols:[
+    ['id','BIGINT AUTO_INCREMENT',['PK']],['user_id','INT NULL',['IDX']],['email','VARCHAR(120) NULL',[]],['resource','VARCHAR(40)',['NN']],['action','VARCHAR(40)',['NN']],
+    ['owner_id','INT NULL',[]],['decision','ENUM',['ENUM','NN']],['reason','VARCHAR(40)',['NN']],['ip','VARCHAR(45) NULL',[]],['created_at','TIMESTAMP(3)',['NN','DEF','IDX']]]},
+  shops:{x:330,y:390,desc:'One public shop page per seller. The primary key is also the foreign key to users, so a seller can never have two shops (1 : 1).',cols:[
+    ['seller_id','INT',['PK','FK','NN']],['slug','VARCHAR(60)',['UQ','NN']],['name','VARCHAR(80)',['NN']],['about','VARCHAR(600)',['NN','DEF']],
+    ['return_policy','VARCHAR(1000)',['NN','DEF']],['logo_url','VARCHAR(255) NULL',[]],['banner_url','VARCHAR(255) NULL',[]],['updated_at','TIMESTAMP',['NN','DEF']]]},
+  categories:{x:620,y:390,desc:'Product categories, addressed in URLs by slug (e.g. /s?category=audio).',cols:[
+    ['id','INT AUTO_INCREMENT',['PK']],['slug','VARCHAR(40)',['UQ','NN']],['name','VARCHAR(60)',['NN']]]},
+};
+const keyCols = (t) => T[t].cols.filter(c => c[2].some(f => ['PK','FK','UQ'].includes(f)) || (t==='audit_log' && c[0]==='user_id'));
+
+const R = [
+  {id:'r2',from:'roles',to:'role_permissions',card:'1 : N',fk:'role_permissions.role_id → roles.id',fkname:'fk_rp_role',del:'ON DELETE CASCADE',
+   text:'Half of the many-to-many between roles and permissions.',effect:'Deleting a role deletes its grant rows automatically.'},
+  {id:'r3',from:'permissions',to:'role_permissions',card:'1 : N',fk:'role_permissions.permission_id → permissions.id',fkname:'fk_rp_perm',del:'ON DELETE CASCADE',
+   text:'Other half of the many-to-many. Together they give roles M : N permissions.',effect:'Deleting a permission removes it from every role.'},
+  {id:'r4',from:'roles',to:'users',card:'1 : N',fk:'users.role_id → roles.id',fkname:'fk_user_role',del:'ON DELETE RESTRICT (default)',
+   text:'Every user has exactly one role (NOT NULL); a role can be held by many users.',effect:'A role that still has users cannot be deleted (error 1451).'},
+  {id:'r5',from:'users',to:'products',card:'1 : N',fk:'products.seller_id → users.id',fkname:'fk_prod_seller',del:'ON DELETE RESTRICT (default)',
+   text:'A seller owns many products; each product has exactly one owner. Ownership drives the FR-10 _own permission checks.',effect:'A user who owns products cannot be deleted (error 1451).'},
+  {id:'r6',from:'products',to:'product_categories',card:'1 : N',fk:'product_categories.product_id → products.id',fkname:'fk_pc_product',del:'ON DELETE CASCADE',
+   text:'Half of the many-to-many between products and categories.',effect:'Deleting a product removes its category links.'},
+  {id:'r8',from:'categories',to:'product_categories',card:'1 : N',fk:'product_categories.category_id → categories.id',fkname:'fk_pc_category',del:'ON DELETE CASCADE',
+   text:'Other half of the many-to-many. Together they give products M : N categories (a phone case can be in Mobile accessories and Audio).',effect:'Deleting a category removes its product links (the products stay). The API refuses this while products are in it (409 IN_USE).'},
+  {id:'r9',from:'users',to:'shops',card:'1 : 1',fk:'shops.seller_id → users.id (also the primary key)',fkname:'fk_shop_seller',del:'ON DELETE CASCADE',cardB:'1',
+   text:'A seller has at most one shop; a shop belongs to exactly one seller. Because seller_id is the primary key, a second shop for the same seller is impossible.',effect:'Deleting a user deletes their shop page (but users who own products cannot be deleted, see r5).'},
+  {id:'r7',from:'users',to:'audit_log',card:'1 : N (logical)',fk:'audit_log.user_id ~ users.id (no FK)',fkname:'— none, indexed ix_audit_user',del:'not enforced',dash:true,
+   text:'Each log row usually belongs to a user, but anonymous calls and sign-ins with unknown e-mails are logged with user_id NULL.',effect:'The log never blocks or is changed by user changes; integrity is kept by the code (insert-only).'},
+];
+
+const S = [
+  {t:'Negative stock',d:'CHECK on products.stock',sql:"UPDATE products SET stock = -1 WHERE id = 1;",kind:'no',
+   err:"ERROR 4025 (23000): CONSTRAINT `products.stock` failed for `team3_store`.`products`",why:'CHECK (stock >= 0) rejects the row. The API also validates stock first (400), so this is the last line of defence. Test TC-E3-01.'},
+  {t:'Negative price',d:'CHECK on products.price',sql:"UPDATE products SET price = -5 WHERE id = 1;",kind:'no',
+   err:"ERROR 4025 (23000): CONSTRAINT `products.price` failed for `team3_store`.`products`",why:'CHECK (price >= 0). The same applies to mrp.'},
+  {t:'Duplicate e-mail',d:'UNIQUE on users.email',sql:"INSERT INTO users (name, email, password_hash, role_id)\nVALUES ('X', 'customer@team3.test', REPEAT('a',60), 2);",kind:'no',
+   err:"ERROR 1062 (23000): Duplicate entry 'customer@team3.test' for key 'email'",why:'Two accounts can never share an e-mail, even if two sign-ups arrive at the same moment. The API answers 409 EMAIL_TAKEN. Test TC-E3-02.'},
+  {t:'Same e-mail, different case',d:'UNIQUE + collation',sql:"INSERT INTO users (name, email, password_hash, role_id)\nVALUES ('X', 'CUSTOMER@TEAM3.TEST', REPEAT('a',60), 2);",kind:'no',
+   err:"ERROR 1062 (23000): Duplicate entry 'CUSTOMER@TEAM3.TEST' for key 'email'",why:'The table uses a case-insensitive collation, so upper-case copies are duplicates too. The API also lower-cases e-mails before saving.'},
+  {t:'Product for a seller that doesn\'t exist',d:'FK products.seller_id',sql:"INSERT INTO products (seller_id, name, price, mrp, image)\nVALUES (999, 'Ghost', 10, 10, 'lamp');",kind:'no',
+   err:"ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`team3_store`.`products`, CONSTRAINT `fk_prod_seller` FOREIGN KEY (`seller_id`) REFERENCES `users` (`id`))",why:'No orphan products: every product must point at a real user. Test TC-E3-03.'},
+  {t:'User with a role that doesn\'t exist',d:'FK users.role_id',sql:"INSERT INTO users (name, email, password_hash, role_id)\nVALUES ('X', 'new@x.test', REPEAT('a',60), 99);",kind:'no',
+   err:"ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`team3_store`.`users`, CONSTRAINT `fk_user_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`))",why:'A user can only hold a real role, so E1 never meets an unknown role id.'},
+  {t:'Put a product in the same category twice',d:'Composite PK (product_id, category_id)',sql:"INSERT INTO product_categories VALUES (1, 3);   -- product 1 is already in Mobile accessories",kind:'no',
+   err:"ERROR 1062 (23000): Duplicate entry '1-3' for key 'PRIMARY'",why:'Each product–category link exists once. The API replaces a product\'s whole category list in one transaction.'},
+  {t:'Link a product to a category that doesn\'t exist',d:'FK product_categories.category_id',sql:"INSERT INTO product_categories VALUES (1, 999);",kind:'no',
+   err:"ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`team3_store`.`product_categories`, CONSTRAINT `fk_pc_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE CASCADE)",why:'No link can point at nothing. The API also checks the ids first (400 "contains a category that does not exist").'},
+  {t:'Delete a category that has products',d:'FK CASCADE on the link table',sql:"START TRANSACTION;\nDELETE FROM categories WHERE id = 2;   -- Audio, 3 product links\nSELECT COUNT(*) FROM product_categories WHERE category_id = 2;\nROLLBACK;",kind:'warn',
+   err:"Accepted.\nproduct_categories rows for Audio: 3 → 0   (CASCADE)\nThe 3 products themselves are untouched.\nThrough the API: 409 IN_USE \"This category still has products\"",why:'Because products and categories are many-to-many, deleting a category only removes the links. The database allows it; the API refuses it so no product silently loses a category. Test TC-BG-05.'},
+  {t:'Second shop for the same seller',d:'PK shops.seller_id',sql:"INSERT INTO shops (seller_id, slug, name) VALUES (3, 'second-shop', 'Second');",kind:'no',
+   err:"ERROR 1062 (23000): Duplicate entry '3' for key 'PRIMARY'",why:'seller_id is the primary key, so one seller = at most one shop (1 : 1).'},
+  {t:'Shop web address already taken',d:'UNIQUE shops.slug',sql:"INSERT INTO shops (seller_id, slug, name) VALUES (2, 'kavya-crafts', 'Copy');",kind:'no',
+   err:"ERROR 1062 (23000): Duplicate entry 'kavya-crafts' for key 'slug'",why:'Every shop URL (/shop/kavya-crafts) points to exactly one shop. The API answers 409 SLUG_TAKEN. Test TC-BG-09.'},
+  {t:'Delete a seller who owns products',d:'FK RESTRICT',sql:"DELETE FROM users WHERE id = 3;   -- seller1, 6 products",kind:'no',
+   err:"ERROR 1451 (23000): Cannot delete or update a parent row: a foreign key constraint fails (`team3_store`.`products`, CONSTRAINT `fk_prod_seller` FOREIGN KEY (`seller_id`) REFERENCES `users` (`id`))",why:'Products would be left without an owner. Accounts are deactivated (is_active = 0) instead of deleted.'},
+  {t:'Delete a role that users still hold',d:'FK RESTRICT',sql:"DELETE FROM roles WHERE id = 2;   -- CUSTOMER",kind:'no',
+   err:"ERROR 1451 (23000): Cannot delete or update a parent row: a foreign key constraint fails (`team3_store`.`users`, CONSTRAINT `fk_user_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`))",why:'Users would be left with no role. Move them to another role first.'},
+  {t:'Grant the same permission twice',d:'Composite PK',sql:"INSERT INTO role_permissions VALUES (2, 1), (2, 1);",kind:'no',
+   err:"ERROR 1062 (23000): Duplicate entry '2-1' for key 'PRIMARY'",why:'PRIMARY KEY (role_id, permission_id) allows each grant once. The API uses INSERT IGNORE so re-granting is harmless.'},
+  {t:'Duplicate permission',d:'UNIQUE (resource, action)',sql:"INSERT INTO permissions (resource, action) VALUES ('order', 'create');",kind:'no',
+   err:"ERROR 1062 (23000): Duplicate entry 'order-create' for key 'uq_perm'",why:'A permission name like order:create means exactly one row.'},
+  {t:'Unknown product status',d:'ENUM',sql:"UPDATE products SET status = 'DELETED' WHERE id = 1;",kind:'no',
+   err:"ERROR 1265 (01000): Data truncated for column 'status' at row 1",why:'Only PENDING, APPROVED, SOLD_OUT are allowed. Strict SQL mode makes this an error; without strict mode MySQL would store an empty value with a warning.'},
+  {t:'Grant + revoke where one id is bad',d:'Transaction (atomicity)',sql:"START TRANSACTION;\nINSERT INTO role_permissions VALUES (7, 8);       -- ok\nINSERT INTO role_permissions VALUES (7, 99999);   -- no such permission\nROLLBACK;",kind:'no',
+   err:"ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (... CONSTRAINT `fk_rp_perm` ...)\nAfter ROLLBACK: CEO still has 0 grants (the first insert is undone too).",why:'data.roles.changePermissions() runs grant and revoke in one transaction, so a role is never left half-edited. Test TC-E3-04.'},
+  {t:'SQL injection in search',d:'Parameterized queries',sql:"GET /api/catalog/products?q=' OR 1=1 --\n-- becomes: ... AGAINST (? IN BOOLEAN MODE) OR p.name LIKE ?\n-- the text is passed as a parameter, never pasted into the SQL",kind:'yes',
+   err:"200 OK, 0 products. The text is data, never SQL.",why:'Every query uses ? placeholders. FULLTEXT operators are stripped first (fix D-05). Test TC-E3-05.'},
+];
+
+const CAT = [
+  ['roles','PK','id','PRIMARY KEY, AUTO_INCREMENT','Identity'],
+  ['roles','UQ','name','UNIQUE','One role per name'],
+  ['roles','NN','name, description, staff_login','NOT NULL (+ DEFAULT \'\' / 0)','No missing values'],
+  ['permissions','PK','id','PRIMARY KEY, AUTO_INCREMENT','Identity'],
+  ['permissions','UQ','resource, action','UNIQUE uq_perm','One row per resource:action'],
+  ['role_permissions','PK','role_id, permission_id','Composite PRIMARY KEY','Each grant once'],
+  ['role_permissions','FK','role_id','→ roles.id ON DELETE CASCADE','Grant dies with its role'],
+  ['role_permissions','FK','permission_id','→ permissions.id ON DELETE CASCADE','Grant dies with its permission'],
+  ['users','PK','id','PRIMARY KEY, AUTO_INCREMENT','Identity; used as the JWT subject'],
+  ['users','UQ','email','UNIQUE (case-insensitive collation)','One account per e-mail'],
+  ['users','FK','role_id','→ roles.id (RESTRICT)','Exactly one real role'],
+  ['users','NN','name, email, password_hash, role_id, is_active, token_version, failed_logins','NOT NULL (+ DEFAULTs 1 / 0 / 0)','Sign-in and session columns always present'],
+  ['audit_log','PK','id','BIGINT PRIMARY KEY, AUTO_INCREMENT','Identity (large: grows forever)'],
+  ['audit_log','ENUM','decision','ENUM(\'ALLOW\',\'DENY\')','Only two outcomes'],
+  ['audit_log','IDX','user_id, id','INDEX ix_audit_user','Fast "my activity" page'],
+  ['audit_log','IDX','decision, id','INDEX ix_audit_decision','Fast ALLOW/DENY filter'],
+  ['audit_log','NN','resource, action, decision, reason, created_at','NOT NULL','Every row says what was decided and why'],
+  ['categories','PK','id','PRIMARY KEY, AUTO_INCREMENT','Identity'],
+  ['categories','UQ','slug','UNIQUE','Stable URL key'],
+  ['products','PK','id','PRIMARY KEY, AUTO_INCREMENT','Identity'],
+  ['products','FK','seller_id','→ users.id (RESTRICT)','Owner, for FR-10 checks'],
+  ['products','CHK','price','CHECK (price >= 0)','No negative prices'],
+  ['products','CHK','mrp','CHECK (mrp >= 0)','No negative list price'],
+  ['products','CHK','stock','CHECK (stock >= 0)','No negative stock'],
+  ['products','ENUM','status','ENUM(\'PENDING\',\'APPROVED\',\'SOLD_OUT\') DEFAULT \'APPROVED\'','Only known states'],
+  ['products','IDX','name, description','FULLTEXT ft_products','Search'],
+  ['products','NN','all columns except image_url','NOT NULL','No missing product data'],
+  ['product_categories','PK','product_id, category_id','Composite PRIMARY KEY','Each link once'],
+  ['product_categories','FK','product_id','→ products.id ON DELETE CASCADE','Link dies with its product'],
+  ['product_categories','FK','category_id','→ categories.id ON DELETE CASCADE','Link dies with its category'],
+  ['product_categories','IDX','category_id','INDEX ix_pc_category','Fast "products in this category" filter'],
+  ['shops','PK','seller_id','PRIMARY KEY (also the FK)','One shop per seller (1 : 1)'],
+  ['shops','FK','seller_id','→ users.id ON DELETE CASCADE','Shop belongs to a real seller'],
+  ['shops','UQ','slug','UNIQUE','One shop per web address'],
+];
+
+const APP = [
+  ['Category in use cannot be deleted','The link table CASCADEs, so the database would allow it','Catalog admin route → 409 IN_USE'],
+  ['ADMIN keeps role:manage and user:assign_role','Would need a trigger tied to one role\'s name','E1 admin route → 403 LOCKOUT'],
+  ['An admin cannot change or deactivate themself','Depends on who is calling, not on the data','E1 admin route → 403 SELF_CHANGE'],
+  ['Stock 0 ⇄ SOLD_OUT, PENDING stays PENDING','Rule across two columns on every update','E3 updatePriceStock() inside the UPDATE (CASE)'],
+  ['A product has 1 to 8 categories','A count across rows of another table','Seller route validator → 400; categories replaced in one transaction'],
+  ['E-mail format, password strength, name length, shop slug format','Format rules are easier and clearer in code','validator() → 400 VALIDATION with field messages'],
+  ['Uploaded logo or banner is really an image','The database stores only the file path','Upload route checks the first bytes (magic number) → 400'],
+  ['Audit log is never edited','MySQL has no "insert-only" constraint','E3 exposes insert() and page() only; no update/delete function exists'],
+  ['Lock after 5 failures','Counts and time windows','E3 recordFailure() in one UPDATE (SET order matters); lock status computed with NOW() in SQL'],
+];
+const S3 = [
+  ['orders','PK id · FK customer_id → users · CHECK subtotal, shipping_fee, total ≥ 0 · ENUM status','One order per checkout'],
+  ['order_items','PK (order_id, product_id) · FK order_id → orders (CASCADE), product_id → products, seller_id → users · CHECK quantity > 0, prices ≥ 0','Lines of an order; name and price copied at checkout'],
+  ['order_status_history','PK id · FK order_id → orders (CASCADE)','Every status change (insert-only)'],
+  ['transactions','PK id · FK order_id → orders · UNIQUE idempotency_key · CHECK amount > 0 · ENUM method, status','Mock payments; the same request sent twice is charged once'],
+  ['refunds','PK id · FK order_id → orders, transaction_id → transactions, requested_by → users, decided_by → users · CHECK amount > 0','Customer cancels → Finance approves'],
+  ['invoices','PK id · UNIQUE order_id (1 : 1), invoice_number · FK order_id → orders','One invoice per paid order'],
+  ['stock','PK id · FK product_id → products (CASCADE) · ENUM reason','History of every stock change'],
+  ['product_availability','PK id · FK product_id → products (CASCADE) · CHECK quantity > 0 · ENUM status · INDEX (status, expires_at)','Stock held during checkout'],
+  ['product_images','PK id · FK product_id → products (CASCADE)','Extra photos per product'],
+];
+const GAPS = [
+  ['No CHECK that price ≤ mrp','A product could show a "discount" above 100% if bad data is entered'],
+  ['No CHECK that rating is 0–5','DECIMAL(2,1) allows up to 9.9'],
+  ['audit_log.user_id has no FK','Intentional (anonymous rows), but a typo in code could log a wrong id'],
+  ['Category delete relies on the API','Direct SQL can delete a category that products use (links CASCADE away)'],
+  ['ENUM checks rely on strict SQL mode','If XAMPP\'s sql_mode is not strict, a bad value is stored as \'\' with only a warning'],
+  ['Sprint 3 tables are not used yet','Their constraints exist but no code or test exercises them'],
+];
+
+/* ---------- ER diagram ---------- */
+const svg=document.getElementById('erd');
+function clearHl(){svg.querySelectorAll('.on').forEach(g=>g.classList.remove('on'));}
+function hlRel(id){svg.querySelectorAll('g.rel.'+id).forEach(g=>g.classList.add('on'));}
+const tpick=document.getElementById('tpick');
+Object.keys(T).forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>showTable(t);tpick.appendChild(b);});
+function showTable(t){
+  clearHl();[...tpick.children].forEach(b=>b.classList.toggle('on',b.textContent===t));
+  const rel=R.filter(r=>r.from===t||r.to===t);rel.forEach(r=>hlRel(r.id));
+  const g=document.getElementById('tbl-'+t);if(g)g.classList.add('on');
+  const rows=T[t].cols.map(c=>`<tr><td class="mono">${c[0]}</td><td class="mono">${c[1]}</td><td>${c[2].map(f=>`<span class="b ${f}">${f}</span>`).join('')}</td></tr>`).join('');
+  document.getElementById('tpanel').innerHTML=`<h3>${t}</h3><p>${T[t].desc}</p><table><thead><tr><th>Column</th><th>Type</th><th>Keys / rules</th></tr></thead><tbody>${rows}</tbody></table>
+  <p style="margin-top:12px"><b>Relationships:</b><br>${rel.map(r=>`<span class="mono">${r.fk}</span> · ${r.card} · ${r.del}`).join('<br>')}</p>`;
+}
+svg.querySelectorAll('g.tbl').forEach(g=>g.addEventListener('click',()=>showTable(g.id.replace('tbl-',''))));
+showTable('products');
+
+/* ---------- relationship cards ---------- */
+const rc=document.getElementById('rcards');
+R.forEach(r=>{
+  const d=document.createElement('div');d.className='rcard';d.tabIndex=0;
+  d.innerHTML=`<div class="t">${r.from} ${r.from===r.to?'→ itself':'→ '+r.to}</div><div class="k">Cardinality</div><p>${r.card}</p>
+   <div class="k">Implemented by</div><p class="mono">${r.fk}<br>${r.fkname}</p><div class="k">On delete of parent</div><p><b>${r.del}</b>. ${r.effect}</p><p style="color:var(--muted)">${r.text}</p>`;
+  const go=()=>{document.querySelectorAll('.rcard').forEach(x=>x.classList.remove('on'));d.classList.add('on');clearHl();hlRel(r.id);document.getElementById('er').scrollIntoView({behavior:'smooth'});};
+  d.addEventListener('click',go);d.addEventListener('keydown',e=>{if(e.key==='Enter')go();});
+  rc.appendChild(d);
+});
+
+/* ---------- scenarios ---------- */
+const sl=document.getElementById('slist'),sp=document.getElementById('spanel');
+const label={no:['Rejected by the database','no'],yes:['Handled safely','yes'],warn:['Accepted: watch out','warn']};
+function showScen(i,ran){
+  const s=S[i];[...sl.children].forEach((b,j)=>b.classList.toggle('on',i===j));
+  sp.innerHTML=`<h3 style="font-family:var(--serif);font-size:19px">${s.t}</h3><p>Constraint under test: <b>${s.d}</b></p><pre>${s.sql.replace(/</g,'&lt;')}</pre>
+   ${ran?`<div class="result ${label[s.kind][1]}"><b>${label[s.kind][0]}</b><div class="err" style="white-space:pre-wrap;color:${s.kind==='no'?'var(--deny)':s.kind==='yes'?'var(--allow)':'var(--warn)'}">${s.err.replace(/</g,'&lt;')}</div></div><p>${s.why}</p>`:`<button class="run" id="runbtn">Run ▶</button>`}`;
+  if(!ran)document.getElementById('runbtn').onclick=()=>showScen(i,true);
+}
+S.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML=`${s.t}<small>${s.d}</small>`;b.onclick=()=>showScen(i,false);sl.appendChild(b);});
+showScen(0,false);
+
+/* ---------- catalogue ---------- */
+const types=['All','PK','FK','UQ','CHK','ENUM','IDX','NN'];let ft='All';
+const fbox=document.getElementById('filters');
+types.forEach(t=>{const b=document.createElement('button');b.textContent=t==='All'?`All (${CAT.length})`:`${t} (${CAT.filter(c=>c[1]===t).length})`;b.onclick=()=>{ft=t;[...fbox.children].forEach(x=>x.classList.toggle('on',x===b));draw();};if(t==='All')b.classList.add('on');fbox.appendChild(b);});
+const q=document.getElementById('q');q.oninput=draw;
+function draw(){
+  const s=q.value.toLowerCase();
+  document.querySelector('#ctable tbody').innerHTML=CAT.filter(c=>(ft==='All'||c[1]===ft)&&c.join(' ').toLowerCase().includes(s))
+    .map(c=>`<tr><td class="mono">${c[0]}</td><td><span class="b ${c[1]}">${c[1]}</span></td><td class="mono">${c[2]}</td><td class="mono">${c[3]}</td><td>${c[4]}</td></tr>`).join('')||'<tr><td colspan="5">No match.</td></tr>';
+}
+draw();
+document.getElementById('apptable').innerHTML=APP.map(a=>`<tr><td><b>${a[0]}</b></td><td>${a[1]}</td><td>${a[2]}</td></tr>`).join('');
+document.getElementById('s3table').innerHTML=S3.map(a=>`<tr><td class="mono">${a[0]}</td><td>${a[1]}</td><td>${a[2]}</td></tr>`).join('');
+document.getElementById('gaps').innerHTML=GAPS.map(a=>`<tr><td><b>${a[0]}</b></td><td>${a[1]}</td></tr>`).join('');
+</script>
+</body>
+</html>

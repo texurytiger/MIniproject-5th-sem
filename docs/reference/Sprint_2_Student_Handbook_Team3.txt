@@ -1,0 +1,1308 @@
+Broader Engine Implementation & Mandatory Partial Testing
+
+Separate student evidence workbook | Hybrid SDLC execution window:
+primary maturity focus on S5 implementation and S6 engine-level testing;
+S7 corrective refinement begins where needed |Weeks 10–13
+(proposed)|Gate 3 / Review 4
+
+5.1 Team and Engine Register — 
+
+Fill team and student information once. In later sections use Engine ID,
+requirement ID, test ID and commit link. Carry forward the approved
+Sprint 1 engine list.
+
+  ----------------------------------------------------------------------------------------
+  Field                               Student entry
+  ----------------------------------- ----------------------------------------------------
+  Team number                         3
+
+  Theme                               Role-based access-controlled e-commerce store
+                                      (storefront brand: BAGUETTE)
+
+  Artefact                            Working web application: Node.js/Express REST API +
+                                      React/Vite frontend + MySQL database
+
+  Guide                               [Guide name to be filled]
+
+  Department                          Computer Science & Engineering
+
+  Repository URL                      https://github.com/texurytiger/MIniproject-5th-sem
+
+  Date                                23 November 2026
+  ----------------------------------------------------------------------------------------
+
+Fields: Team number; Theme; Artefact; Guide; Department; Repository URL;
+Date.
+
+  -----------------------------------------------------------------------
+  Student           SRN / USN         Student name      Engine /
+                                                        responsibility
+  ----------------- ----------------- ----------------- -----------------
+  A                 01FE24BCS196      Manthan Raykar    E1 · DAA & OS
+                                                        engine:
+                                                        authentication,
+                                                        authorization,
+                                                        role tree, audit,
+                                                        typo search
+
+  B                 01FE24BCS092      Sohan Patil       E2 · OOPS engine:
+                                                        catalog rules,
+                                                        categories,
+                                                        shops,
+                                                        orders/payments
+                                                        (Sprint 3)
+
+  C                 01FE24BCS211      Ayush Ojha        E3 · DBMS engine:
+                                                        schema,
+                                                        constraints,
+                                                        data-access
+                                                        layer,
+                                                        transactions
+
+  D                 01FE24BCS104      Kushvendra Singh  E4 · WT engine:
+                                      Rathore           Express web
+                                                        layer, security,
+                                                        React frontend
+  -----------------------------------------------------------------------
+
+  -------------------------------------------------------------------------------
+  Engine ID         Approved engine   Owner A–E         Main function
+                    name                                
+  ----------------- ----------------- ----------------- -------------------------
+  E1                DAA & OS Engine   A · Manthan       Who may do what: sign-in,
+                                      Raykar            JWT sessions, DFS
+                                                        permission cache,
+                                                        authorize(), lockout,
+                                                        audit, typo search
+
+  E2                OOPS Engine       B · Sohan Patil   Business rules: product
+                                                        status, categories,
+                                                        shops, seller insights;
+                                                        orders/payments/refunds
+                                                        in Sprint 3
+
+  E3                DBMS Engine       C · Ayush Ojha    MySQL schema (9 tables in
+                                                        use + 9 created for
+                                                        Sprint 3), constraints,
+                                                        transactions, safe
+                                                        queries
+
+  E4                WT Engine         D · Kushvendra    HTTP layer: request
+                                      Singh Rathore     pipeline, error format,
+                                                        validation, security
+                                                        headers, uploads, React
+                                                        pages
+  -------------------------------------------------------------------------------
+
+PART B — SIMPLE STUDENT EVIDENCE TEMPLATES
+
+Complete the templates in the order shown. Paste a readable screenshot
+or short code/terminal output when needed. Link actual repository files
+instead of repeating long code. Add rows as necessary. Write “Not
+applicable” with a reason where appropriate. Partial testing is required
+for everything you implement.
+
+1. Sprint 2 Plan and Backlog
+
+List only implementable tasks from the approved designs. Each task must
+have an observable completion check.
+
+  ----------------------------------------------------------------------------------------
+  Task / FR  Engine /     Work to implement        Done when...              Status
+  ID         owner                                                           
+  ---------- ------------ ------------------------ ------------------------- -------------
+  T-3 /      E1 · Manthan Staff sign-in takes role No team picker on         Done 23 Nov
+  FR-02      Raykar       from the account; remove /staff/login; finance,    (4 new tests
+                          team picker; update      warehouse and ceo sign in pass)
+                          staff page, tests        with email + password and 
+                                                   land on /ops; customers,  
+                                                   sellers and admins        
+                                                   refused with WRONG_PORTAL 
+
+  T-4 / —    E3 · Ayush   db:reset refuses to run  Prod: non-zero exit +     Not started
+             Ojha         before any DROP when     refusal message, tables   
+                          NODE_ENV=production      unchanged; dev: still     
+                                                   recreates DB and loads    
+                                                   seed                      
+
+  T-6 / —    E3 · Ayush   Store times in UTC       Lockout still fires on    Not started
+             Ojha         (audit_log.created_at,   5th attempt and clears    (display
+                          users.locked_until,      after 15 min under        format OD-18)
+                          products.created_at)     +05:30; same audit row    
+                                                   shows same time under UTC 
+
+  T-7 / —    All ·        Handbook fixes: commit   Commit links point to     In progress:
+             Manthan      links, guide name, FR    pushed commits, guide row repo URL,
+             Raykar       numbers, Self-test       filled, FR numbers match  commit hash
+                          screenshot               S1 workbook (OD-21        and algorithm
+                                                   closed), screenshot added trace added
+                                                                             23 Nov; guide
+                                                                             name and test
+                                                                             screenshots
+                                                                             still to add
+
+  T-8 / —    E4 ·         Rewrite README test      README states 50 tests    Not started
+             Kushvendra   section                  across 3 files and the    
+             Singh                                 test commands; "11 test   
+             Rathore                               groups" removed           
+
+  T-9 /      E2 + E3 ·    Category tree (Dairy →   Admin can                 Done 22 Nov
+  FR-13,     Sohan, Ayush Milk) and several        add/rename/move/delete;   
+  FR-15                   categories per product   loop refused 409; in-use  
+                                                   delete refused 409;       
+                                                   parent filter includes    
+                                                   children (TC-BG-01, 02,   
+                                                   04, 05)                   
+
+  T-10 /     E2 + E3 + E4 Seller shop page: name,  Shop saved; taken address Done 22 Nov
+  FR-13                   web address, about,      409; fake image 400;      
+                          return policy,           /shop/:slug shows it      
+                          logo/banner upload,      (TC-BG-08 to 11)          
+                          featured products                                  
+
+  T-11 /     E2 + E4      Seller insights and      Seller sees stock, status Done 22 Nov
+  FR-12                   admin overview           and category charts;      
+                          dashboards with real     admin-only overview       
+                          database numbers         (TC-BG-12, 13); sales     
+                                                   charts say "No sales yet" 
+
+  T-12 /     E1 · Manthan One account per browser: Old token returns 401     Done 22 Nov
+  FR-03      Raykar       "already signed in"      after switching; other    
+                          gate, revoke old token   tab follows the switch    
+                          on new sign-in, tabs     (browser check, D-12)     
+                          stay in sync                                       
+
+  T-13 /     E3 · Ayush   Create the Sprint 3      db:reset builds 18        Done 23 Nov
+  FR-18 to   Ojha         tables (orders,          tables; all 50 tests      (columns to
+  FR-25                   order_items,             still pass                align with
+                          order_status_history,                              team design)
+                          transactions, refunds,                             
+                          invoices, stock,                                   
+                          product_availability,                              
+                          product_images) with                               
+                          keys and constraints, no                           
+                          code yet                                           
+
+  T-14 /     E4 ·         BAGUETTE storefront      All pages render without  Done 22 Nov
+  FR-04,     Kushvendra   redesign keeping the     JS errors at 2545, 1920,  
+  FR-05      Singh        search layout;           1366, 1024, 820 and 390   
+             Rathore      responsive at laptop,    px                        
+                          tablet and phone widths                            
+
+  T-15 /     E3 + E4      Search paging (24 per    Page 2 returns items      Planned
+  FR-15                   page, page in URL) and   25–48 with total count;   (design
+                          indexes on (status,      filter change returns to  agreed 23
+                          price) and (status,      page 1                    Nov)
+                          rating)                                            
+
+  T-16 /     E2 · Sohan   Move catalog rules into  Existing tests still pass Not started
+  FR-13,     Patil        OOP classes (Product,    with the rules inside     
+  FR-17/20                Category, Shop, Catalog) classes                   
+  ----------------------------------------------------------------------------------------
+
+Evidence filename / repository link:
+__________________________________________________
+
+2. Sprint 1 Design Handoff
+
+State the Gate 2 evidence that will control your coding. Do not silently
+change API, database or state decisions.
+
+  ------------------------------------------------------------------------------------------
+  Engine ID         Approved design   Implementation dependency       Any approved change
+                    reference                                         
+  ----------------- ----------------- ------------------------------- ----------------------
+  E1                S9 authorization  E3                              Decision 17 (16 Nov):
+                    engine, S9.6      users/roles/permissions/audit   staff sign-in takes
+                    sign-in flow,     functions; role and grant rows  role from account —
+                    S9.8 lockout,     in db/seed.sql; cache build at  built 23 Nov. Decision
+                    S10.2 auth API,   startup                         18: admin holds no
+                    S8.5 permission                                   order:create /
+                    catalogue and                                     payment:create (D-08).
+                    role tree, S13                                    New 22 Nov: one
+                    screenshots                                       account per browser
+                                                                      (old token revoked on
+                                                                      new sign-in).
+
+  E2                S8.2 product      E3 catalog functions and        Decision 5: catalog
+                    status rules,     products table; E1 guard on     logic belongs to E2.
+                    S10.4 catalog     every write route               Team change 22 Nov:
+                    routes, S12.3                                     categories become a
+                    Seller Central                                    tree and a product can
+                    and Ops tabs,                                     sit in several
+                    decision 8 (stock                                 categories; one shop
+                    0 becomes                                         page per seller;
+                    SOLD_OUT)                                         seller insights.
+                                                                      Assumption (needs
+                                                                      guide/team approval):
+                                                                      only admins create
+                                                                      categories.
+
+  E3                S8.1 seven        E1 cache reads roles and grants D-08: ADMIN excludes
+                    tables, S8.3 demo at build; E4 supplies config    order:create and
+                    data, S8.6 data   and env values                  payment:create. Team
+                    functions,                                        change 22 Nov:
+                    db/schema.sql and                                 products.category_id
+                    db/seed.sql                                       replaced by
+                                                                      product_categories
+                                                                      (many-to-many); shops
+                                                                      table added (9 tables
+                                                                      in use). 23 Nov: 9
+                                                                      Sprint 3 tables
+                                                                      created empty.
+
+  E4                S3.2              E1 and E2 route contracts; Vite Decision 15:
+                    architecture, S7  proxy to :4000; .env.example    HTTPS-ready, no local
+                    HTTPS and         with JWT_SECRET and DB_PASSWORD certificates. D-10:
+                    deployment, S11   empty                           test:all fixed. D-06:
+                    error format, S12                                 body over 100 KB
+                    frontend routing                                  returns 413. Team
+                    and pages, env                                    change 22 Nov:
+                    variable table                                    BAGUETTE visual
+                                                                      redesign (layout of
+                                                                      search page kept).
+  ------------------------------------------------------------------------------------------
+
+Evidence filename / repository link:
+__________________________________________________
+
+3. Engine-wise Implementation Register
+
+Use one row for every implemented module or meaningful engine component.
+A screen alone is not a technical engine.
+
+  ---------------------------------------------------------------------------------------------------------------------------------
+  Engine   Module / core     Implemented behaviour             Code / commit reference                        Pending
+  ID       operation                                                                                          
+  -------- ----------------- --------------------------------- ---------------------------------------------- ---------------------
+  E1       Role hierarchy,   Iterative DFS builds every role's server/engines/e1-access/permissionCache.js,   Stock locking for
+           permission cache  effective permissions into Maps   authorize.js, session.js, routes.admin.js; v4  checkout
+           and authorization (O(1) checks). authorize() with   commit caae600 + commit 950102e · main ·       (lockedTransaction)
+                             GRANTED / GRANTED_OWN / NOT_OWNER github.com/texurytiger/MIniproject-5th-sem     not built; a lock for
+                             / NO_PERMISSION / NO_TOKEN /                                                     two admins moving
+                             FAIL_CLOSED; deny by default;                                                    roles at the same
+                             every decision audited before it                                                 instant not built.
+                             is returned. Cycle check (DFS                                                    
+                             over descendants) before any                                                     
+                             parent change; atomic swap of the                                                
+                             rebuilt cache.                                                                   
+
+  E1       Authentication,   Five sign-in pages; staff page    server/engines/e1-access/routes.auth.js,       Email verification
+           sessions and      takes the team from the account   session.js, loginGuard.js;                     and password reset
+           login protection  (no picker). bcrypt (cost 10);    frontend/src/app/AuthContext.jsx; commit       not built.
+                             JWT (HS256, 2 h) with             950102e · main ·                               
+                             token-version revocation; per-IP  github.com/texurytiger/MIniproject-5th-sem     
+                             sliding window; account lock for                                                 
+                             unknown devices; HMAC                                                            
+                             trusted-device cookie; one                                                       
+                             account per browser with old                                                     
+                             token revoked and tabs kept in                                                   
+                             sync.                                                                            
+
+  E1       Typo-tolerant     When a search finds nothing:      server/engines/e1-search/typo.js;              None for the agreed
+           product search    APPROVED-product vocabulary,      scripts/e1-trace.js                            scope.
+                             trigram index for candidates,                                                    
+                             Damerau–Levenshtein distance (1                                                  
+                             edit up to 5 letters, 2 for                                                      
+                             longer); search retried once with                                                
+                             the corrected words.                                                             
+
+  E2       Catalog rules,    Only APPROVED products listed;    server/engines/catalog/routes.js (temporary E2 OOP classes (Product,
+           categories, shops stock 0 → SOLD_OUT, restock →     location), server/engines/e3-data/index.js;    Category, Shop,
+           and seller        APPROVED; sellers edit own        commit 950102e · main ·                        Catalog) not written;
+           insights          price/stock/categories/featured   github.com/texurytiger/MIniproject-5th-sem     product
+                             only; warehouse fixes stock not                                                  create/delete;
+                             price. Category tree with loop                                                   approve button in
+                             and in-use checks; shops with                                                    admin UI; orders,
+                             unique web address and checked                                                   mock payments and
+                             image upload; seller insights and                                                refunds (Sprint 3).
+                             admin overview from real data;                                                   
+                             server-side filters (category                                                    
+                             subtree, price, rating) and 5                                                    
+                             sorts.                                                                           
+
+  E3       Database and      MySQL schema: 9 tables in use     db/schema.sql, db/seed.sql,                    Migrations (db:reset
+           data-access layer (roles, permissions,              server/engines/e3-data/index.js; commit        wipes data); indexes
+                             role_permissions, users,          950102e · main ·                               on (status, price)
+                             audit_log, categories, products,  github.com/texurytiger/MIniproject-5th-sem     and (status, rating);
+                             product_categories, shops) + 9                                                   hosted DB and
+                             Sprint 3 tables created empty.                                                   backups.
+                             PK/UNIQUE/FK (CASCADE, SET                                                       
+                             NULL)/CHECK/ENUM/DECIMAL;                                                        
+                             transactions for grant/revoke and                                                
+                             category replacement; ?                                                          
+                             placeholders everywhere; FULLTEXT                                                
+                             search; pool of 10.                                                              
+
+  E4       HTTP/web layer    Express pipeline: 100 KB JSON     server/index.js, server/core/http.js,          Deployment; paging;
+           and frontend      limit, security headers (HSTS and server/config.js, vite.config.mjs, frontend/;  whole-API rate limit;
+                             CSP in production), identify(),   commit 950102e · main ·                        compression; checkout
+                             router, one error format {error,  github.com/texurytiger/MIniproject-5th-sem     pages.
+                             message, details}, 404 JSON, raw                                                 
+                             2 MB image route with magic-byte                                                 
+                             check. React/Vite: routes as                                                     
+                             data, guard, api.js error split,                                                 
+                             BAGUETTE storefront, Seller                                                      
+                             Central, admin console,                                                          
+                             responsive layouts, Shop menu                                                    
+                             retry.                                                                           
+  ---------------------------------------------------------------------------------------------------------------------------------
+
+Evidence filename / repository link:
+__________________________________________________
+
+4. Algorithm and Data Structure Implementation
+
+Show the chosen method, a sample input/output and one key edge case.
+Paste a short pseudocode or run trace if it helps.
+
+  ---------------------------------------------------------------------------
+  Engine            Algorithm / structure Input → observed  Edge case handled
+                                          output            
+  ----------------- --------------------- ----------------- -----------------
+  E1                Iterative depth-first FINANCE → role    Roles caught in a
+                    search with Maps and  chain FINANCE →   loop get an empty
+                    Sets building the     EMPLOYEE;         permission set
+                    role → permission     product:read      (fail closed) and
+                    cache; O(R × P) once, inherited from    are listed as
+                    O(1) per check        EMPLOYEE,         warnings; the
+                                          refund:approve    cache is rebuilt
+                                          from FINANCE.     off to the side
+                                          Trace checks the  and swapped in
+                                          seven seeded      one assignment.
+                                          roles and reports 
+                                          the cycle list.   
+
+  E1                Cycle detection: DFS  Move EMPLOYEE     No recursion (no
+                    down a role's subtree under FINANCE →   stack overflow);
+                    with a stack and      FINANCE found     visited set
+                    visited set, O(R)     among EMPLOYEE's  guarantees it
+                                          children → 409    finishes even if
+                                          CYCLE, nothing    a loop already
+                                          saved. Move CEO   exists.
+                                          under CUSTOMER →  
+                                          no cycle → saved, 
+                                          cache rebuilt.    
+
+  E1                Trigram index +       headphnes →       Only runs when
+                    Damerau–Levenshtein   headphones (1     the first search
+                    distance (dynamic     edit). xyzqw → no finds nothing. 1
+                    programming) for typo correction        edit allowed up
+                    correction            returned.         to 5 letters, 2
+                                                            for longer words;
+                                                            no close
+                                                            candidate means
+                                                            no correction.
+
+  E1                Sliding-window rate   Five wrong        A tampered device
+                    limiting (Map of      passwords from an cookie counts as
+                    timestamps) +         unknown device →  unknown; a known
+                    HMAC-signed           429 LOCKED for    device still
+                    trusted-device        new devices; a    needs the correct
+                    cookies               known device with password.
+                                          the right         
+                                          password still    
+                                          signs in.         
+
+  E2 + E3           Category tree:        Filter            Unknown category
+                    subtree collection by "electronics" →   returns no
+                    iterative DFS; loop   products in       products (not
+                    check before a parent Electronics,      "everything"); a
+                    change                Audio and Mobile  category with
+                                          accessories. Move products or
+                                          Electronics under children cannot
+                                          Audio → 409       be deleted (409
+                                          CYCLE.            IN_USE).
+
+  E2                Product status state  APPROVED, stock > A PENDING product
+                    transitions from      0 → stock 0 →     stays PENDING
+                    stock and current     SOLD_OUT          when its stock is
+                    status (one           (hidden); restock edited.
+                    conditional UPDATE)   → APPROVED.       
+
+  E3                Transaction with      Grant with an     No partial update
+                    commit and rollback   invalid           is ever left in
+                    (grant + revoke;      permission id →   the database.
+                    replacing a product's foreign-key error 
+                    categories)           → rollback,       
+                                          permission count  
+                                          unchanged         
+                                          (TC-E3-04).       
+
+  E4                Magic-byte file type  PNG starts 89 50  File saved under
+                    check on uploads      4E 47; JPEG FF D8 a server-chosen
+                                          FF; WebP          name (no path
+                                          RIFF…WEBP. A text tricks); 2 MB
+                                          file sent as      limit.
+                                          image/png → 400   
+                                          (TC-BG-10).       
+  ---------------------------------------------------------------------------
+
+Algorithm trace (run: npm run trace:e1 · file:
+evidence/sprint2/e1-algorithm-trace.txt):
+
+build(): 7 roles, cycles=[] in 22.68 ms
+
+chainOf(FINANCE) = FINANCE -> EMPLOYEE | effective = 7 perms |
+product:read granted by EMPLOYEE
+
+has(FINANCE, 'refund:approve') = true avg 31 ns over 100k lookups
+
+decide(seller #3, product:update, owner 3) = ALLOW GRANTED_OWN
+
+decide(seller #3, product:update, owner 4) = DENY NOT_OWNER
+
+decide(CEO #7, product:read) = DENY NO_PERMISSION
+
+wouldCreateCycle(EMPLOYEE, parent=FINANCE) = true | (FINANCE,
+parent=EMPLOYEE) = false
+
+dl('headphnes','headphones') = 1 | dl('lmap','lamp') = 1
+
+correct('headphnes') = headphones | correct('xyzqw') = null
+
+Evidence filename / repository link:
+__________________________________________________
+
+5. API / Interface and Data Exchange
+
+Show a real or mocked request and the response. Mark mock/stub clearly.
+
+  ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  From → to      API / function                      Input sample                                                                Actual response                                                                                           Real / mock
+  engine                                                                                                                                                                                                                                   
+  -------------- ----------------------------------- --------------------------------------------------------------------------- --------------------------------------------------------------------------------------------------------- ----------------
+  Frontend → E1  POST /api/auth/login                {"email":"finance@team3.test","password":"Password@123","portal":"staff"}   200 {"token":"<JWT>","user":{"role":"FINANCE",…}}; seller1@team3.test on the same page → 401              REAL, tested
+  (staff                                             (no role sent)                                                              WRONG_PORTAL, portalHint SELLER                                                                           
+  sign-in)                                                                                                                                                                                                                                 
+
+  Frontend → E1  GET /api/auth/me                    Authorization: Bearer <valid JWT>                                           {"roleChain":["FINANCE","EMPLOYEE"],"grantedBy":{"product:read":"EMPLOYEE","refund:approve":"FINANCE"}}   REAL, tested
+  (session /                                                                                                                                                                                                                               
+  role chain)                                                                                                                                                                                                                              
+
+  Frontend →     GET                                 q=headphnes (optional category, minPrice, maxPrice, minRating, sort)        {"correctedQuery":"headphones","products":[…approved…],"priceRange":{"min":4000,"max":195000}}            REAL, tested
+  E2 + E1        /api/catalog/products?q=headphnes                                                                                                                                                                                         
+  (search)                                                                                                                                                                                                                                 
+
+  Frontend →     PATCH /api/catalog/products/:id     {"price":1500,"stock":0} as the owning seller                               {"product":{"stock":0,"status":"SOLD_OUT"}}; another seller's product → 403 NOT_OWNER                     REAL, tested
+  E2 + E1                                                                                                                                                                                                                                  
+  (ownership)                                                                                                                                                                                                                              
+
+  Frontend → E2  PATCH /api/ops/stock/:id            {"stock":25} as warehouse staff                                             {"product":{"stock":25}}; price change attempt → 403                                                      REAL, tested
+  (warehouse                                                                                                                                                                                                                               
+  stock)                                                                                                                                                                                                                                   
+
+  Frontend → E2  PUT /api/admin/categories/:id       {"name":"Electronics","parentId":2} as admin                                409 {"error":"CYCLE"}; seller calling POST /api/admin/categories → 403                                    REAL, tested
+  (category                                                                                                                                                                                                                                
+  tree)                                                                                                                                                                                                                                    
+
+  Frontend → E2  PUT /api/seller/shop; POST          {"slug":"nilgiri-goods",…} as seller1; raw text sent as image/png           409 SLUG_TAKEN; 400 (file is not a PNG, JPG or WebP)                                                      REAL, tested
+  (shop)         /api/seller/shop/logo                                                                                                                                                                                                     
+
+  Frontend → E2  GET /api/seller/stats; GET          Bearer token of seller1 / admin                                             Seller: 6 own products, status counts, sales {"available":false}. Overview: 200 for admin, 403 for seller REAL, tested
+  (dashboards)   /api/admin/overview                                                                                                                                                                                                       
+
+  E2 → payment   Payment interface                   Designed only                                                               Not built                                                                                                 MOCK planned
+  simulator                                                                                                                                                                                                                                (Sprint 3)
+  ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Evidence filename / repository link:
+__________________________________________________
+
+6. Database, State and Transaction Implementation
+
+Complete where applicable. Record table/collection updates, valid state
+transitions and rollback/conflict behaviour.
+
+  --------------------------------------------------------------------------
+  Engine         Operation /    Expected       Actual         Proof
+                 state          change         observed       
+                                               change         
+  -------------- -------------- -------------- -------------- --------------
+  E2 + E3        Product stock: Stock 0        Status changed TC-E2-02
+                 APPROVED →     changes status to SOLD_OUT    
+                 SOLD_OUT →     to SOLD_OUT;   and left the   
+                 APPROVED       restocking     storefront;    
+                                restores       restocking     
+                                APPROVED       restored       
+                                               APPROVED       
+
+  E2 + E3        Invalid price  Negative price 400 with both  TC-E2-03
+                 / stock update and fractional field errors;  
+                                stock rejected original price 
+                                without        unchanged      
+                                modifying                     
+                                records                       
+
+  E2 + E1 + E3   Warehouse      Warehouse may  Stock 200;     TC-E2-04
+                 stock update   change stock   price 403      
+                                but not price                 
+
+  E3             Database       Reject         CHECK, UNIQUE  TC-E3-01 to
+                 integrity      negative       and FOREIGN    TC-E3-03
+                 constraints    stock,         KEY rejected   
+                                duplicate      all three      
+                                email, product                
+                                for a missing                 
+                                seller                        
+
+  E3             Permission     Atomic;        Invalid id     TC-E3-04
+                 grant/revoke   failure rolls  caused FK      
+                 transaction    back           error;         
+                                everything     rollback       
+                                               restored the   
+                                               original count 
+
+  E2 + E3        Category tree  Loop refused;  409 CYCLE; 409 TC-BG-04,
+                 changes        category in    IN_USE; empty  TC-BG-05
+                                use cannot be  category       
+                                deleted; empty deleted with   
+                                one can        204            
+
+  E3             Replace a      1–8 existing   Product listed TC-BG-01,
+                 product's      categories;    under all its  TC-BG-02
+                 categories     old links      categories;    
+                                replaced in    parent filter  
+                                one            includes       
+                                transaction    children       
+
+  E2 + E3        Shop web       Second shop    409            TC-BG-09
+                 address        cannot take an SLUG_TAKEN,    
+                 uniqueness     existing slug  nothing saved  
+  --------------------------------------------------------------------------
+
+Evidence filename / repository link:
+__________________________________________________
+
+7. Concurrency, Security and Data Movement
+
+Record the implemented behavior for applicable mechanisms, or justify
+why a mechanism is not applicable.
+
+  -------------------------------------------------------------------------------
+  Check            Engine        Implementation / decision   Test or proof
+  ---------------- ------------- --------------------------- --------------------
+  Concurrent stock E1 + E2 + E3  Designed: lock stock rows   Planned for Sprint
+  access                         with SELECT … FOR UPDATE in 3; no concurrency
+                                 ascending product_id order  test run yet.
+                                 inside a transaction (no    
+                                 oversell, no deadlock). Not 
+                                 built: checkout does not    
+                                 exist yet.                  
+
+  Concurrent role  E1 + E3       Known gap: two admins       Gap recorded; fix
+  changes                        moving roles at the same    planned.
+                                 instant could both pass the 
+                                 loop check. Safety net:     
+                                 roles in a loop get no      
+                                 permissions (fail closed).  
+                                 Planned fix: one MySQL      
+                                 named lock (GET_LOCK)       
+                                 around check + save.        
+
+  Authentication   E1 + E3       JWT HS256, 2 h, carries     Role-change and
+  and session                    user id + token version     session-revocation
+  security                       only; user and role re-read tests; D-12 browser
+                                 on every request; logout,   retest (old token →
+                                 password change and         401).
+                                 deactivation revoke old     
+                                 tokens; one account per     
+                                 browser, old token revoked  
+                                 on a new sign-in.           
+
+  SQL injection    E2 + E3       All queries use ?           TC-E3-05: ' OR 1=1
+  prevention                     placeholders; FULLTEXT      -- returns 200 with
+                                 operators removed before    zero products.
+                                 MATCH.                      
+
+  Password and     E1 + E3       bcrypt cost 10; per-IP 30   Lockout tests: lock
+  brute-force                    failures / 15 min; 15-min   429; known device
+  protection                     lock after 5 wrong          200; tampered cookie
+                                 passwords from unknown      429.
+                                 devices; signed httpOnly    
+                                 device cookie, password     
+                                 still required.             
+
+  File upload      E4 + E2       Seller-only route; raw      TC-BG-10: text file
+  security                       bytes, 2 MB limit; type     as image/png → 400.
+                                 checked by magic bytes;     
+                                 server-chosen file name; no 
+                                 directory listing.          
+
+  Secure data      E4 + E1 + E3  JSON over HTTP locally,     TC-E4-03 (headers),
+  transfer and                   HTTPS from the host when    TC-E4-04 (oversized
+  HTTP protection                deployed; HSTS, CSP and     body).
+                                 Secure cookies in           
+                                 production; server refuses  
+                                 to start with weak          
+                                 JWT_SECRET or empty DB      
+                                 password; nosniff, DENY,    
+                                 Referrer-Policy;            
+                                 X-Powered-By removed.       
+  -------------------------------------------------------------------------------
+
+Checks to consider: simultaneous updates; transaction rollback;
+role-based access; malformed input; safe error handling; Zero-Copy or
+justified normal copying.
+
+Evidence filename / repository link:
+__________________________________________________
+
+8. Build, Run and Git Evidence
+
+A reviewer should be able to start the module and observe its result.
+
+  ----------------------------------------------------------------------------------------------------------------------------
+  Engine            Run steps /       Observed output                             Commit / branch / tag
+                    command                                                       
+  ----------------- ----------------- ------------------------------------------- --------------------------------------------
+  All engines       Start MySQL       API on :4000 ("permission cache ready: 7    v4: caae600; Sprint 2: commit 950102e · main
+                    (XAMPP) → npm     roles"), Vite website on :5173; site at     · github.com/texurytiger/MIniproject-5th-sem
+                    install → npm run http://localhost:5173                       
+                    db:reset → npm                                                
+                    run dev                                                       
+
+  All engines       Keep npm run dev  50 tests, 50 pass, 0 fail (log:             commit 950102e · main ·
+  (tests)           running → npm run evidence/sprint2/test-all-2026-11-23.txt)   github.com/texurytiger/MIniproject-5th-sem
+                    test:all                                                      
+
+  E1                Admin console →   17 of 18 live scenarios pass; "staff portal commit 950102e · main ·
+                    Self-test page    without a role" still expects the old 400   github.com/texurytiger/MIniproject-5th-sem
+                                      after D-14 (defect D-17, fix not in this    
+                                      commit)                                     
+
+  E4 (production    npm run build →   One server on one port serving API and      commit 950102e · main ·
+  build)            npm start         built website                               github.com/texurytiger/MIniproject-5th-sem
+  ----------------------------------------------------------------------------------------------------------------------------
+
+Evidence filename / repository link:
+__________________________________________________
+
+9. Testing — Mandatory Test Case Register
+
+Test only the parts you have implemented. For each engine include a
+normal case, a boundary/invalid case and at least one relevant failure
+case. Add concurrency, transaction, security, API and performance checks
+where applicable. Never leave the “actual result” empty for a test
+marked Pass.
+
+  ------------------------------------------------------------------------------------------------------
+  Test ID /  FR ID / test     Input / precondition         Expected       Actual result       Pass /
+  Engine     type                                          result                             Fail
+  ---------- ---------------- ---------------------------- -------------- ------------------- ----------
+  E1-01      FR-02 /          Valid staff login; wrong     Correct logins All 11 subtests     Pass
+             Authentication   password; unknown email;     succeed with   passed: generic     
+             (11 subtests)    finance on admin page;       the role read  BAD_CREDENTIALS,    
+                              finance on seller page;      from the       WRONG_PORTAL (with  
+                              admin on staff page; staff   account; every portalHint),        
+                              page with no role (finance,  wrong case     ROLE_MISMATCH on    
+                              warehouse); staff page       gets the right the seller page,    
+                              ignores a sent role;         401 reason     INACTIVE;           
+                              customers, sellers and                      finance/warehouse   
+                              admins refused on staff                     signed in with no   
+                              page; inactive account                      role sent           
+
+  E1-02      FR-01 /          Register with role ADMIN,    Registration   HTTP 201 with       Pass
+             Registration     duplicate email and invalid  always creates CUSTOMER; duplicate 
+                              name/email/password.         CUSTOMER;      returned 409;       
+                                                           duplicate and  invalid inputs      
+                                                           invalid inputs returned 400.       
+                                                           rejected.                          
+
+  E1-03      FR-07/08 /       Login as FINANCE and         FINANCE        Chain returned      Pass
+             Normal           retrieve role chain and      inherits       FINANCE → EMPLOYEE; 
+                              permissions.                 permissions    product:read        
+                                                           from EMPLOYEE. granted by EMPLOYEE 
+                                                                          and refund:approve  
+                                                                          by FINANCE.         
+
+  E1-04      FR-09 / Security Anonymous request, forged    Unauthorized   Anonymous/forged    Pass
+             failure          JWT, CUSTOMER accessing      and ungranted  token returned 401; 
+                              admin audit and CEO          access must be unauthorized access 
+                              permission check.            denied.        returned 403 or     
+                                                                          DENY /              
+                                                                          NO_PERMISSION.      
+
+  E1-05      FR-10 /          SELLER #3 updates own        Own product    Own update returned Pass
+             Ownership        product and another seller's allowed;       200; other seller's 
+                              product.                     another        update returned 403 
+                                                           seller's       NOT_OWNER.          
+                                                           product                            
+                                                           rejected.                          
+
+  E1-06      FR-07 / Boundary Attempt role-tree cycle and  Cycles and     Cycle returned 409  Pass
+                              self-role modification.      self-role      CYCLE; self-role    
+                                                           changes        change returned     
+                                                           rejected.      403.                
+
+  E1-07      Role management  Change WAREHOUSE_STAFF       Updated role   Existing token      Pass
+             / Integration    account to FINANCE using     permissions    immediately         
+                              ADMIN.                       apply on the   received FINANCE    
+                                                           next request.  permissions.        
+
+  E1-08      Session security Logout and deactivate a      Existing JWT   Old tokens returned Pass
+             / Failure        signed-in user.              sessions must  HTTP 401 after      
+                                                           become         logout and          
+                                                           invalid.       deactivation.       
+
+  E1-09      Login protection Enter five incorrect         Account should Subsequent          Pass
+             / Boundary       passwords from an unknown    be locked for  correct-password    
+                              device.                      new devices    login returned HTTP 
+                                                           for 15         429 LOCKED.         
+                                                           minutes.                           
+
+  E1-10      Login protection Lock an account, then try    Attacker is    Tampered cookie     Pass
+             / Security       tampered and valid           blocked;       returned 429;       
+                              trusted-device cookies.      legitimate     genuine trusted     
+                                                           trusted device device returned     
+                                                           can access the 200.                
+                                                           account.                           
+
+  E1-11      Login protection Use a valid trusted-device   Trusted device Login returned HTTP Pass
+             / Failure        cookie with an incorrect     must still     401.                
+                              password.                    require the                        
+                                                           correct                            
+                                                           password.                          
+
+  E1-12      FR-11 / Audit    Trigger authorization        Every decision Audit contained     Pass
+                              failures and inspect the     recorded       NOT_OWNER,          
+                              audit log                                   NO_PERMISSION,      
+                                                                          WRONG_PORTAL,       
+                                                                          BAD_CREDENTIALS     
+                                                                          rows with user, IP  
+                                                                          and time            
+
+  E1-13      Search / Normal  Search using misspelled      Search should  Corrected query     Pass
+                              query headphnes.             correct the    returned headphones 
+                                                           spelling and   and matching        
+                                                           return         products.           
+                                                           matching                           
+                                                           products.                          
+
+  TC-E2-01   E2 / Normal      Request storefront product   Only APPROVED  All returned        Pass
+                              listing.                     products       products had        
+                                                           should appear. APPROVED status.    
+
+  TC-E2-02   E2 / State       SELLER changes own approved  Stock 0 →      Product became      Pass
+             transition       product stock to 0 and then  SOLD_OUT;      SOLD_OUT and        
+                              restocks it.                 restocking →   disappeared from    
+                                                           APPROVED.      listing; restocking 
+                                                                          restored APPROVED.  
+
+  TC-E2-03   E2 / Invalid     Submit price = -5 and stock  Invalid values HTTP 400 with       Pass
+             input            = 1.5.                       rejected with  field-specific      
+                                                           HTTP 400;      errors; original    
+                                                           database       price remained      
+                                                           values         unchanged.          
+                                                           unchanged.                         
+
+  TC-E2-04   E2 /             WAREHOUSE_STAFF updates      Stock          Stock update        Pass
+             Authorization    stock and attempts to update correction     returned 200; price 
+             failure          price.                       allowed; price update returned     
+                                                           modification   403.                
+                                                           denied.                            
+
+  TC-E3-01   E3 / Boundary    Execute SQL update with      CHECK          Database rejected   Pass
+                              stock = -1.                  constraint     the update with a   
+                                                           rejects        constraint error.   
+                                                           negative                           
+                                                           stock.                             
+
+  TC-E3-02   E3 / Duplicate   Insert an account using      UNIQUE         Database returned a Pass
+             data             existing email               constraint     duplicate-entry     
+                              customer@team3.test.         rejects        error.              
+                                                           duplicate                          
+                                                           email.                             
+
+  TC-E3-03   E3 / Referential Insert product with          Foreign-key    Database rejected   Pass
+             integrity        nonexistent seller ID 9999.  constraint     the insertion with  
+                                                           rejects        a foreign-key       
+                                                           insertion.     error.              
+
+  TC-E3-04   E3 / Transaction Grant permission ID 8 and    Failed         Rollback restored   Pass
+             failure          then attempt invalid         operation      the original        
+                              permission ID 99999 in the   triggers       permission count.   
+                              same transaction.            rollback of                        
+                                                           all changes.                       
+
+  TC-E3-05   E3 / Security    Search with injection-like   Input treated  API returned HTTP   Pass
+                              input ' OR 1=1 --.           as plain text; 200 with zero       
+                                                           no SQL         products.           
+                                                           injection or                       
+                                                           server error.                      
+
+  TC-E4-01   E4 / Invalid API Send malformed JSON          HTTP 400 with  HTTP 400 BAD_JSON   Pass
+             request          {"email": to login API.      BAD_JSON in    with an error       
+                                                           standard error message.            
+                                                           format.                            
+
+  TC-E4-02   E4 / API         Request nonexistent API      HTTP 404 JSON  HTTP 404 NOT_FOUND; Pass
+             boundary         endpoint /does-not-exist.    response with  response was JSON,  
+                                                           NOT_FOUND.     not HTML.           
+
+  TC-E4-03   E4 / Security    Request /health and inspect  Security       nosniff and         Pass
+                              response headers.            headers        X-Frame-Options     
+                                                           present and    DENY present;       
+                                                           X-Powered-By   X-Powered-By        
+                                                           absent.        absent.             
+
+  TC-E4-04   E4 /             Send approximately 120 KB    Oversized body Test verified a 4xx Pass
+             Request-size     JSON request body.           rejected with  response; D-06 maps 
+             boundary                                      a 4xx          oversized bodies to 
+                                                           response.      HTTP 413 TOO_LARGE. 
+
+  E1-14      FR-03 / Session  Finance signed in tab 1;     Tab 2 shows    Gate shown; old     Pass
+             (browser check)  open /admin/login in tab 2;  "already       token 401; tab 1    
+                              sign out and switch to admin signed in";    moved to the admin  
+                                                           old finance    session (Playwright 
+                                                           token          run, D-12)          
+                                                           rejected; tab                      
+                                                           1 follows the                      
+                                                           switch                             
+
+  TC-BG-01   FR-13 / Normal   Product 2 in electronics and Product listed categories =        Pass
+                              audio; filter audio          in both        [audio,             
+                                                                          electronics];       
+                                                                          product 2 returned  
+                                                                          for audio           
+
+  TC-BG-02   FR-15 / Normal   Filter home vs furniture     Child results  Every furniture     Pass
+                                                           are a subset   product also        
+                                                           of parent      returned for home   
+                                                           results                            
+
+  TC-BG-03   FR-15 / Invalid  minPrice=9000&maxPrice=100   400            First run: 200      Pass
+                                                                          (defect D-11);      (retest)
+                                                                          after fix: 400      
+
+  TC-BG-04   FR-13 / Boundary Move Electronics under its   409 CYCLE      409 CYCLE, nothing  Pass
+                              child Audio                                 saved               
+
+  TC-BG-05   FR-13 / Failure  Delete a category in use;    409 IN_USE;    409 IN_USE; new     Pass
+                              create and delete an empty   204            empty category      
+                              one                                         deleted 204         
+
+  TC-BG-06   FR-09 / Security Seller calls POST            403            403                 Pass
+                              /api/admin/categories                                           
+
+  TC-BG-07   FR-10 /          Seller 3 re-categorises      403            403                 Pass
+             Ownership        seller 4's product 3                                            
+
+  TC-BG-08   FR-13 / Normal   GET /api/shops/kavya-crafts  200 with shop  200, name "Kavya    Pass
+                                                           name           Crafts"             
+
+  TC-BG-09   FR-13 /          Seller 1 takes slug          409 SLUG_TAKEN 409 SLUG_TAKEN      Pass
+             Duplicate        nilgiri-goods                                                   
+
+  TC-BG-10   Security /       Plain text sent as image/png 400            400 (magic bytes do Pass
+             Upload           to /seller/shop/logo                        not match)          
+
+  TC-BG-11   FR-09 / Security Customer calls PUT           403            403                 Pass
+                              /api/seller/shop                                                
+
+  TC-BG-12   FR-12 / Normal   Seller 1 GET                 6 own          6 products;         Pass
+                              /api/seller/stats            products;      sales.available =   
+                                                           sales marked   false               
+                                                           pending                            
+
+  TC-BG-13   FR-12 / Security Seller then admin GET        Seller 403;    403 / 200 with      Pass
+                              /api/admin/overview          admin 200      usersByRole         
+  ------------------------------------------------------------------------------------------------------
+
+Example: TC-E1-03 | E1 scheduler | Last available lab slot requested
+twice at the same time | Only one booking succeeds | Observed: one
+booked, other rejected | Pass. This example applies only if that
+functionality has been implemented.
+
+Evidence filename / repository link:
+__________________________________________________
+
+10. Testing — Test Execution Evidence
+
+Attach actual screenshots of terminal output, unit-test runner, API
+response, database state or log. Show enough detail to repeat the test.
+A screenshot of the interface without the tested input is insufficient.
+
+  -------------------------------------------------------------------------------------------------------------------------------------
+  Test ID              How test was run         Evidence file / link                       Date / commit
+  -------------------- ------------------------ ------------------------------------------ --------------------------------------------
+  E1                   Start API, then npm      tests/e1.test.js;                          23 Nov 2026; commit 950102e · main ·
+  (tests/e1.test.js)   test. Runs against the   evidence/sprint2/test-all-2026-11-23.txt   github.com/texurytiger/MIniproject-5th-sem
+                       live API and database.                                              
+
+  TC-E2-01 to TC-E4-04 Start API, npm run       tests/engines.test.js;                     23 Nov 2026
+  (13 tests)           test:engines             evidence/sprint2/test-all-2026-11-23.txt   
+
+  TC-BG-01 to TC-BG-13 Start API, node --test   tests/baguette.test.js;                    23 Nov 2026
+                       tests/baguette.test.js   evidence/sprint2/test-all-2026-11-23.txt   
+                       (included in test:all)                                              
+
+  E1-14 and UI checks  Playwright browser       Screenshots (team folder); D-12, D-13      22–23 Nov 2026
+                       scripts: multi-tab       retests                                    
+                       sign-in switch, staff                                               
+                       sign-in, Shop menu with                                             
+                       the API blocked for 2 s,                                            
+                       screenshots at 6 widths                                             
+
+  Complete suite: 50   npm run db:reset → npm   evidence/sprint2/test-all-2026-11-23.txt   23 Nov 2026
+  tests                run dev → npm run        (50 pass, 0 fail)                          
+                       test:all                                                            
+  -------------------------------------------------------------------------------------------------------------------------------------
+
+Test log: evidence/sprint2/test-all-2026-11-23.txt (50 tests, 50 pass, 0
+fail). PASTE TEST SCREENSHOT HERE.
+
+________________________________________________________________________________
+
+________________________________________________________________________________
+
+________________________________________________________________________________
+
+Evidence filename / repository link:
+__________________________________________________
+
+11. Defect, Correction and Retest Register
+
+A failed test is useful evidence. Do not delete it after fixing the
+error. Keep the original failure, correction reference and new result.
+
+  -----------------------------------------------------------------------------------------------------------------------------
+  Defect ID /     Observed problem               Cause / correction Fix commit                                   Retest ID /
+  failed test                                                                                                    result
+  --------------- ------------------------------ ------------------ -------------------------------------------- --------------
+  D-01, D-02 –    Account was not locked after   Corrected time     Fixed in v4; exact fix commit not specified. Lockout after
+  Lockout tests   five wrong passwords; another  comparison using                                                5 wrong
+                  case locked on the fourth      MySQL NOW() and                                                 passwords –
+                  attempt.                       fixed the                                                       Pass.
+                                                 threshold                                                       
+                                                 calculation                                                     
+                                                 considering                                                     
+                                                 MySQL's                                                         
+                                                 left-to-right                                                   
+                                                 UPDATE evaluation.                                              
+
+  D-03, D-07 –    API connection failures and    npm run dev now    Fixed in v4; exact fix commit not specified. Manual
+  Manual server   database login errors returned starts both API                                                 correction
+  tests           HTTP 500 instead of meaningful and frontend;                                                   recorded as
+                  503 errors.                    proxy returns 503                                               fixed. No
+                                                 SERVER_DOWN;                                                    dedicated
+                                                 database                                                        retest ID
+                                                 connection errors                                               specified.
+                                                 map to 503                                                      
+                                                 DB_DOWN.                                                        
+
+  D-04 – Security Attackers could lock           Introduced per-IP  Fixed in v4; exact fix commit not specified. Known-device
+  review          legitimate users out by        failure limits and                                              lockout tests
+                  repeatedly entering wrong      account locking                                                 – genuine
+                  passwords.                     only for unknown                                                device 200,
+                                                 devices, with                                                   tampered
+                                                 signed                                                          cookie 429 –
+                                                 trusted-device                                                  Pass.
+                                                 cookies.                                                        
+
+  D-05, D-06 –    Injection-like search input    Sanitized FULLTEXT Fixed post-v4; exact fix commit not          TC-E3-05 and
+  TC-E3-05,       and oversized 120 KB requests  search operators   specified.                                   TC-E4-04 –
+  TC-E4-04        caused HTTP 500 errors.        before MATCH;                                                   Pass.
+                                                 mapped oversized                                                
+                                                 request bodies to                                               
+                                                 HTTP 413                                                        
+                                                 TOO_LARGE.                                                      
+
+  D-08, D-09,     ADMIN incorrectly received     Excluded the two   Fixed 16 November 2026; exact commit not     Role review
+  D-10 – Role     order:create and               permissions for    specified.                                   and UI
+  review / test   payment:create; Finance saw    ADMIN; corrected                                                corrections
+  execution       incorrect Orders-tab text; npm Finance-specific                                                recorded; npm
+                  run test:all failed on Node    text; changed test                                              run test:all –
+                  22.                            script to                                                       34/34 Pass.
+                                                 explicitly run                                                  
+                                                 both test files                                                 
+                                                 sequentially.                                                   
+
+  D-01, D-02 –    Account was not locked after   Corrected time     Fixed in v4; exact fix commit not specified. Lockout after
+  Lockout tests   five wrong passwords; another  comparison using                                                5 wrong
+                  case locked on the fourth      MySQL NOW() and                                                 passwords –
+                  attempt.                       fixed the                                                       Pass.
+                                                 threshold                                                       
+                                                 calculation                                                     
+                                                 considering                                                     
+                                                 MySQL's                                                         
+                                                 left-to-right                                                   
+                                                 UPDATE evaluation.                                              
+
+  D-11 · TC-BG-03 A minimum price higher than    Missing            commit 950102e · main ·                      TC-BG-03 →
+                  the maximum                    cross-field check; github.com/texurytiger/MIniproject-5th-sem   400, Pass;
+                  (minPrice=9000&maxPrice=100)   added "maximum                                                  suite 47/47 at
+                  was accepted with 200          must be at least                                                the time
+                                                 the minimum" to                                                 
+                                                 the validator in                                                
+                                                 catalog routes                                                  
+
+  D-12 · manual   Signing in to a second account Sign-in now        commit 950102e · main ·                      E1-14 browser
+  multi-account   left the first token valid,    revokes the        github.com/texurytiger/MIniproject-5th-sem   run: old token
+  check           and an open tab kept showing   existing token on                                               401, other tab
+                  the old account while sending  the server first;                                               follows, Pass
+                  the new token                  "already signed                                                 
+                                                 in" gate on every                                               
+                                                 sign-in page; tabs                                              
+                                                 re-sync through                                                 
+                                                 the storage event                                               
+
+  D-13 · Shop     Shop menu showed only "Shop    Categories loaded  commit 950102e · main ·                      Playwright
+  menu            everything" when the page      once and a failure github.com/texurytiger/MIniproject-5th-sem   with the API
+                  opened before the API was      was swallowed; now                                              blocked for 2
+                  ready                          retried after 3,                                                s: 0 links,
+                                                 6, 12 s and on                                                  then 9 after
+                                                 every page change                                               retry, Pass
+
+  D-14 · staff    Staff page still used a team   Picker removed;    commit 950102e · main ·                      E1-01 staff
+  sign-in         picker although decision 17    server reads the   github.com/texurytiger/MIniproject-5th-sem   subtests (4
+  (decision 17)   said the role comes from the   role from the                                                   new) Pass;
+                  account                        account and                                                     suite 50/50
+                                                 accepts only                                                    
+                                                 staff_login roles                                               
+
+  D-15 · favicon  Stray text "t3 />" visible at  Broken favicon     commit 950102e · main ·                      Screenshots of
+                  the top-left of every page     line in index.html github.com/texurytiger/MIniproject-5th-sem   all pages: no
+                                                 left by an earlier                                              stray text,
+                                                 edit; line                                                      Pass
+                                                 replaced                                                        
+
+  D-16 ·          Architecture explorer pages    Pages checked line HTML files updated 23 Nov                    Every flow
+  documentation   said search goes through       by line against                                                 replayed in a
+                  guard, staff page has a role   the code and                                                    browser, no
+                  picker, wrong edit limits and  corrected                                                       errors, Pass
+                  wrong API paths (18 errors)                                                                    
+
+  D-17 ·          After D-14 the Self-test page  Check to be        Open: fix prepared, not yet in the           Retest
+  Self-test page  still expected the staff page  rewritten: "Staff  repository                                   pending: rerun
+                  to refuse a sign-in with no    portal takes the                                                the Self-test
+                  role (400), so that check      role from the                                                   page after the
+                  would show red although the    account",                                                       fix is
+                  server was right               expecting 200 as                                                committed
+                                                 FINANCE                                                         
+  -----------------------------------------------------------------------------------------------------------------------------
+
+Evidence filename / repository link:
+__________________________________________________
+
+12. Engine Readiness and Remaining Work
+
+Record clearly what exists and what does not. At Gate 3, the core
+mandatory technical responsibility of your assigned engine must be
+implemented, runnable and tested. Mocks/stubs or deferred work are
+acceptable only for external dependencies, cross-engine integration
+points, or approved challenge/stretch scope, and must be clearly
+identified.
+
+  -------------------------------------------------------------------------------------------------------------
+  Engine ID    Works now                         Mocked / incomplete       Not yet tested Sprint 3 dependency
+  ------------ --------------------------------- ------------------------- -------------- ---------------------
+  E1 · Access  Sign-in on 5 pages (staff role    None mocked.              Two admins     lockedTransaction()
+               from account), JWT sessions with                            changing roles for checkout stock;
+               revocation, one account per                                 at the same    GET_LOCK around role
+               browser, DFS permission cache,                              instant; load  changes.
+               authorize() with ownership,                                 testing.       
+               lockout, audit log, admin tools,                                           
+               typo search. All E1 tests pass.                                            
+
+  E2 · Catalog Product status rules, seller      Catalog code still in     Approval       Write Product,
+  rules        price/stock/categories/featured   server/engines/catalog/   transition     Category, Shop,
+               with ownership, warehouse stock,  (temporary E2 location).  through a UI   Catalog classes;
+               approval API, category tree,      No OOP classes yet.       (no approve    product
+               shops with image upload, seller                             button yet).   create/delete.
+               insights, admin overview.                                                  
+               TC-E2-01..04 and TC-BG tests                                               
+               pass.                                                                      
+
+  E2 · Orders, Permissions defined; tables       Order/payment/refund      All order,     Resolve OD-01 to
+  payments,    created empty (T-13).             classes, state machines,  payment and    OD-10; align table
+  refunds                                        mock payment simulator,   refund         columns with the team
+                                                 routes and UI not built.  scenarios.     design.
+
+  E3 ·         9 tables in use with constraints, None mocked.              Large data     Migrations; indexes
+  Database     transactions, FULLTEXT; 9 Sprint                            volumes        for paging; hosted DB
+               3 tables created; data-access                               (10,000+       and backups.
+               layer is the only code touching                             products, 1M   
+               MySQL. TC-E3-01..05 pass.                                   audit rows).   
+
+  E4 · Web     Request pipeline, error format,   Sales charts are drawn    Deployed       Checkout pages;
+  layer and    validation, headers, uploads,     but empty ("No sales      environment;   paging; deployment.
+  frontend     HTTPS-ready config, BAGUETTE      yet") until orders exist. load testing.  
+               frontend for customers, sellers,                                           
+               staff and admins. TC-E4-01..04                                             
+               pass.                                                                      
+  -------------------------------------------------------------------------------------------------------------
+
+Evidence filename / repository link:
+__________________________________________________
+
+13. Requirements → Code → Partial Test Mapping
+
+Show how a requirement moves from approved Sprint 1 design into actual
+code and a real test result.
+
+  ----------------------------------------------------------------------------
+  FR ID       Engine / code        Test ID         Result        Gap / action
+              reference                                          
+  ----------- -------------------- --------------- ------------- -------------
+  FR-01       E1/E3 ·              FR-01 register  Pass          None
+              routes.auth.js POST  test                          
+              /register; users                                   
+              table                                              
+
+  FR-02       E1 · routes.auth.js  E1-01 (11       Pass          None
+              POST /login (5       subtests)                     
+              pages, staff role                                  
+              from account)                                      
+
+  FR-03,      E1 · session.js      Session         Pass          None
+  FR-06       identify();          revocation                    
+              token_version;       test; E1-14                   
+              AuthContext one                                    
+              account per browser                                
+
+  FR-07,      E1 ·                 E1-03, E1-06,   Pass          None
+  FR-08       permissionCache.js   E1-07                         
+              (DFS),                                             
+              routes.admin.js                                    
+
+  FR-09,      E1 · authorize.js,   E1-04, E1-05,   Pass          None
+  FR-10       guard();             TC-BG-06, 07,                 
+              ownerOfProduct       11                            
+
+  FR-11       E1/E3 · authorize.js E1-12           Pass          None
+              audit insert;                                      
+              audit_log                                          
+
+  FR-12       E1 · /admin/report,  TC-BG-12,       Pass          Verify FR
+              matrix; E2           TC-BG-13;                     number
+              dashboards           Self-test                     against S1
+                                                                 (OD-21)
+
+  FR-13       E2 ·                 TC-E2-01..04,   Pass          Move into E2
+              catalog/routes.js    TC-BG-01, 04,                 classes
+              (status rules,       05, 08, 09                    (T-16);
+              categories, shops)                                 verify FR
+                                                                 number
+                                                                 (OD-21)
+
+  FR-14       E1 ·                 E1-13           Pass          S1 numbering:
+              e1-search/typo.js                                  confirm
+                                                                 whether FR-14
+                                                                 is search or
+                                                                 stock locking
+                                                                 (OD-21)
+
+  FR-15       E2/E3 · storefront   TC-BG-02,       Pass          Paging
+              filters and sorts    TC-BG-03                      planned
+                                                                 (T-15)
+
+  FR-17/20,   E2 · orders,         —               Not tested    Sprint 3
+  FR-21,      payments, refunds                                  
+  FR-22,      (not built)                                        
+  FR-24                                                          
+  ----------------------------------------------------------------------------
+
+Evidence filename / repository link:
+__________________________________________________
+
+14. Weekly Progress Record — Weeks 10–13
+
+  -----------------------------------------------------------------------------------------------------------
+  Academic week           Expected output         Student completed evidence / status
+  ----------------------- ----------------------- -----------------------------------------------------------
+  Week 10                 Sprint 1 handoff,       v4 baseline (commit caae600) with E1 complete and E2/E3/E4
+                          Sprint 2 backlog, first foundations; Sprint 2 backlog written.
+                          engine code             
+
+  Week 11                 Core engine increments  E2/E3/E4 tests TC-E2-01..TC-E4-04 written; first run failed
+                          and first partial tests (evidence/sprint2/test-run-engines-first-run-FAILED.txt),
+                                                  fixed and retested.
+
+  Week 12                 Expanded modules,       D-01 to D-10 fixed and retested; 34/34 tests passing (16
+                          applicable checks,      Nov).
+                          defects and retests     
+
+  Week 13                 Gate 3 evidence pack    22–23 Nov: category tree, shops, seller insights, admin
+                          and individual engine   dashboard, staff sign-in from account, one account per
+                          demonstration           browser, Sprint 3 tables; D-11 to D-16 fixed and retested;
+                                                  50/50 tests (evidence/sprint2/test-all-2026-11-23.txt).
+                                                  Individual demos: each student to rehearse their own
+                                                  engine.
+  -----------------------------------------------------------------------------------------------------------
+
+15. Gate 3 / Review 4 Checklist
+
+  --------------------------------------------------------------------------------
+  Review check                        Yes / No / N/A
+  ----------------------------------- --------------------------------------------
+  Approved Sprint 1 design is         Yes (changes listed in §2; guide approval
+  referenced and changes documented   pending)
+
+  Working core engine increment       Partly: E1, E3, E4 yes; E2 runs and is
+  covering the mandatory approved     tested but has no OOP classes yet
+  responsibility is runnable and      
+  tested for each assigned student    
+
+  Engine run steps and actual outputs Yes
+  provided                            
+
+  Normal, boundary and failure        Yes
+  partial tests executed              
+
+  Additional                          Yes for state, security and API; concurrency
+  state/concurrency/security/API      and load not tested
+  tests completed where applicable    
+
+  Actual results, failures,           Yes
+  corrections and retests recorded    
+
+  Git history and requirement-to-test Mapping yes (§13); Git: yes, commit 950102e
+  mapping available                   on
+                                      github.com/texurytiger/MIniproject-5th-sem
+                                      (main)
+
+  Mocks, deferred work and Sprint 3   Yes
+  dependencies clearly listed         
+
+  Each student can explain and        Team to confirm after rehearsal
+  demonstrate their own engine        
+  --------------------------------------------------------------------------------
+
+Gate 3 team outcome: Pass / Revise / Resubmit. Gate 3 focuses on engine
+readiness and partial testing; full integration and final validation
+occur in Sprint 3.
+
+Evidence filename / repository link:
+__________________________________________________
+
+16. One-Page Example — Smart Campus Lab Scheduler Engine
+
+  -----------------------------------------------------------------------
+  Evidence                            Example student entry
+  ----------------------------------- -----------------------------------
+  FR                                  FR-04: avoid double booking of same
+                                      laboratory slot
+
+  Implementation                      Atomic booking operation with
+                                      uniqueness constraint for
+                                      lab/date/slot
+
+  Partial test – normal               Book free slot → success response
+                                      and booking row inserted
+
+  Partial test – boundary             Unknown lab ID → validation error,
+                                      no row inserted
+
+  Partial test – concurrency          Two simultaneous bookings for the
+                                      last free slot → one success, one
+                                      conflict
+
+  Defect/retest                       Initial duplicate booking observed;
+                                      corrected transaction logic; rerun
+                                      TC-E1-05 passed
+
+  Not yet done                        Final dashboard integration and
+                                      end-to-end multi-engine test;
+                                      planned for Sprint 3
+  -----------------------------------------------------------------------

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, tokenStore, TOKEN_KEY } from './api';
 import { cart } from '../storefront/cart';
+import { toast } from './toast';
 
 /**
  * Session state shared by every page.
@@ -11,7 +12,7 @@ const AuthContext = createContext(null);
 
 /** Where each role lands after signing in. */
 /** Every role that signs in on the staff page and works in the staff portal (/ops). */
-export const STAFF_ROLES = ['FINANCE', 'FINANCE_ASSOCIATE', 'WAREHOUSE_STAFF', 'WAREHOUSE_ASSOCIATE', 'HR', 'CUSTOMER_SUPPORT', 'CEO'];
+export const STAFF_ROLES = ['FINANCE', 'FINANCE_ASSOCIATE', 'WAREHOUSE_STAFF', 'WAREHOUSE_ASSOCIATE', 'DELIVERY_DRIVER', 'HR', 'CUSTOMER_SUPPORT', 'CEO'];
 export const homeFor = (role) => ({ ADMIN: '/admin', SELLER: '/seller' }[role] || (STAFF_ROLES.includes(role) ? '/ops' : '/'));
 
 /** Which sign-in page each role uses (shown when someone uses the wrong one). */
@@ -25,6 +26,7 @@ export const PORTALS = {
   FINANCE_ASSOCIATE: { to: '/staff/login', label: 'staff sign-in' },
   WAREHOUSE_ASSOCIATE: { to: '/staff/login', label: 'staff sign-in' },
   CUSTOMER_SUPPORT: { to: '/staff/login', label: 'staff sign-in' },
+  DELIVERY_DRIVER: { to: '/staff/login', label: 'staff sign-in' },
   ADMIN: { to: '/admin/login', label: 'admin console' },
 };
 
@@ -56,6 +58,7 @@ export function AuthProvider({ children }) {
       setMe(null);
       cart.clear();
       setNotice('Your session ended. Please sign in again.');
+      toast.info('Your session ended. Please sign in again.');
     };
     window.addEventListener('team3:unauthorized', onUnauthorized);
     return () => window.removeEventListener('team3:unauthorized', onUnauthorized);
@@ -94,7 +97,9 @@ export function AuthProvider({ children }) {
     const { token } = await api('/auth/login', { method: 'POST', body, auth: false });
     tokenStore.set(token);
     setNotice('');
-    return refresh();
+    const data = await refresh();
+    if (data && data.user) toast.ok(`Signed in as ${data.user.name}.`);
+    return data;
   }, [refresh]);
 
   const register = useCallback(async (name, email, password) => {
@@ -113,6 +118,7 @@ export function AuthProvider({ children }) {
     tokenStore.clear();
     setMe(null);
     cart.clear();
+    toast.ok('You have been signed out. See you soon!');
   }, []);
 
   const changePassword = useCallback(async (currentPassword, newPassword) => {

@@ -32,6 +32,19 @@ export function Price({ p, size }) {
 }
 
 /** Small bag button on every card: adds one to the browser cart and confirms for a moment. */
+/** − n + control. At 1 the minus becomes a bin (removes the line). */
+export function QtyStepper({ value, max = 10, onChange, size = '' }) {
+  return (
+    <div className={`qty-step ${size}`} role="group" aria-label="Quantity">
+      <button type="button" onClick={() => onChange(value - 1)} aria-label={value <= 1 ? 'Remove from cart' : 'One less'}>
+        {value <= 1 ? <Icon name="x" /> : <span>−</span>}
+      </button>
+      <output aria-live="polite">{value}</output>
+      <button type="button" onClick={() => onChange(value + 1)} disabled={value >= max} aria-label="One more" title={value >= max ? `Maximum ${max}` : ''}><span>+</span></button>
+    </div>
+  );
+}
+
 export function BagButton({ p }) {
   const [added, setAdded] = useState(false);
   if (p.status === 'SOLD_OUT' || p.stock === 0) return <span className="bag-btn off" title="Sold out"><Icon name="cart" /></span>;
@@ -40,7 +53,7 @@ export function BagButton({ p }) {
       type="button"
       className={`bag-btn ${added ? 'done' : ''}`}
       aria-label={`Add ${p.name} to bag`}
-      onClick={(e) => { e.preventDefault(); e.stopPropagation(); cart.add(p); setAdded(true); setTimeout(() => setAdded(false), 1400); }}
+      onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (cart.add(p)) { setAdded(true); setTimeout(() => setAdded(false), 1400); } }}
     >
       <Icon name={added ? 'check' : 'cart'} />
     </button>

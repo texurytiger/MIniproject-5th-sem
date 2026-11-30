@@ -6,6 +6,7 @@ import Icon from '../../../app/Icons';
 import ProductArt from '../../../storefront/ProductArt';
 import { rupees } from '../../../storefront/cart';
 import { fmtTime } from './shared';
+import { useFlash } from '../../../app/toast';
 
 const SHOP_BADGE = { PENDING: ['warn', 'Waiting for review'], APPROVED: ['allow', 'Approved'], REJECTED: ['deny', 'Rejected'] };
 const TABS = [['PENDING', 'Waiting'], ['REJECTED', 'Rejected'], ['APPROVED', 'Approved']];
@@ -14,7 +15,7 @@ const TABS = [['PENDING', 'Waiting'], ['REJECTED', 'Rejected'], ['APPROVED', 'Ap
 function SellerRow({ s, can, onChanged }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   const [busy, setBusy] = useState(false);
   const run = async (fn, ok) => {
     setBusy(true); setMsg(null);
@@ -67,7 +68,7 @@ function SellerRow({ s, can, onChanged }) {
 
 /** One listing waiting for approval. Approve is refused (409) while the seller's shop is not approved. */
 function ProductRow({ p, onChanged }) {
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   const shopOk = !p.shopStatus || p.shopStatus === 'APPROVED';
   async function approve() {
     setMsg(null);

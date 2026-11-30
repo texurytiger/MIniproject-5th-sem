@@ -72,3 +72,41 @@ Routes are data. The guard in `App.jsx` checks `public`, `roles` or `permission`
 - Refunds tab: shows the associate limit, "Escalate to officer" above it, and highlights refunds escalated to you.
 - Warehouse orders: 44px thumbnails (`.oi-thumb`, the art no longer stretches), "Mark delivered" on shipped orders, reset button removed. Logistics intake shows the seller (product owner) instead of a free-text box.
 - `STAFF_ROLES` in AuthContext lists every staff-portal role (used by `/ops`, `homeFor`, the staff sign-in page).
+
+
+## Delivery (D-DEL)
+
+- Staff portal tabs: **Delivery runs** (`delivery:read`, `DeliveryBoard.jsx`: ready orders, live route preview, assign driver + pickup time, runs list with cancel) and **My deliveries** (`delivery:read_own`, `DriverRuns.jsx`: pickup time, X of Y stops left, route, Navigate / Delivered / Could not deliver).
+- `RouteMap.jsx`: offline SVG sketch + `googleMapsLink()` directions URL.
+- Customer timeline shows "Out for delivery" and the real latest event; the invented "BlueDart / AWB TRK-T3-99214" text was removed.
+
+
+## Checkout (D-CHK)
+
+- `/checkout` → `CheckoutPage.jsx` (order:create): saved/new address, live server quote (fee by zone distance or courier), mock payment (UPI / test card / net banking), countdown while the order is reserved, retry after a declined payment, confirmation. The cart's "Proceed to buy" now opens it.
+- Account page: **Your addresses** (`AddressBook.jsx`).
+- Charts: `axisTicks()` in `charts.jsx` gives whole-number ticks for counts (no 1.25 / 3.75 units).
+- Sign-in error box no longer names the account type; it lists the three sign-in pages instead.
+
+## UI polish (30 Nov 2026)
+
+- **Line charts** (`charts.jsx` `LineChart`): hovering anywhere over a period highlights its dot and shows a label with the period and value ("Nov 26 · 5 units" or "₹…"); a `<title>` gives the same text as a native tooltip.
+- **Checkout** (`CheckoutPage.jsx`): numbered step headings, selectable address tiles, payment-method tiles (UPI / Card / Net banking), test-value note folded into a "Demo payment" expander. The confirmation page shows a small green tick, order number + method, a 4-step progress strip (Paid → Packed → Out for delivery/courier → Delivered), the items, the delivery address and "Track my order". It is built from what the checkout already had (quote + chosen address), not an extra API call.
+- **Admin Roles** (`RolesPage.jsx`): role tree with permission counts; editor shows the inheritance chain (clickable), counts (direct / inherited / total), search, "only what this role has" filter, per-resource "Select all/Clear", each permission's description, and for inherited ones which ancestor grants it. Unsaved changes are marked "adding/removing" and a sticky bar shows +N/−M with Save/Discard; switching role or changing parent with unsaved changes asks first / is disabled. Same API calls as before (no server change).
+
+## Acknowledgements, cart stepper, price range, checkout v2 (30 Nov 2026)
+
+- **Toasts** (`frontend/src/app/toast.jsx`, mounted in `main.jsx`): bottom-right pop-ups, auto-dismiss (4 s, errors 6.5 s).
+  - `api()` pops a generic acknowledgement after every successful POST/PUT/PATCH/DELETE, worded per endpoint (`ACK` table in `app/api.js`, e.g. intake confirm → "Restock accepted. Stock has been added."). Silent for sign-in, quotes, previews, order/pay (checkout says its own), access-lab checks.
+  - Pages that already set a specific message use `useFlash()` (drop-in for `useState` msg); a specific message replaces the generic one, so each action is acknowledged once.
+  - Sign-in ("Signed in as …"), sign-out ("You have been signed out"), session expiry, add/remove cart, payment success all pop. The old `alert()` calls in OpsHome/DeliveryBoard are now error toasts.
+- **Cart quantity**: `QtyStepper` (− n +; at 1 the minus is a remove ✕) in `components.jsx`. Product page: once added, "Add to cart" becomes an "In your cart" box with the stepper bound to the cart and "Go to cart"; capped at min(10, stock). Cart page uses the same stepper. "Buy now" goes straight to /checkout.
+- **Fix**: `/cart` opened directly (refresh) no longer bounces a signed-in user to login (waits for the session).
+- **Shop filter**: custom min/max price (₹) under the price bands (`PriceRange` in `SearchPage.jsx`), using the existing `minPrice`/`maxPrice` query params; rejects min > max.
+- **Checkout v2**: centred 1120 px layout, Cart → Checkout → Done progress, address cards in a grid with an "Add a new address" card, item rows with product thumbnails, dark summary card with free-shipping progress bar, tan pay button and trust notes; confirmation scrolls to top and pops "Payment received".
+
+## Fixes (30 Nov 2026, later)
+
+- Status pills (`.badge.dot`) were squashed to a 10 px box everywhere (warehouse queue, delivery runs, driver stops) by a global `.dot` rule added with the Roles legend; it is now scoped to `.perm-legend .dot`.
+- `RouteMap.jsx`: the "Warehouse" label goes on the side away from both the first stop and the dashed return line; stop labels flip left near the right edge; labels have a light outline so lines never hide them; the map is capped at 720 × 420 px.
+- Shop filter price bands (`SearchPage.jsx` `PRICE_STEPS`): Under Rs. 2k · 2k–10k · 10k–30k · Over Rs. 30k (D-PRICE).

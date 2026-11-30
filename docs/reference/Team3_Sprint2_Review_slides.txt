@@ -1,0 +1,220 @@
+<!-- Slide number: 1 -->
+Sprint 2 Review: engines built and tested
+Team 3 · RBAC e-commerce store (BAGUETTE) · Gate 3 / Review 4
+Manthan Raykar (E1) · Sohan Patil (E2) · Ayush Ojha (E3) · Kushvendra Singh Rathore (E4)
+
+### Notes:
+Introduce the team and the four subject engines. Sprint 2 = engine implementation, engine-level testing, failures found and fixed, readiness for integration.
+
+<!-- Slide number: 2 -->
+Sprint 2 in four numbers
+50 / 50
+4
+9 + 9
+16
+automated tests pass
+engines running
+database tables
+defects logged
+against the real API and MySQL
+E1 access, E2 rules, E3 data, E4 web
+9 in use, 9 created for Sprint 3
+each with a fix and a retest
+Evidence: evidence/sprint2/test-all-2026-11-23.txt · branch sprint2-baguette
+2
+
+### Notes:
+50 test results: 24 in tests/e1.test.js, 13 in tests/engines.test.js, 13 in tests/baguette.test.js. 9 tables are used by the code; 9 more (orders, payments, refunds...) are created empty for Sprint 3. Defects D-01 to D-16.
+
+<!-- Slide number: 3 -->
+Every request takes the same road
+Browser
+E4 · WT
+E1 · DAA & OS
+E2 · OOPS
+E3 · DBMS
+React page, api.js adds token
+body limit, headers, identify()
+guard → authorize(), audit
+business rules, validation
+only code that touches MySQL
+Cheap checks first: a bad request is refused before it costs a database call
+Any failure returns one JSON shape: { error, message, details }
+Public routes (browse, search) skip guard; protected routes always pass through E1
+3
+
+### Notes:
+Modular monolith: one Express server, one module per engine, one MySQL database. E4 decides how data travels, E1 who may act, E2 the rules, E3 what is stored.
+
+<!-- Slide number: 4 -->
+Sprint 2 backlog: what got done
+
+| Task | Engine | Work | Status |
+| --- | --- | --- | --- |
+| T-3 | E1 | Staff sign-in takes the role from the account | Done |
+| T-9 | E2 + E3 | Category tree, several categories per product | Done |
+| T-10 | E2 + E3 + E4 | Seller shop page with checked image upload | Done |
+| T-11 | E2 + E4 | Seller insights and admin overview dashboards | Done |
+| T-12 | E1 | One account per browser, old token revoked | Done |
+| T-13 | E3 | 9 Sprint 3 tables created with keys and constraints | Done |
+| T-15 | E3 + E4 | Search paging (24 per page) + price/rating indexes | Planned |
+| T-16 | E2 | Catalog rules moved into OOP classes | Not started |
+| T-4, T-6, T-8 | E3, E4 | Safe db:reset in production, UTC times, README | Not started |
+
+4
+
+### Notes:
+Be honest about the red rows: E2 OOP classes (T-16) are the biggest open item.
+
+<!-- Slide number: 5 -->
+E1 · DAA & OS: deciding who may do what
+Role tree → iterative DFS builds a permission map once: O(R × P); every check is one lookup, O(1)
+authorize(): deny by default, ownership (_own), fail closed; every decision audited first
+Cycle check (DFS down the subtree) before any role move: loop → 409
+Sign-in: bcrypt, JWT with token version (instant logout), IP sliding window, lock for unknown devices
+New in Sprint 2: staff role from account; one account per browser
+Typo search: trigrams + Damerau-Levenshtein (DP)
+![authorize() decision flow](Image 0)
+5
+
+### Notes:
+Owner: Manthan. Demo: Access Lab (allow/deny with reason), role move that creates a loop (409), search for "headphnes". Open gap: two admins moving roles at the same instant (fix: GET_LOCK).
+
+<!-- Slide number: 6 -->
+E2 · OOPS: the product rules
+Open item
+![Product status flow](Image 0)
+The rules work and are tested, but are written as functions. OOP classes (Product, Category, Shop, Catalog) are planned as T-16.
+
+OOP already in the code: HttpError extends Error (inheritance); data layer hides the DB pool (encapsulation); React pages built from components (composition).
+Only APPROVED products are listed; stock 0 → SOLD_OUT, restock → APPROVED
+Sellers change only their own price, stock, categories, featured
+Category tree with loop and in-use checks; shops; seller insights
+6
+
+### Notes:
+Owner: Sohan. Demo: seller sets stock to 0 → product disappears from search; another seller's product → 403 NOT_OWNER. Do not claim classes that do not exist yet.
+
+<!-- Slide number: 7 -->
+E3 · DBMS: the database protects itself
+![Database tables and links](Image 0)
+9 tables in use
+roles, permissions, role_permissions, users, audit_log, categories, products, product_categories, shops
+9 created for Sprint 3
+orders, order_items, order_status_history, transactions, refunds, invoices, stock, product_availability, product_images
+PK, UNIQUE, FK (CASCADE / SET NULL), CHECK ≥ 0, ENUM, DECIMAL money
+Many-to-many link tables; one shop per seller (PK = FK)
+Transactions: grant + revoke, replace categories: all or nothing
+? placeholders everywhere: SQL injection text finds nothing
+7
+
+### Notes:
+Owner: Ayush. Demo: TC-E3-01 (negative stock refused by CHECK even when code is bypassed), TC-E3-04 (rollback). Gaps: migrations, indexes for paging.
+
+<!-- Slide number: 8 -->
+E4 · WT: the front door and the shop window
+Pipeline: 100 KB body limit, security headers, identify(), one error format
+Validation on the server: every bad field reported at once
+Uploads: 2 MB, type checked by magic bytes, server-chosen file name
+HTTPS-ready: HSTS, CSP, refuses to start with weak secrets
+React: routes as data, guard, api.js splits errors into input / account / our side
+![BAGUETTE home page](Image 0)
+![Seller insights](Image 1)
+![Admin dashboard](Image 2)
+8
+
+### Notes:
+Owner: Kushvendra. Demo: storefront, search with filters, Seller Central, admin dashboard; broken JSON → 400 BAD_JSON; unknown route → 404 JSON.
+
+<!-- Slide number: 9 -->
+50 tests, all against the real server and database
+
+### Chart: Passing tests by file
+
+| Category | Tests |
+| --- | --- |
+| Sprint 2 features (TC-BG) | 13.0 |
+| E2/E3/E4 rules, data, web | 13.0 |
+| E1 access (e1.test.js) | 24.0 |
+
+Normal, boundary and failure case for every engine
+Security: forged token, SQL-injection text, fake image, other seller's product
+State: SOLD_OUT and back, rollback, loop refused
+Plus 18 live Self-test checks and browser checks (Playwright)
+9
+
+### Notes:
+Command: npm run db:reset, npm run dev, npm run test:all → 50 pass, 0 fail. Not done yet: load testing and same-instant concurrency tests.
+
+<!-- Slide number: 10 -->
+Failures we found, fixed and retested
+
+| Defect | What went wrong | Fix | Retest |
+| --- | --- | --- | --- |
+| D-11 | Min price above max price was accepted (found by TC-BG-03) | Cross-field check in the validator | 400 · Pass |
+| D-12 | Second sign-in left the first token valid; old tab showed old account | Revoke old token first; tabs re-sync | Old token 401 · Pass |
+| D-13 | Shop menu empty if the page opened before the API | Retry after 3, 6, 12 s | 9 links · Pass |
+| D-14 | Staff page still had a role picker (decision 17) | Role read from the account | 4 tests · Pass |
+| D-01 to D-10 | Lockout off by one, 500s instead of 503, oversized body 500, test:all on Node 22… | Fixed in v4 / 16 Nov | 34/34 then |
+
+10
+
+### Notes:
+Failed tests are kept as evidence: evidence/sprint2/test-run-engines-first-run-FAILED.txt and the retest file.
+
+<!-- Slide number: 11 -->
+Engine readiness for integration
+E1
+Ready
+Still to do: Stock locking for checkout; lock around role moves
+E2
+Partly
+Still to do: OOP classes; product create/delete; orders, payments, refunds
+E3
+Ready
+Still to do: Migrations; paging indexes; hosted DB and backups
+E4
+Ready
+Still to do: Checkout pages; paging; deployment
+11
+
+### Notes:
+"Ready" means the engine's Sprint 2 scope is implemented, runnable and tested. E2 is partly ready because the OOP structure, its core subject, is not written yet.
+
+<!-- Slide number: 12 -->
+What we have not proven yet
+No load test
+Concurrency
+Every test runs one user at a time. Next: autocannon/k6 on search, sign-in and a protected route.
+Checkout stock locking is designed, not built. Two admins moving roles at once can slip a loop (fails closed).
+Scale
+Not deployed
+Search has no paging or price index yet; uploads live on the server disk; bcryptjs blocks the main thread.
+HTTPS-ready, but only run on localhost so far.
+12
+
+### Notes:
+Saying this up front is better than being caught by a question.
+
+<!-- Slide number: 13 -->
+Sprint 3: integration and checkout
+E2 classes
+Product, Category, Shop, Catalog; then Order and Payment with state machines
+1
+Checkout
+Cart → order → mock payment, stock locked in product-id order (E1 + E2 + E3)
+2
+Scale basics
+Paging + indexes, native bcrypt, cloud storage for images
+3
+Prove it
+Load test, concurrency test for the last item, deployment over HTTPS
+4
+13
+
+### Notes:
+Order matters: E2 classes first, so checkout is built on the OOP structure.
+
+<!-- Slide number: 14 -->
+Thank you · Questions
+Live demo: npm run dev → localhost:5173 · tests: npm run test:all (50/50)

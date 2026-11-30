@@ -9,6 +9,7 @@ import { buildTree } from '../components';
 import { TABS } from './PortalLayout';
 import { Attention, BarList, CHART_COLORS as C, Donut, Kpi, LineChart, greeting, periodLabels } from './charts';
 import { SellerOrders, SellerPayments } from './SellerOrdersPayments';
+import { useFlash } from '../../app/toast';
 
 export const STATUS = {
   APPROVED: ['allow', 'Active'],
@@ -744,7 +745,7 @@ function ImagePick({ kind, url, onUploaded, disabled }) {
 function MyShop({ products, setProducts, shop, setShop, locked }) {
   const [form, setForm] = useState({ name: '', slug: '', about: '', returnPolicy: '' });
   const [errors, setErrors] = useState({});
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   const shopId = shop ? shop.sellerId : null;
   useEffect(() => {
     if (shop) setForm({ name: shop.name, slug: shop.slug, about: shop.about, returnPolicy: shop.returnPolicy });

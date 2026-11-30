@@ -3,6 +3,7 @@ import { useAuth } from '../../../app/AuthContext';
 import { api } from '../../../app/api';
 import Icon from '../../../app/Icons';
 import { fmtTime } from './shared';
+import { useFlash } from '../../../app/toast';
 
 const TYPE_BADGE = { CREATE: 'allow', PROMOTE: 'role', DEACTIVATE: 'warn', DELETE: 'deny' };
 const STATUS_BADGE = { PENDING: 'warn', APPROVED: 'allow', REJECTED: 'deny' };
@@ -13,7 +14,7 @@ function RequestRow({ q, onDone }) {
   const [mode, setMode] = useState(null);            // 'approve' | 'reject'
   const [pw, setPw] = useState('');
   const [note, setNote] = useState('');
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   const [busy, setBusy] = useState(false);
   async function send(path, body, ok) {
     setBusy(true); setMsg(null);
@@ -68,7 +69,7 @@ function StaffRow({ u, me, can, onChanged }) {
   const [mode, setMode] = useState(null);            // 'edit' | 'password'
   const [form, setForm] = useState({ name: u.name, email: u.email });
   const [pw, setPw] = useState('');
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   const self = u.id === me.user.id;
   async function run(fn, ok) {
     setMsg(null);
@@ -125,7 +126,7 @@ function StaffRow({ u, me, can, onChanged }) {
 function CreateStaff({ roles, onCreated }) {
   const blank = { name: '', email: '', roleId: '', tempPassword: '' };
   const [f, setF] = useState(blank);
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   async function submit(e) {
     e.preventDefault(); setMsg(null);

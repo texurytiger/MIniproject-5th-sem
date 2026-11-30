@@ -20,3 +20,10 @@ server/uploads/
 
 # local experimental testing sandbox
 test/
+
+# local semgrep installation & scan outputs (never push to repo)
+.semgrep-venv/
+.semgrep/
+.semgrep*
+semgrep-results.*
+semgrep/

@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture Explorer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#0b0b0c; --card:#131315; --card-2:#1a1a1d; --line:#26262a; --line-2:#34343a;
+  --text:#f4f4f5; --muted:#a1a1aa; --dim:#6b6b73;
+  --accent:#ff7a1a; --accent-soft:rgba(255,122,26,.14); --glow:rgba(255,122,26,.5);
+  --accent-2:#facc15; --accent-2-soft:rgba(250,204,21,.14);
+  --ok:#22c55e; --ok-soft:rgba(34,197,94,.14); --err:#ef4444; --err-soft:rgba(239,68,68,.14); --warn:#f59e0b;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --head:"Space Grotesk","Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+:root[data-accent="blue"]{--accent:#3b82f6;--accent-soft:rgba(59,130,246,.15);--glow:rgba(59,130,246,.55);--accent-2:#22d3ee;--accent-2-soft:rgba(34,211,238,.14)}
+*{box-sizing:border-box} [hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:13.5px;line-height:1.45}
+button{font:inherit;color:inherit}
+.app{max-width:980px;margin:0 auto;padding:18px 16px 22px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+h1{font-family:var(--head);font-size:22px;margin:0}
+.sub{color:var(--muted);margin:2px 0 0;font-size:13px}
+.theme{border:1px solid var(--line-2);background:var(--card);border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.theme i{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 12px}
+.chip{border:1px solid var(--line-2);background:var(--card);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.chip b{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.chip.on{background:var(--text);color:#0b0b0c;border-color:var(--text)} .chip.on b{color:#0b0b0c}
+
+/* diagram */
+.board{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;position:relative}
+.diagram{position:relative}
+svg.wires{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:3}
+.layer{position:relative;margin-bottom:22px}
+.layer:last-child{margin-bottom:0}
+.lh{display:flex;align-items:center;gap:8px;margin:0 2px 6px;flex-wrap:wrap}
+.lh h2{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.lh .tag{font-family:var(--mono);font-size:10.5px;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:1px 6px}
+.lh .who{font-size:11.5px;color:var(--dim)}
+.grid{display:grid;gap:8px}
+.c4{grid-template-columns:repeat(4,minmax(0,1fr))} .c3{grid-template-columns:repeat(3,minmax(0,1fr))} .c5{grid-template-columns:repeat(5,minmax(0,1fr))} .c1{grid-template-columns:1fr}
+.c6{grid-template-columns:repeat(6,minmax(0,1fr))} .c6>.node{grid-column:span 2} .c6>.node:nth-child(4),.c6>.node:nth-child(5){grid-column:span 3}
+@media (max-width:600px){.c4,.c3,.c5,.c6{grid-template-columns:repeat(2,minmax(0,1fr))} .c6>.node,.c6>.node:nth-child(n){grid-column:auto}}
+.split{display:grid;gap:10px;grid-template-columns:1fr}
+.grp{border:1px dashed var(--line-2);border-radius:12px;padding:8px}
+.grp .lh{margin-bottom:6px}
+.node{position:relative;z-index:2;text-align:left;background:var(--card-2);border:1px solid var(--line-2);border-radius:10px;padding:8px 9px;cursor:pointer;min-height:52px;display:flex;flex-direction:column;justify-content:center;gap:1px;transition:border-color .2s,box-shadow .25s,opacity .25s}
+.node:hover{border-color:var(--accent)}
+.node .t{font-weight:600;font-size:12.5px;display:flex;gap:6px;align-items:center;min-width:0}
+.node .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node .s{color:var(--dim);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st{width:7px;height:7px;border-radius:50%;flex:none;margin-left:auto}
+.st.Built{background:var(--ok)} .st.Partial{background:var(--warn)} .st.Designed{border:1.5px solid var(--dim)}
+.node.db{border-top:3px double var(--line-2)}
+.node.sel{border-color:var(--text)}
+.node.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),0 0 20px var(--glow)}
+.node.active2{border-color:var(--accent-2);box-shadow:0 0 0 3px var(--accent-2-soft)}
+.node.err{border-color:var(--err);box-shadow:0 0 0 3px var(--err-soft)}
+.node.locked::after{content:"🔒";position:absolute;right:6px;bottom:4px;font-size:11px}
+.dimmed .node:not(.hl){opacity:.25}
+.flow{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:5 5;animation:dash .7s linear infinite}
+.flow.b{stroke:var(--accent-2)}
+@keyframes dash{to{stroke-dashoffset:-20}}
+.pk{filter:drop-shadow(0 0 6px var(--glow))} .pk.wait{animation:blink .8s infinite} @keyframes blink{50%{opacity:.25}}
+.legend{display:flex;flex-wrap:wrap;gap:12px;color:var(--dim);font-size:11.5px;margin-top:10px}
+.legend span{display:inline-flex;gap:5px;align-items:center}
+
+/* scenario panel */
+.panel{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tab{flex:1;background:none;border:0;padding:10px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.tab.on{color:var(--text);border-bottom-color:var(--accent)}
+.pbody{padding:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+select{background:var(--card-2);color:var(--text);border:1px solid var(--line-2);border-radius:9px;height:32px;padding:0 8px;font:inherit;font-size:12.5px}
+.btn{border:1px solid var(--line-2);background:var(--card-2);border-radius:9px;height:32px;padding:0 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
+.btn:hover{border-color:var(--accent)} .btn.primary{background:var(--accent);border-color:var(--accent);color:#0b0b0c;font-weight:700}
+.btn.warn{color:var(--err);border-color:rgba(239,68,68,.4)} .btn.warn.on{background:var(--err-soft);border-color:var(--err)}
+.btn svg{width:13px;height:13px}
+.spacer{flex:1}
+.head2{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}
+.head2 .ic{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--accent);display:grid;place-items:center;color:var(--accent);font-family:var(--mono);font-size:11px;flex:none}
+.head2 .k{font-family:var(--mono);font-size:10.5px;color:var(--accent)}
+.head2 h3{margin:0;font-family:var(--head);font-size:17px}
+.head2 p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tg{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line-2);border-radius:6px;padding:0 6px;color:var(--muted)}
+.tg.a{color:var(--accent);border-color:var(--accent-soft);background:var(--accent-soft)} .tg.ok{color:var(--ok);border-color:var(--ok-soft);background:var(--ok-soft)}
+.cols{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px}
+@media (max-width:560px){.cols{grid-template-columns:1fr}.phone{display:none!important}}
+.phone{background:#050505;border:5px solid #222;border-radius:20px;padding:9px 8px 10px;min-height:230px;display:flex;flex-direction:column;position:relative;align-self:start}
+.phone .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:46px;height:10px;background:#222;border-radius:0 0 8px 8px}
+.phone .sb{display:flex;justify-content:space-between;font-size:9px;color:var(--dim);margin:1px 2px 9px}
+.phone .pt{font-family:var(--head);font-weight:700;font-size:12px;margin-bottom:6px}
+.pbox{border:1px solid var(--line-2);border-radius:9px;padding:7px;font-size:10.5px;color:var(--muted);transition:.3s}
+.pbox b{display:block;color:var(--text);font-size:11.5px;margin-bottom:2px}
+.pbox.ok{border-color:var(--ok);background:var(--ok-soft)} .pbox.ok b{color:var(--ok)}
+.pbox.err{border-color:var(--err);background:var(--err-soft)} .pbox.err b{color:var(--err)}
+.pbox.wait{border-color:var(--accent);background:var(--accent-soft)} .pbox.wait b{color:var(--accent)}
+.pbtn{margin-top:auto;background:var(--accent);color:#0b0b0c;border-radius:8px;text-align:center;font-weight:700;font-size:10.5px;padding:6px}
+.now{border:1px solid var(--accent);background:var(--accent-soft);border-radius:12px;padding:10px 11px;margin-bottom:12px;min-height:84px}
+.now.err{border-color:var(--err);background:var(--err-soft)}
+.now .l1{display:flex;gap:8px;align-items:flex-start}
+.m{font-family:var(--mono);font-size:10px;font-weight:700;border-radius:5px;padding:2px 5px;border:1px solid var(--line-2);color:var(--muted);flex:none;background:var(--card)}
+.m.GET,.m.POST,.m.PUT,.m.PATCH{color:var(--accent);border-color:var(--accent)} .m.SQL{color:var(--accent-2);border-color:var(--accent-2)}
+.ep{font-family:var(--mono);font-size:11.5px;flex:1;word-break:break-word}
+.code{font-family:var(--mono);font-size:11px;font-weight:700;flex:none}
+.code.ok{color:var(--ok)} .code.err{color:var(--err)} .code.info{color:var(--muted)}
+.now .note{color:var(--text);opacity:.85;font-size:12px;margin:6px 0}
+.now .idle{color:var(--muted);font-size:12.5px}
+.flowh{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+ol.steps{list-style:none;margin:0;padding:0;position:relative}
+ol.steps li{display:grid;grid-template-columns:22px auto minmax(0,1fr);gap:8px;align-items:center;padding:4px 0;position:relative;font-size:12px;color:var(--dim)}
+ol.steps li::before{content:"";position:absolute;left:10.5px;top:22px;bottom:-6px;width:1px;background:var(--line-2)}
+ol.steps li:last-child::before{display:none}
+ol.steps .n{width:22px;height:22px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font-size:10.5px;font-family:var(--mono);background:var(--card);position:relative;z-index:1}
+ol.steps .x{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ol.steps li.done{color:var(--muted)} ol.steps li.done .n{border-color:var(--accent);color:var(--accent)}
+ol.steps li.cur{color:var(--text)} ol.steps li.cur .n{background:var(--accent);border-color:var(--accent);color:#0b0b0c;box-shadow:0 0 0 4px var(--accent-soft)}
+ol.steps li.bad .n{border-color:var(--err);color:var(--err)} ol.steps li.bad.cur .n{background:var(--err);color:#fff;box-shadow:0 0 0 4px var(--err-soft)}
+ol.steps li.bad .x{color:var(--err)}
+.dt h3{margin:0;font-family:var(--head);font-size:17px}
+.dt p{margin:8px 0;color:var(--text);opacity:.9}
+.dt dl{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;margin:10px 0;font-size:12.5px}
+.dt dt{color:var(--dim)} .dt dd{margin:0}
+.dt .lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:12px 0 5px;font-weight:600}
+.lk{background:var(--card-2);border:1px solid var(--line-2);border-radius:7px;padding:3px 8px;font-family:var(--mono);font-size:11px;cursor:pointer;margin:0 5px 5px 0}
+.lk:hover{border-color:var(--accent)}
+.empty{color:var(--dim);font-size:12.5px;padding:8px 0}
+.foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--dim);font-size:11px;margin-top:12px}
+
+.stats{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 12px}
+.stat{border:1px solid var(--line-2);border-radius:999px;padding:4px 11px;font-size:12px;color:var(--muted);background:var(--card)}
+.stat b{color:var(--text);margin-right:3px}
+.stat.a{border-color:var(--accent-soft);background:var(--accent-soft);color:var(--accent)} .stat.a b{color:var(--accent)}
+.stabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:10px;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+.stabs::-webkit-scrollbar{height:6px}.stabs::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:6px}
+.stab{flex:none;display:flex;align-items:center;gap:8px;border:1px solid var(--line-2);background:var(--card);border-radius:11px;padding:8px 12px;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);position:relative;overflow:hidden}
+.stab .no{font-family:var(--mono);font-size:10.5px;border-radius:5px;padding:1px 5px;background:var(--card-2);color:var(--muted)}
+.stab .d{width:6px;height:6px;border-radius:50%;background:var(--dim)} .stab .d.b{background:var(--ok)}
+.stab:hover{border-color:var(--accent);color:var(--text)}
+.stab.on{background:var(--text);color:#0b0b0c;border-color:var(--text)} .stab.on .no{background:#0b0b0c;color:var(--text)}
+.stab .tp{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);width:0}
+.ebar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+.ebar .lab{font-size:11px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin-right:2px}
+.ebar .chip{padding:3px 9px;font-size:11.5px}
+.pline{height:3px;background:var(--line)} .pline div{height:100%;width:0;background:var(--accent);transition:width .35s}
+.auto{font-size:11px;color:var(--dim);display:inline-flex;align-items:center;gap:6px}
+.auto i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)} .auto.off i{background:var(--dim);box-shadow:none}
+@media (prefers-reduced-motion:reduce){.flow,.pk.wait{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div><h1>Architecture explorer</h1><p class="sub">Watch real requests move through the four subject engines of our RBAC e-commerce system. Pick a flow, or let it play through all of them.</p></div>
+    <button class="theme" id="theme" title="Switch accent colour"><i></i><span id="themeName">Orange</span></button>
+  </div>
+  <div class="stats"><span class="stat"><b>26</b>requirements</span><span class="stat"><b>4</b>subject engines</span><span class="stat"><b>24</b>components</span><span class="stat a"><b>7</b>live request flows</span><span class="stat"><b>4</b>runnable in code today</span></div>
+  <div class="stabs" id="stabs" role="tablist" aria-label="Request flows"></div>
+
+  <div class="board">
+    <div class="ebar"><span class="lab">Engines</span><span class="chips" id="eng" style="margin:0"></span></div>
+    <div class="diagram" id="diagram">
+      <svg class="wires" id="wires"></svg>
+      <div class="layer"><div class="lh"><h2>Presentation</h2><span class="tag">E4 · WT</span><span class="who">React + Vite</span></div><div class="grid" id="L-pres" data-c="c4"></div></div>
+      <div class="layer"><div class="lh"><h2>Communication &amp; access</h2><span class="tag">E4 · WT</span><span class="who">Express REST API</span></div><div class="grid" id="L-gate" data-c="c3"></div></div>
+      <div class="layer"><div class="lh"><h2>Core services</h2></div>
+        <div class="split">
+          <div class="grp"><div class="lh"><span class="tag">E1 · DAA &amp; OS</span><span class="who">algorithms &amp; concurrency · Manthan Raykar</span></div><div class="grid" id="L-e1" data-c="c3"></div></div>
+          <div class="grp"><div class="lh"><span class="tag">E2 · OOPS</span><span class="who">domain model &amp; rules · Sohan Patil</span></div><div class="grid" id="L-e2" data-c="c6"></div></div>
+        </div>
+      </div>
+      <div class="layer"><div class="lh"><h2>External</h2><span class="who">outside the system</span></div><div class="grid" id="L-ext" data-c="c1"></div></div>
+      <div class="layer"><div class="lh"><h2>Data</h2><span class="tag">E3 · DBMS</span><span class="who">MySQL · 9 tables in use + 9 designed for Sprint 2 · Ayush Ojha</span></div><div class="grid" id="L-data" data-c="c5"></div></div>
+    </div>
+    <div class="legend"><span><i class="st Built" style="margin:0"></i>Built</span><span><i class="st Partial" style="margin:0"></i>Partly built</span><span><i class="st Designed" style="margin:0"></i>Designed · Sprint 2</span><span>Click a box for details</span></div>
+  </div>
+
+  <div class="panel">
+    <div class="pline"><div id="pfill"></div></div>
+    <div class="tabs"><button class="tab on" data-tab="flow">Request flow</button><button class="tab" data-tab="detail">Component</button></div>
+    <div class="pbody" id="pane-flow">
+      <div class="bar">
+        <button class="btn" id="prev" aria-label="Previous flow">‹</button>
+        <button class="btn primary" id="play"></button>
+        <button class="btn" id="next" aria-label="Next flow">›</button>
+        <button class="btn" id="step" title="Next step (→)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l10-7zM17 5h2v14h-2z"/></svg>Step</button>
+        <button class="btn" id="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>Restart</button>
+        <button class="btn warn" id="variant" hidden></button>
+        <span class="spacer"></span>
+        <span class="auto" id="auto"><i></i><span>Auto-playing all flows</span></span>
+        <select id="speed" aria-label="Speed"><option value="0.6">0.5×</option><option value="1" selected>1×</option><option value="1.8">2×</option></select>
+      </div>
+      <div class="head2"><div class="ic" id="sIc">01</div><div><div class="k" id="sK"></div><h3 id="sTitle"></h3><p id="sDesc"></p><div class="tags" id="sTags"></div></div></div>
+      <div class="cols">
+        <div class="phone"><div class="notch"></div><div class="sb"><span>9:41</span><span>5G</span></div><div class="pt" id="pT"></div><div class="pbox" id="pB"><b id="pH"></b><span id="pD"></span></div><div class="pbtn" id="pBtn"></div></div>
+        <div>
+          <div class="now" id="now"></div>
+          <div class="flowh"><span id="flowName">Main flow</span><span id="count"></span></div>
+          <ol class="steps" id="steps"></ol>
+        </div>
+      </div>
+    </div>
+    <div class="pbody" id="pane-detail" hidden><div class="dt" id="detail"><div class="empty">Click any box in the diagram to see what it does, who owns it and which flows use it.</div></div></div>
+  </div>
+  <div class="foot"><span>Team 3 · KLE Technological University · FR-01 … FR-26</span><span>E1 Manthan · E2 Sohan · E3 Ayush · E4 Kushvendra</span></div>
+</div>
+<script>
+/* ======================= DATA ======================= */
+const ENG = {
+  E1: { name: "DAA & OS Engine", subj: "DAA & OS", owner: "Manthan Raykar", srn: "01FE24BCS196", frs: "FR-07, 08, 09, 12, 14, 26" },
+  E2: { name: "OOPS Engine", subj: "OOPS", owner: "Sohan Patil", srn: "01FE24BCS092", frs: "FR-13, 17/20, 21, 22, 24" },
+  E3: { name: "DBMS Engine", subj: "DBMS", owner: "Ayush Ojha", srn: "01FE24BCS211", frs: "FR-01, 10, 11, 15, 18, 19, 23, 25" },
+  E4: { name: "WT Engine", subj: "WT", owner: "Kushvendra Singh Rathore", srn: "01FE24BCS104", frs: "FR-02, 03, 04, 05, 06, 16" },
+};
+const NODES = {
+  // presentation (E4)
+  "p-login":  { L: "pres", eng: "E4", t: "Sign-in pages", s: "Customer · Seller · Staff · Admin · Register", fr: ["FR-01", "FR-02"], st: "Built",
+    d: "Five pages: customer, seller, staff, admin and register. Each page tells the server which area it is for, and the server checks that against the role stored on the account. Staff only type their email and password: their team is read from their account (no role picker). The admin page accepts only ADMIN accounts; registering always creates a CUSTOMER.",
+    p: ["Login and register forms", "Click-to-fill demo accounts on localhost"] },
+  "p-console": { L: "pres", eng: "E4", t: "Overview & Access Lab", s: "role chain, permissions, live allow / deny checks", fr: ["FR-07", "FR-08", "FR-09", "FR-10"], st: "Built",
+    d: "After sign-in every user sees their role chain, every permission and which role granted it, and can ask the live server whether they may perform any action on a row owned by any user.",
+    p: ["POST /api/auth/check", "GET /api/auth/activity"] },
+  "p-admin": { L: "pres", eng: "E4", t: "Admin pages", s: "Users · Roles · Permission matrix · Audit · Self-test", fr: ["FR-07", "FR-11", "FR-12"], st: "Built",
+    d: "Admin-only pages: change a user's role, edit the role tree (cycles refused), view the role × permission matrix with CSV export, filter the audit log, and run 18 end-to-end checks.",
+    p: ["Users, Roles, Matrix, Audit log", "Self-test: 18 scenarios"] },
+  "p-shop": { L: "pres", eng: "E4", t: "Storefront & Seller Central", s: "search · product · cart · shops built · checkout and orders in Sprint 2", fr: ["FR-04", "FR-05", "FR-14", "FR-15", "FR-16", "FR-18"], st: "Partial",
+    d: "Built today: home page, search with filters and typo correction, product pages, cart, shop pages, and Seller Central (inventory, shop settings, insights). Checkout, order status and payment plug into the same app in Sprint 2; the cart total will always be recomputed on the server, the browser is never trusted with money.",
+    p: ["Search with 'Showing results for'", "Cart · checkout, order status and pay in Sprint 2"] },
+  // gateway (E4)
+  "g-api": { L: "gate", eng: "E4", t: "REST API · /api", s: "Express routes · input validation (400)", fr: ["FR-02", "FR-16"], st: "Built",
+    d: "Every engine is reached through one REST API. Bad input is refused with 400 and field errors before any engine is called. The same API serves the website, the demo script and the tests.",
+    p: ["JSON in, JSON out", "Status codes 200 / 201 / 400 / 401 / 403 / 409"] },
+  "g-auth": { L: "gate", eng: "E4", t: "identify()", s: "JWT signature + expiry · user re-read every request", fr: ["FR-02", "FR-03", "FR-06"], st: "Built",
+    d: "Checks the HMAC-signed token (it carries the user id and a token version, valid 2 hours), then reloads the user from the database. A role change, logout or closed account takes effect on the very next request, because the token version no longer matches. A request with no token carries on as an anonymous visitor; public routes (browse, search, sign-in) work, and protected routes answer 401 at the guard. Passwords are checked with bcrypt (cost factor 10).",
+    p: ["401 on a forged, expired or revoked token", "No token = anonymous visitor", "bcrypt cost factor 10, one random salt per password"] },
+  "g-guard": { L: "gate", eng: "E4", t: "guard(resource, action)", s: "on every protected route → E1 authorize()", fr: ["FR-08", "FR-09"], st: "Built",
+    d: "Middleware on every protected route (public routes such as search have none). It asks E1 for a decision: 401 if nobody is signed in, 403 on DENY. Hiding a link in the UI is only convenience; this is where access is actually enforced.",
+    p: ["403 for known users without permission"] },
+  // E1
+  "e1-resolver": { L: "e1", eng: "E1", t: "PermissionResolver", s: "DFS over role tree → HashMap<role, HashSet>", fr: ["FR-07", "FR-08"], st: "Built",
+    d: "Walks the role tree depth-first once (stack + visited set) and stores each role's full permission set in a hash table. Rebuilt only when roles change.",
+    p: ["O(R × P) once, then O(1) per check", "has(role, permission)"] },
+  "e1-authz": { L: "e1", eng: "E1", t: "AuthorizationService", s: "O(1) lookup · deny by default · ownership", fr: ["FR-08", "FR-09", "FR-10"], st: "Built",
+    d: "Each request is one hash lookup. A missing key means DENY, so deny-by-default costs nothing extra. With only an _own permission, the row owner must equal the user (GRANTED_OWN / NOT_OWNER). If the cache or the audit write fails, the answer is DENY.",
+    p: ["authorize(user, resource, action, ownerId)", "Fail closed"] },
+  "e1-cycle": { L: "e1", eng: "E1", t: "CycleDetector", s: "DFS down the role's subtree · stack + visited set · O(R)", fr: ["FR-07"], st: "Built",
+    d: "Before a role gets a new parent, a depth-first search walks DOWN through the role's children, grandchildren and so on (a stack, no recursion, and a visited set). If the new parent is found among them, or is the role itself, the move would create a loop, so it is refused with 409 and nothing is saved.",
+    p: ["wouldCreateCycle(roleId, parentId)"] },
+  "e1-report": { L: "e1", eng: "E1", t: "PermissionReport", s: "role × permission matrix · direct / inherited", fr: ["FR-12"], st: "Built",
+    d: "Reuses the same cache to build the full matrix, so the report always agrees with real decisions. Shown on the Permission matrix page with CSV download.",
+    p: ["permissionReport()", "O(R × P)"] },
+  "e1-search": { L: "e1", eng: "E1", t: "Search + TypoCorrector", s: "MySQL FULLTEXT · trigram index · edit-distance DP", fr: ["FR-14"], st: "Built",
+    d: "Search itself is MySQL FULLTEXT (with a LIKE fallback) over approved products. Only if that finds nothing, each word is matched to the catalog vocabulary: a trigram index narrows the candidates, then Damerau-Levenshtein edit distance (dynamic programming) picks the closest. Allowed mistakes: 1 edit for words of 5 letters or fewer, 2 for longer words. The vocabulary is rebuilt at most once a minute.",
+    p: ["correct(query)", "search, then retry once with the corrected words · 'Showing results for'"] },
+  "e1-lock": { L: "e1", eng: "E1", t: "LockManager", s: "SELECT … FOR UPDATE in product_id order", fr: ["FR-26"], st: "Designed",
+    d: "Locks the stock rows of a checkout in ascending product_id order, so two buyers can never both take the last unit (mutual exclusion) and multi-item checkouts can never deadlock (no circular wait).",
+    p: ["lockedTransaction(productIds, work)", "5 s lock timeout · retry once"] },
+  // E2
+  "e2-product": { L: "e2", eng: "E2", t: "ProductService", s: "own listings only · search & filter entry", fr: ["FR-13"], st: "Designed",
+    d: "Create, edit and soft-delete listings. Ownership is decided by E1, so a seller can only change their own products.",
+    p: ["create / update / remove", "search(query)"] },
+  "e2-order": { L: "e2", eng: "E2", t: "OrderService + OrderStateMachine", s: "checkout · cancel before shipping", fr: ["FR-17/20"], st: "Designed",
+    d: "Status is a private field; moveTo() checks a transition table. PENDING_PAYMENT → CONFIRMED → PACKED → SHIPPED → DELIVERED. Cancel is allowed only before SHIPPED.",
+    p: ["checkout(user, cart)", "cancel(user, orderId)"] },
+  "e2-pay": { L: "e2", eng: "E2", t: "PaymentService · Strategy", s: "CardPayment | UpiPayment behind pay()", fr: ["FR-21"], st: "Designed",
+    d: "Each payment method is a class behind one PaymentStrategy interface, so a new method is a new class and checkout code never changes (open/closed).",
+    p: ["pay(txnId, method)", "retry(txnId)"] },
+  "e2-paysm": { L: "e2", eng: "E2", t: "PaymentStateMachine", s: "INITIATED → PENDING → SUCCESS | FAILED", fr: ["FR-22"], st: "Designed",
+    d: "FAILED → INITIATED is the only way back, so a failed payment can be retried without losing the cart, and can never be marked as paid.",
+    p: ["onResult(outcome)", "retry()"] },
+  "e2-txn": { L: "e2", eng: "E2", t: "TransactionService", s: "invoice · refunds on one Transaction", fr: ["FR-24"], st: "Designed",
+    d: "issueInvoice() and refund() are methods of the transaction they belong to, so money history changes in exactly one place.",
+    p: ["issueInvoice()", "refund(amount)"] },
+  // external
+  "x-sim": { L: "ext", eng: "—", t: "Mock payment simulator", s: "success · failure · no answer (10 s)", fr: ["FR-21", "FR-22"], st: "Designed",
+    d: "Stands in for a real gateway. No real money and no card data ever reach our server.", p: ["UPI / card outcomes"] },
+  // E3 data
+  "d-access": { L: "data", eng: "E3", t: "Access tables", s: "users · roles · permissions · role_permissions", fr: ["FR-01", "FR-07"], st: "Built",
+    d: "UNIQUE email, bcrypt hash only, roles.parent_role_id builds the tree that E1 walks.", p: ["UNIQUE(email)", "FK role_id"], db: true },
+  "d-audit": { L: "data", eng: "E3", t: "audit_log", s: "insert-only · every ALLOW and DENY", fr: ["FR-11"], st: "Built",
+    d: "One row per decision: who, what, when, result, reason. The code has no UPDATE or DELETE path for this table.", p: ["INDEX(decision, id)", "INDEX(user_id, id)"], db: true },
+  "d-catalog": { L: "data", eng: "E3", t: "Catalog tables", s: "products · categories · product_categories · shops · images · availability", fr: ["FR-13", "FR-14", "FR-15"], st: "Partial",
+    d: "Built: products, a category tree, product_categories (one product can sit in several categories; a parent category includes its sub-categories) and shops. FULLTEXT(name, description) powers search. SOLD_OUT products leave search automatically. product_images and product_availability are created but not used until Sprint 2.", p: ["FULLTEXT index", "PK(product_id, category_id) + INDEX(category_id)"], db: true },
+  "d-orders": { L: "data", eng: "E3", t: "Order & stock tables", s: "orders · order_items · stock · history", fr: ["FR-18", "FR-19", "FR-25", "FR-26"], st: "Partial",
+    d: "CHECK (quantity >= 0) makes negative stock impossible. Own-order queries filter by customer_id; sellers see orders through a join on products.seller_id.", p: ["CHECK quantity ≥ 0", "idempotency_key UNIQUE"], db: true },
+  "d-pay": { L: "data", eng: "E3", t: "Payment tables", s: "transactions · invoices · refunds", fr: ["FR-23", "FR-24"], st: "Partial",
+    d: "Only status, amount and method are stored. There is no card number, CVV or expiry column anywhere.", p: ["0 card fields", "invoice_no UNIQUE"], db: true },
+};
+const WIRES = [["p-login","g-api"],["p-console","g-api"],["p-admin","g-api"],["p-shop","g-api"],["g-api","g-auth"],["g-auth","g-guard"],["g-guard","e1-authz"],
+  ["e1-resolver","d-access"],["e1-authz","d-audit"],["e1-search","d-catalog"],["e1-lock","d-orders"],["g-api","e2-order"],["g-api","e1-search"],["e2-order","e1-lock"],
+  ["e2-txn","d-pay"],["e2-pay","x-sim"],["e2-product","d-catalog"]];
+
+/* hop: [from, to, kind?]  kind: 'b' second packet colour, 'wait' stops halfway */
+const SCEN = [
+ { id: "login", title: "Staff sign-in", built: true, fr: ["FR-02", "FR-11"], eng: ["E4", "E3"],
+   desc: "Finance signs in on the staff page with just email and password. There is no role picker: the server reads the team from the account and checks it is a staff role.",
+   opt: "A seller tries the staff page",
+   steps: (bad) => [
+    { h: [["p-login","g-api"]], m: "POST", e: "/api/auth/login {portal:'staff', email:'" + (bad ? "seller1" : "finance") + "@team3.test'}", c: "…", n: "Email and password only. No role is sent from the staff page.", fr: ["FR-02"], en: ["E4"], ph: ["Sign in", "wait", "Checking…", bad ? "seller1@team3.test" : "finance@team3.test"] },
+    { h: [["g-api","d-access"]], m: "SQL", e: "SELECT user + role FROM users WHERE email = ?", c: "1 row", n: "Value sent as a ? parameter, never pasted into the SQL.", fr: ["FR-01"], en: ["E3"] },
+    { h: [["d-access","g-auth"]], m: "CALL", e: "bcrypt.compare(password, hash)", c: "match", n: "Cost factor 10 (2¹⁰ rounds) with a random salt per password.", fr: ["FR-02"], en: ["E4"] },
+    { h: [["g-auth","g-auth"]], m: "CALL", e: bad ? "account role SELLER: not a staff role" : "account role FINANCE: staff role (staff_login = 1)", c: bad ? "WRONG_PORTAL" : "ok", err: bad, n: bad ? "Sellers sign in at Seller Central, so this page refuses them." : "The team comes from the account, never from the form.", fr: ["FR-02"], en: ["E4"], hot: bad ? "err" : null },
+    { h: [["g-auth","d-audit"]], m: "SQL", e: "INSERT INTO audit_log (" + (bad ? "DENY, WRONG_PORTAL" : "ALLOW, GRANTED") + ")", c: "1 row", n: "Every sign-in attempt is recorded.", fr: ["FR-11"], en: ["E3"] },
+    { h: [["g-api","p-login"]], m: "POST", e: "/api/auth/login", c: bad ? "401" : "200", err: bad, n: bad ? "The message points the user to the right page: Seller Central." : "JWT (HS256, 2 hours) carrying the user id and the token version.", fr: ["FR-02"], en: ["E4"],
+      ph: bad ? ["Sign in", "err", "This is the staff sign-in page", "This is a seller account. Go to Seller Central →"] : ["Staff workspace", "ok", "Signed in as FINANCE", "Team read from the account · FINANCE → EMPLOYEE"] },
+   ] },
+ { id: "own", title: "Seller edits a product", built: true, fr: ["FR-08", "FR-09", "FR-10", "FR-11"], eng: ["E4", "E1", "E3"],
+   desc: "Seller #3 tries to change the price of product #12, which belongs to seller #4. The decision comes from one O(1) hash lookup plus an ownership check.",
+   opt: "Edit own product #11 instead",
+   steps: (own) => { const id = own ? 11 : 12, owner = own ? 3 : 4; return [
+    { h: [["p-shop","g-api"]], m: "PATCH", e: "/api/catalog/products/" + id + " {price: 1499}", c: "…", n: "Signed in as seller1 (user #3), from Seller Central → Inventory.", fr: ["FR-13"], en: ["E4"], ph: ["Edit product", "wait", "Saving…", "Product #" + id + " · ₹1,499"] },
+    { h: [["g-api","g-auth"]], m: "CALL", e: "identify(): verify JWT, reload user #3", c: "SELLER", n: "Signature, expiry and token version checked; role re-read so changes apply at once.", fr: ["FR-03", "FR-06"], en: ["E4"] },
+    { h: [["g-auth","g-guard"]], m: "CALL", e: "guard('product', 'update'): owner of #" + id + " = user #" + owner, c: "…", n: "The guard looks up who owns product #" + id + " before asking E1.", fr: ["FR-08"], en: ["E4"] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(user 3, product, update, owner " + owner + ")", c: "…", n: "One request, one decision.", fr: ["FR-08"], en: ["E1"] },
+    { h: [["e1-authz","e1-resolver"]], m: "CALL", e: "cache[SELLER] has 'product:update'? no · 'product:update_own'? yes", c: "O(1)", n: "A missing key would mean DENY by default.", fr: ["FR-08", "FR-09"], en: ["E1"] },
+    { h: [["e1-resolver","e1-authz"]], m: "CALL", e: own ? "owner #3 = user #3" : "owner #4 ≠ user #3", c: own ? "GRANTED_OWN" : "NOT_OWNER", err: !own, n: "Row-level isolation: _own permissions need an owner match.", fr: ["FR-10"], en: ["E1"], hot: own ? null : "err" },
+    { h: [["e1-authz","d-audit"]], m: "SQL", e: "INSERT INTO audit_log (" + (own ? "ALLOW, GRANTED_OWN" : "DENY, NOT_OWNER") + ")", c: "1 row", n: "If this insert fails, the answer becomes DENY (fail closed).", fr: ["FR-11"], en: ["E3"] },
+    ...(own ? [
+      { h: [["g-api","d-catalog"]], m: "SQL", e: "UPDATE products SET price = ?, stock = ?, status = … WHERE id = ?", c: "1 row", n: "Validation runs first (price must be 0 or more). Stock 0 would set SOLD_OUT in the same query.", fr: ["FR-13"], en: ["E3"] },
+    ] : []),
+    { h: [["g-api","p-shop"]], m: "PATCH", e: "/api/catalog/products/" + id, c: own ? "200" : "403", err: !own, n: own ? "Saved." : "Forbidden: product #12 belongs to seller #4. The route code never ran.", fr: ["FR-08"], en: ["E4"],
+      ph: own ? ["Edit product", "ok", "Saved", "Product #11 updated"] : ["Edit product", "err", "Not allowed", "You can only change items that belong to you."] },
+   ]; } },
+ { id: "search", title: "Typo search", built: true, fr: ["FR-14", "FR-15"], eng: ["E4", "E1", "E3"],
+   desc: "A shopper who is not signed in types \"wireles headphines\". The first search finds nothing, so E1 fixes both words with edit distance and the search runs once more.",
+   steps: () => [
+    { h: [["p-shop","g-api"]], m: "GET", e: "/api/catalog/products?q=wireles+headphines&sort=price_asc", c: "…", n: "Two spelling mistakes in the query.", fr: ["FR-14"], en: ["E4"], ph: ["Search", "wait", "Searching…", "wireles headphines"] },
+    { h: [["g-api","g-auth"]], m: "CALL", e: "identify(): no token → anonymous visitor", c: "guest", n: "Search is public: there is no guard on this route, so anyone can search.", fr: ["FR-14"], en: ["E4"] },
+    { h: [["g-api","d-catalog"]], m: "SQL", e: "MATCH(name, description) AGAINST('wireles headphines') AND status = 'APPROVED'", c: "0 rows", n: "Nothing matches the misspelled words.", fr: ["FR-14"], en: ["E3"] },
+    { h: [["g-api","e1-search"]], m: "CALL", e: "correct('wireles headphines')", c: "2 fixes", n: "Trigram candidates, then Damerau-Levenshtein: wireles→wireless (1 edit), headphines→headphones (1 edit). Allowed: 1 edit up to 5 letters, 2 for longer words.", fr: ["FR-14"], en: ["E1"] },
+    { h: [["e1-search","d-catalog"]], m: "SQL", e: "MATCH(name, description) AGAINST('wireless headphones') AND status = 'APPROVED'", c: "found", n: "FULLTEXT inverted index; SOLD_OUT products never appear.", fr: ["FR-14", "FR-15"], en: ["E3"] },
+    { h: [["g-api","p-shop"]], m: "GET", e: "/api/catalog/products?q=…", c: "200", n: "Results sorted by price, with a line saying the spelling was corrected.", fr: ["FR-14"], en: ["E4"], ph: ["Search", "ok", "Showing results for: wireless headphones", "No matches for 'wireles headphines'; spelling corrected"] },
+   ] },
+ { id: "race", title: "Last unit: two buyers", built: false, fr: ["FR-16", "FR-17/20", "FR-26"], eng: ["E4", "E2", "E1", "E3"],
+   desc: "Product #9 has 1 unit left and two buyers press Checkout at the same moment. Row locks give exactly one winner, without deadlock.",
+   steps: () => [
+    { h: [["p-shop","g-api"],["p-shop","g-api","b"]], m: "POST", e: "/api/orders  · buyer A and buyer B", c: "…", n: "Both requests arrive at the same moment. Stock of #9 = 1.", fr: ["FR-16", "FR-17/20"], en: ["E4"], ph: ["Checkout", "wait", "Placing order…", "1 × product #9"] },
+    { h: [["g-api","e2-order"],["g-api","e2-order","b"]], m: "CALL", e: "orderService.checkout(cart) × 2", c: "…", n: "Prices are taken from the server, never from the browser.", fr: ["FR-17/20"], en: ["E2"] },
+    { h: [["e2-order","e1-lock"],["e2-order","e1-lock","b"]], m: "CALL", e: "lockedTransaction([9]) × 2", c: "…", n: "Product ids sorted ascending: one global lock order.", fr: ["FR-26"], en: ["E1"] },
+    { h: [["e1-lock","d-orders"],["e1-lock","d-orders","bwait"]], m: "SQL", e: "A: BEGIN; SELECT quantity FROM stock WHERE product_id IN (9) ORDER BY product_id FOR UPDATE", c: "qty 1", n: "A holds the row lock. B must wait (mutual exclusion).", fr: ["FR-26"], en: ["E1", "E3"], lock: "d-orders" },
+    { h: [["d-orders","d-orders"]], m: "SQL", e: "A: UPDATE stock SET quantity = 0; INSERT order PENDING_PAYMENT; COMMIT", c: "committed", n: "Lock released at COMMIT. CHECK (quantity >= 0) is a second safety net.", fr: ["FR-25", "FR-26"], en: ["E3"], unlock: true },
+    { h: [["e1-lock","d-orders","b"]], m: "SQL", e: "B: lock granted · quantity = 0 → ROLLBACK", c: "rolled back", err: true, n: "B never sees stale stock.", fr: ["FR-26"], en: ["E3"] },
+    { h: [["d-orders","d-catalog"]], m: "SQL", e: "stock 0 → UPDATE products SET status = 'SOLD_OUT'", c: "1 row", n: "The product leaves search and filters automatically; its page still opens.", fr: ["FR-15"], en: ["E3"] },
+    { h: [["g-api","p-shop"],["g-api","p-shop","b"]], m: "POST", e: "/api/orders  → A: 201 ORD-1041 · B: 409 OUT_OF_STOCK", c: "201 / 409", n: "Exactly one winner, 0 oversold, 0 deadlocks.", fr: ["FR-26"], en: ["E4"], ph: ["Checkout", "ok", "Order placed · ORD-1041", "Buyer B was told: out of stock"] },
+   ] },
+ { id: "pay", title: "Pay with UPI", built: false, fr: ["FR-21", "FR-22", "FR-23", "FR-24"], eng: ["E4", "E2", "E3"],
+   desc: "The customer pays order ORD-1041 with mock UPI. Strategy pattern picks the method; two state machines keep payment and order consistent.",
+   opt: "Simulate a failed payment",
+   steps: (fail) => [
+    { h: [["p-shop","g-api"]], m: "POST", e: "/api/payments/pay {method:'UPI_MOCK', order:'ORD-1041'}", c: "…", n: "No card or UPI details are sent to our server.", fr: ["FR-21"], en: ["E4"], ph: ["Payment", "wait", "Paying ₹2,499…", "UPI · ORD-1041"] },
+    { h: [["g-api","e2-pay"]], m: "CALL", e: "paymentService.pay(txn, 'UPI_MOCK') → strategies['UPI_MOCK']", c: "UpiPayment", n: "Polymorphism: the service never checks which method it is.", fr: ["FR-21"], en: ["E2"] },
+    { h: [["e2-pay","d-pay"]], m: "SQL", e: "INSERT INTO transactions (amount, method, status = 'INITIATED', idempotency_key)", c: "1 row", n: "Status and amount only; no card fields exist.", fr: ["FR-23"], en: ["E3"] },
+    { h: [["e2-pay","x-sim"]], m: "CALL", e: "UpiPayment.pay(2499)", c: "PENDING", n: "The simulator answers success, failure or nothing.", fr: ["FR-21"], en: ["E2"] },
+    { h: [["x-sim","e2-paysm"]], m: "CALL", e: "onResult(" + (fail ? "FAILED" : "SUCCESS") + ")", c: fail ? "FAILED" : "SUCCESS", err: fail, n: fail ? "FAILED → INITIATED is the only way back (retry)." : "PENDING → SUCCESS is a legal move.", fr: ["FR-22"], en: ["E2"], hot: fail ? "err" : null },
+    ...(fail ? [
+      { h: [["e2-paysm","d-pay"]], m: "SQL", e: "UPDATE transactions SET status = 'FAILED'", c: "1 row", n: "The order stays PENDING_PAYMENT with its items.", fr: ["FR-22"], en: ["E3"] },
+      { h: [["g-api","p-shop"]], m: "POST", e: "/api/payments/pay", c: "200", n: "Payment failed; retry offered without rebuilding the cart.", fr: ["FR-22"], en: ["E4"], ph: ["Payment", "err", "Payment failed", "Your order is saved · Retry"] },
+    ] : [
+      { h: [["e2-paysm","e2-txn"]], m: "CALL", e: "transaction.issueInvoice()", c: "INV-9281", n: "Invoice created by the object that owns the money record.", fr: ["FR-24"], en: ["E2"] },
+      { h: [["e2-txn","d-pay"]], m: "SQL", e: "UPDATE transactions SET status = 'SUCCESS'; INSERT INTO invoices (INV-9281)", c: "2 rows", n: "invoice_no is UNIQUE.", fr: ["FR-23", "FR-24"], en: ["E3"] },
+      { h: [["e2-txn","e2-order"]], m: "CALL", e: "order.state.moveTo(CONFIRMED)", c: "CONFIRMED", n: "PENDING_PAYMENT → CONFIRMED.", fr: ["FR-17/20"], en: ["E2"] },
+      { h: [["g-api","p-shop"]], m: "POST", e: "/api/payments/pay", c: "200", n: "Payment verified, invoice generated.", fr: ["FR-21", "FR-24"], en: ["E4"], ph: ["Payment", "ok", "Payment verified ✓", "Invoice INV-9281 · Order CONFIRMED"] },
+    ]),
+   ] },
+ { id: "cancel", title: "Cancel & refund", built: false, fr: ["FR-10", "FR-17/20", "FR-24", "FR-25"], eng: ["E4", "E1", "E2", "E3"],
+   desc: "The customer cancels a paid order. The state machine allows it, stock is restored under the same lock rule, and a refund is requested.",
+   opt: "Order already SHIPPED",
+   steps: (shipped) => [
+    { h: [["p-shop","g-api"]], m: "POST", e: "/api/orders/ORD-1041/cancel", c: "…", n: "Customer #5 owns this order.", fr: ["FR-17/20"], en: ["E4"], ph: ["Manage order", "wait", "Cancelling…", "ORD-1041 · " + (shipped ? "SHIPPED" : "CONFIRMED")] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(user 5, order, cancel_own, owner 5)", c: "GRANTED_OWN", n: "Customers can act only on their own orders.", fr: ["FR-10"], en: ["E1"] },
+    { h: [["g-api","e2-order"]], m: "CALL", e: "order.state.moveTo(CANCELLED) from " + (shipped ? "SHIPPED" : "CONFIRMED"), c: shipped ? "IllegalTransition" : "ok", err: shipped, n: shipped ? "There is no SHIPPED → CANCELLED arrow in the table." : "Allowed before shipping.", fr: ["FR-17/20"], en: ["E2"], hot: shipped ? "err" : null },
+    ...(shipped ? [
+      { h: [["g-api","p-shop"]], m: "POST", e: "/api/orders/ORD-1041/cancel", c: "409", err: true, n: "Conflict: the order has already shipped.", fr: ["FR-17/20"], en: ["E4"], ph: ["Manage order", "err", "Cannot cancel", "This order has already shipped"] },
+    ] : [
+      { h: [["e2-order","e1-lock"]], m: "CALL", e: "lockedTransaction([9]): restore +1", c: "…", n: "Same lock order as checkout.", fr: ["FR-26"], en: ["E1"] },
+      { h: [["e1-lock","d-orders"]], m: "SQL", e: "UPDATE stock SET quantity = quantity + 1; product back to APPROVED", c: "committed", n: "The product reappears in search.", fr: ["FR-25"], en: ["E3"] },
+      { h: [["e2-order","e2-txn"]], m: "CALL", e: "transaction.refund(2499)", c: "REFUND_REQUESTED", n: "Finance approves or rejects the refund later.", fr: ["FR-24"], en: ["E2"] },
+      { h: [["e2-txn","d-pay"]], m: "SQL", e: "INSERT INTO refunds (transaction_id, amount, status = 'REQUESTED')", c: "1 row", n: "Refund history stays on the same transaction.", fr: ["FR-24"], en: ["E3"] },
+      { h: [["g-api","p-shop"]], m: "POST", e: "/api/orders/ORD-1041/cancel", c: "200", n: "Order CANCELLED, refund requested.", fr: ["FR-17/20", "FR-24"], en: ["E4"], ph: ["Manage order", "ok", "Order cancelled", "Refund of ₹2,499 requested"] },
+    ]),
+   ] },
+ { id: "role", title: "Admin changes the role tree", built: true, fr: ["FR-07", "FR-11", "FR-12"], eng: ["E4", "E1", "E3"],
+   desc: "An admin tries to make EMPLOYEE a child of FINANCE. FINANCE already sits under EMPLOYEE, so E1's DFS finds the loop before anything is saved.",
+   opt: "Make a valid change instead",
+   steps: (ok) => [
+    { h: [["p-admin","g-api"]], m: "PUT", e: ok ? "/api/admin/roles/7/parent {parentRoleId: 2}" : "/api/admin/roles/3/parent {parentRoleId: 4}", c: "…", n: ok ? "Put CEO under CUSTOMER." : "EMPLOYEE under FINANCE.", fr: ["FR-07"], en: ["E4"], ph: ["Roles", "wait", "Saving…", ok ? "CEO → parent CUSTOMER" : "EMPLOYEE → parent FINANCE"] },
+    { h: [["g-guard","e1-authz"]], m: "CALL", e: "authorize(admin, role, manage)", c: "ALLOW", n: "Only ADMIN holds role:manage.", fr: ["FR-08"], en: ["E1"] },
+    { h: [["e1-authz","d-audit"]], m: "SQL", e: "INSERT INTO audit_log (ALLOW, role:manage)", c: "1 row", n: "The admin's action is audited like any other, before the change is attempted.", fr: ["FR-11"], en: ["E3"] },
+    { h: [["g-api","e1-cycle"]], m: "CALL", e: ok ? "wouldCreateCycle(CEO, CUSTOMER): DFS down from CEO" : "wouldCreateCycle(EMPLOYEE, FINANCE): DFS down from EMPLOYEE", c: ok ? "no cycle" : "cycle", err: !ok, n: ok ? "CEO has no children, so CUSTOMER is not below it: safe." : "FINANCE is a child of EMPLOYEE, so the DFS finds it: this would be a loop.", fr: ["FR-07"], en: ["E1"], hot: ok ? null : "err" },
+    ...(ok ? [
+      { h: [["e1-cycle","d-access"]], m: "SQL", e: "UPDATE roles SET parent_role_id = ? WHERE id = ?", c: "1 row", n: "Saved.", fr: ["FR-07"], en: ["E3"] },
+      { h: [["d-access","e1-resolver"]], m: "CALL", e: "rebuild cache: DFS over the role tree, then swap", c: "7 roles", n: "CEO now inherits CUSTOMER's permissions on the next request.", fr: ["FR-07", "FR-08"], en: ["E1"] },
+      { h: [["e1-resolver","e1-report"]], m: "CALL", e: "permissionReport()", c: "matrix", n: "The matrix page shows the new inherited permissions.", fr: ["FR-12"], en: ["E1"] },
+    ] : []),
+    { h: [["g-api","p-admin"]], m: "PUT", e: "/api/admin/roles/…/parent", c: ok ? "200" : "409", err: !ok, n: ok ? "Change applied." : "Conflict: this would create a cycle. Nothing was saved.", fr: ["FR-07"], en: ["E4"],
+      ph: ok ? ["Roles", "ok", "Saved", "CEO inherits from CUSTOMER"] : ["Roles", "err", "409 · cycle", "This change would create a loop"] },
+   ] },
+];
+
+
+/* ======================= APP ======================= */
+const SHORT = { "d-pay": "Payment data", "d-access": "Access data", "d-catalog": "Catalog data", "e1-search": "Search + TypoFix", "d-orders": "Order & stock", "e2-paysm": "PaymentStateMachine", "e1-authz": "AuthorizationService", "e2-order": "OrderService", "e2-pay": "PaymentService", "g-guard": "guard()", "p-console": "Overview & Lab", "x-sim": "Payment simulator" };
+const SUB = { "p-login": "5 pages · role from account", "p-console": "role chain · live checks", "p-admin": "users · roles · audit", "p-shop": "search · cart · shops",
+  "g-api": "routes · validation", "g-auth": "JWT + fresh user", "g-guard": "→ E1 authorize()",
+  "e1-resolver": "DFS → hash table", "e1-authz": "O(1) · deny by default", "e1-cycle": "subtree DFS", "e1-report": "role × permission", "e1-search": "edit-distance DP", "e1-lock": "row locks, id order",
+  "e2-product": "own listings only", "e2-order": "+ OrderStateMachine", "e2-pay": "Strategy: Card | UPI", "e2-paysm": "retry after FAILED", "e2-txn": "invoice · refunds",
+  "x-sim": "success · failure · timeout (outside our system)", "d-access": "users · roles", "d-audit": "insert-only", "d-catalog": "FULLTEXT · index", "d-orders": "orders · stock", "d-pay": "no card data" };
+const $ = (s) => document.querySelector(s);
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NS = "http://www.w3.org/2000/svg";
+
+/* nodes */
+const where = { pres: "L-pres", gate: "L-gate", e1: "L-e1", e2: "L-e2", ext: "L-ext", data: "L-data" };
+for (const [id, n] of Object.entries(NODES)) {
+  const b = el("button", "node" + (n.db ? " db" : ""));
+  b.id = id;
+  b.innerHTML = `<span class="t"><span>${esc(SHORT[id] || n.t)}</span><i class="st ${n.st}" title="${n.st}"></i></span><span class="s">${esc(SUB[id] || n.s.split(" · ")[0])}</span>`;
+  b.title = n.t;
+  b.addEventListener("click", () => showDetail(id));
+  $("#" + where[n.L]).appendChild(b);
+}
+
+document.querySelectorAll(".grid[data-c]").forEach((g) => g.classList.add(g.dataset.c));
+/* engine filter */
+const chips = $("#eng");
+[["ALL", "All", ""], ...Object.entries(ENG).map(([k, v]) => [k, v.subj, v.owner.split(" ")[0]])].forEach(([k, a, o]) => {
+  const c = el("button", "chip" + (k === "ALL" ? " on" : ""), k === "ALL" ? "All engines" : `<b>${k}</b>${esc(a)} · ${esc(o)}`);
+  c.addEventListener("click", () => {
+    chips.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === c));
+    $("#diagram").classList.toggle("dimmed", k !== "ALL");
+    for (const [id, n] of Object.entries(NODES)) document.getElementById(id).classList.toggle("hl", n.eng === k);
+  });
+  chips.appendChild(c);
+});
+
+/* geometry */
+const svg = $("#wires");
+function R(id) {
+  const d = $("#diagram").getBoundingClientRect(), r = document.getElementById(id).getBoundingClientRect();
+  return { l: r.left - d.left, t: r.top - d.top, r: r.right - d.left, b: r.bottom - d.top, cx: (r.left + r.right) / 2 - d.left, cy: (r.top + r.bottom) / 2 - d.top };
+}
+function pathBetween(a, b) {
+  const A = R(a), B = R(b), cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  if (B.t >= A.b - 4 || A.t >= B.b - 4) {
+    const down = B.t >= A.b - 4;
+    const x1 = cl(A.cx + (B.cx - A.cx) * .2, A.l + 12, A.r - 12), x2 = cl(B.cx + (A.cx - B.cx) * .2, B.l + 12, B.r - 12);
+    const y1 = down ? A.b : A.t, y2 = down ? B.t : B.b, k = (y2 - y1) * .5;
+    return `M${x1} ${y1} C${x1} ${y1 + k} ${x2} ${y2 - k} ${x2} ${y2}`;
+  }
+  const right = B.l >= A.r - 4, x1 = right ? A.r : A.l, x2 = right ? B.l : B.r, k = (x2 - x1) * .5;
+  return `M${x1} ${A.cy} C${x1 + k} ${A.cy} ${x2 - k} ${B.cy} ${x2} ${B.cy}`;
+}
+function sizeSvg() { const d = $("#diagram"); svg.setAttribute("width", d.offsetWidth); svg.setAttribute("height", d.offsetHeight); }
+new ResizeObserver(sizeSvg).observe($("#diagram"));
+
+/* player */
+let cur = null, steps = [], idx = 0, playing = false, busy = false, timer = null, waiters = [], variant = false, gen = 0;
+const speed = () => parseFloat($("#speed").value);
+let userPaused = false, visible = true;
+SCEN.forEach((s, i) => {
+  const t = el("button", "stab", `<span class="no">${String(i + 1).padStart(2, "0")}</span>${esc(s.title)}<i class="d ${s.built ? "b" : ""}" title="${s.built ? "Runs in the team code today" : "Designed · Sprint 2"}"></i><span class="tp"></span>`);
+  t.setAttribute("role", "tab"); t.dataset.id = s.id;
+  t.addEventListener("click", () => { select(s.id); if (!userPaused) start(); });
+  $("#stabs").appendChild(t);
+});
+$("#variant").addEventListener("click", () => { variant = !variant; select(cur.id, true); if (!userPaused) start(); });
+
+function select(id, keep) {
+  clearTimeout(timer); busy = false; gen++;
+  cur = SCEN.find((s) => s.id === id);
+  document.querySelectorAll(".stab").forEach((t) => {
+    const on = t.dataset.id === id; t.classList.toggle("on", on); t.setAttribute("aria-selected", on);
+    if (on) { const box = $("#stabs"); box.scrollTo({ left: t.offsetLeft - box.offsetLeft - 8, behavior: reduce ? "auto" : "smooth" }); }
+  });
+  if (!keep) variant = false;
+  const v = $("#variant"); v.hidden = !cur.opt; v.classList.toggle("on", variant); v.textContent = (variant ? "✓ " : "⚠ ") + (cur.opt || "");
+  steps = cur.steps(variant); idx = 0;
+  const n = SCEN.indexOf(cur) + 1;
+  $("#sIc").textContent = String(n).padStart(2, "0");
+  $("#sK").textContent = `FLOW ${String(n).padStart(2, "0")} · ${cur.built ? "runs in the team code today" : "designed · Sprint 2"}`;
+  $("#sTitle").textContent = cur.title; $("#sDesc").textContent = cur.desc;
+  $("#sTags").innerHTML = (cur.built ? `<span class="tg ok">Built</span>` : "") + cur.fr.map((f) => `<span class="tg a">${f}</span>`).join("") + cur.eng.map((e) => `<span class="tg">${e} ${ENG[e].subj}</span>`).join("");
+  $("#flowName").textContent = variant ? "Exception flow" : "Main flow";
+  $("#steps").innerHTML = steps.map((s, i) => `<li class="${s.err ? "bad" : ""}"><span class="n">${i + 1}</span><span class="m ${s.m}">${s.m}</span><span class="x" title="${esc(s.e)}">${esc(s.e)}</span></li>`).join("");
+  $("#steps").querySelectorAll("li").forEach((li, i) => li.addEventListener("click", () => jump(i)));
+  $("#now").className = "now"; $("#now").innerHTML = `<div class="idle">Press <b>Play</b>, or <b>Step</b> through it one call at a time. Click any step to jump there.</div>`;
+  clearMarks(); phone(["Team 3 Store", "", "Ready", cur.title]); prog(); setPlay();
+}
+function prog() {
+  $("#count").textContent = `${idx} / ${steps.length}`;
+  const w = (steps.length ? idx / steps.length * 100 : 0) + "%"; $("#pfill").style.width = w;
+  document.querySelectorAll(".stab .tp").forEach((x) => (x.style.width = x.closest(".stab").classList.contains("on") ? w : 0));
+  $("#steps").querySelectorAll("li").forEach((li, i) => { li.classList.toggle("done", i < idx - 1); li.classList.toggle("cur", i === idx - 1); });
+}
+function clearMarks() {
+  document.querySelectorAll(".node").forEach((n) => n.classList.remove("active", "active2", "err", "locked"));
+  svg.innerHTML = ""; waiters = [];
+}
+function phone([t, tone, h, d]) {
+  $("#pT").textContent = t; $("#pH").textContent = h; $("#pD").textContent = d; $("#pB").className = "pbox" + (tone ? " " + tone : "");
+  $("#pBtn").textContent = tone === "err" ? "Try again" : tone === "ok" ? "Continue" : tone === "wait" ? "Please wait…" : "Open app";
+}
+function showNow(s) {
+  const code = s.c || "", cls = s.err ? "err" : /^(2\d\d|ALLOW|GRANTED|ok|match|SUCCESS|CONFIRMED|committed|no cycle|found|guest|1 row|2 rows|12 rows)/.test(code) ? "ok" : "info";
+  $("#now").className = "now" + (s.err ? " err" : "");
+  $("#now").innerHTML = `<div class="l1"><span class="m ${s.m}">${s.m}</span><span class="ep">${esc(s.e)}</span><span class="code ${cls}">${esc(code)}</span></div>
+    <div class="note">${esc(s.n || "")}</div><div class="tags">${(s.fr || []).map((f) => `<span class="tg a">${f}</span>`).join("")}${(s.en || []).map((e) => `<span class="tg">${e} ${ENG[e] ? ENG[e].subj : ""}</span>`).join("")}</div>`;
+}
+function hop([a, b, kind], dur) {
+  return new Promise((res) => {
+    const two = kind && kind.startsWith("b"), wait = kind && kind.endsWith("wait");
+    const na = document.getElementById(a), nb = document.getElementById(b);
+    na.classList.add(two ? "active2" : "active");
+    if (a === b || dur === 0) { nb.classList.add(two ? "active2" : "active"); return setTimeout(res, dur ? dur * .5 : 0); }
+    const p = document.createElementNS(NS, "path"); p.setAttribute("d", pathBetween(a, b)); p.setAttribute("class", "flow" + (two ? " b" : "")); svg.appendChild(p);
+    const c = document.createElementNS(NS, "circle"); c.setAttribute("r", 5.5); c.setAttribute("class", "pk"); c.setAttribute("fill", two ? "var(--accent-2)" : "var(--accent)"); svg.appendChild(c);
+    const len = p.getTotalLength(), stopAt = wait ? .5 : 1, t0 = performance.now();
+    const tick = (now) => {
+      const k = reduce ? stopAt : Math.min(stopAt, (now - t0) / dur), e = wait ? k : (k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+      const pt = p.getPointAtLength(len * e); c.setAttribute("cx", pt.x); c.setAttribute("cy", pt.y);
+      if (k < stopAt) return requestAnimationFrame(tick);
+      if (wait) { c.classList.add("wait"); waiters.push(c, p); return res(); }
+      nb.classList.add(two ? "active2" : "active"); setTimeout(() => { c.remove(); p.style.opacity = .3; res(); }, 100);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+async function runStep(instant) {
+  if (!cur || busy || idx >= steps.length) return;
+  busy = true; const my = gen;
+  const s = steps[idx];
+  document.querySelectorAll(".node").forEach((n) => n.classList.remove("active", "active2", "err"));
+  [...svg.children].forEach((x) => { if (!waiters.includes(x)) x.remove(); });
+  if (!s.h.some((h) => h[2] === "bwait") && s.h.some((h) => h[2] === "b")) { waiters.forEach((w) => w.remove()); waiters = []; }
+  idx++; prog(); showNow(s);
+  if (s.ph && s.ph[1] === "wait") phone(s.ph);
+  await Promise.all(s.h.map((h) => hop(h, instant ? 0 : 900 / speed())));
+  if (my !== gen) return;
+  if (s.lock) document.getElementById(s.lock).classList.add("locked");
+  if (s.unlock) document.querySelectorAll(".node.locked").forEach((n) => n.classList.remove("locked"));
+  if (s.hot === "err" || (s.err && s.h.length === 1)) document.getElementById(s.h[0][1]).classList.add("err");
+  if (s.ph && s.ph[1] !== "wait") phone(s.ph);
+  busy = false;
+  if (idx >= steps.length) {
+    waiters.forEach((w) => w.remove()); waiters = [];
+    if (playing && !instant) timer = setTimeout(() => { select(SCEN[(SCEN.indexOf(cur) + 1) % SCEN.length].id); timer = setTimeout(() => runStep(), 700 / speed()); }, 2600 / speed());
+    else setPlay();
+    return;
+  }
+  if (playing && !instant) timer = setTimeout(() => runStep(), 600 / speed());
+}
+async function jump(i) {
+  stop(); userPaused = true; select(cur.id, true);
+  for (let k = 0; k < i; k++) await runStep(true);
+  await runStep();
+}
+function play() { if (idx >= steps.length) select(cur.id, true); playing = true; setPlay(); runStep(); }
+function start() { if (!visible || reduce) return; clearTimeout(timer); playing = true; setPlay(); timer = setTimeout(() => runStep(), 500 / speed()); }
+function stop() { playing = false; clearTimeout(timer); setPlay(); }
+function setPlay() {
+  const au = $("#auto"); au.classList.toggle("off", !playing); au.lastChild.textContent = playing ? "Auto-playing all flows" : "Paused";
+  $("#play").innerHTML = playing ? `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>Pause`
+    : `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>${idx && idx >= steps.length ? "Replay" : "Play"}`;
+}
+$("#play").addEventListener("click", () => { if (playing) { userPaused = true; stop(); } else { userPaused = false; play(); } });
+$("#step").addEventListener("click", () => { userPaused = true; stop(); if (idx >= steps.length) select(cur.id, true); runStep(); });
+$("#reset").addEventListener("click", () => { select(cur.id, true); if (!userPaused) start(); });
+const go = (d) => { select(SCEN[(SCEN.indexOf(cur) + d + SCEN.length) % SCEN.length].id); if (!userPaused) start(); };
+$("#prev").addEventListener("click", () => go(-1)); $("#next").addEventListener("click", () => go(1));
+new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (!visible) stop(); else if (!userPaused && !playing) { if (idx >= steps.length) select(cur.id, true); start(); } }, { threshold: 0.15 }).observe($("#diagram"));
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("select,input")) return;
+  if (e.code === "Space") { e.preventDefault(); $("#play").click(); }
+  if (e.code === "ArrowRight") { e.preventDefault(); $("#step").click(); }
+});
+
+/* tabs + details */
+function showTab(t) {
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === t));
+  $("#pane-flow").hidden = t !== "flow"; $("#pane-detail").hidden = t !== "detail";
+}
+document.querySelectorAll(".tab").forEach((x) => x.addEventListener("click", () => showTab(x.dataset.tab)));
+function showDetail(id) {
+  const n = NODES[id], e = ENG[n.eng];
+  document.querySelectorAll(".node.sel").forEach((x) => x.classList.remove("sel")); document.getElementById(id).classList.add("sel");
+  const links = WIRES.filter((w) => w.includes(id)).map((w) => (w[0] === id ? w[1] : w[0]));
+  const used = SCEN.filter((s) => [...s.steps(false), ...(s.opt ? s.steps(true) : [])].some((st) => st.h.some((h) => h[0] === id || h[1] === id)));
+  $("#detail").innerHTML = `
+    <div class="head2" style="margin:0"><div class="ic">${n.eng === "—" ? "EX" : n.eng}</div><div><div class="k">${n.eng === "—" ? "EXTERNAL" : `${n.eng} · ${e.subj.toUpperCase()}`}</div><h3>${esc(n.t)}</h3><p>${esc(n.s)}</p>
+    <div class="tags"><span class="tg ${n.st === "Built" ? "ok" : ""}">${n.st === "Designed" ? "Designed · Sprint 2" : n.st === "Partial" ? "Partly built" : "Built"}</span>${n.fr.map((f) => `<span class="tg a">${f}</span>`).join("")}</div></div></div>
+    <p>${esc(n.d)}</p>
+    ${e ? `<dl><dt>Owner</dt><dd>${esc(e.owner)} · ${e.srn}</dd><dt>Engine</dt><dd>${n.eng} · ${esc(e.name)} (${e.frs})</dd></dl>` : ""}
+    <div class="lbl">Provides</div><div>${n.p.map((x) => `<span class="lk" style="cursor:default">${esc(x)}</span>`).join("")}</div>
+    ${links.length ? `<div class="lbl">Connected to</div><div>${links.map((l) => `<button class="lk" data-n="${l}">${esc(SHORT[l] || NODES[l].t)}</button>`).join("")}</div>` : ""}
+    ${used.length ? `<div class="lbl">Used in flows</div><div>${used.map((s) => `<button class="lk" data-s="${s.id}">▶ ${esc(s.title)}</button>`).join("")}</div>` : ""}`;
+  $("#detail").querySelectorAll("[data-n]").forEach((b) => b.addEventListener("click", () => showDetail(b.dataset.n)));
+  $("#detail").querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => { select(b.dataset.s); showTab("flow"); userPaused = false; start(); }));
+  showTab("detail");
+}
+
+/* theme */
+function setTheme(t) { document.documentElement.dataset.accent = t; $("#themeName").textContent = t === "blue" ? "Blue" : "Orange"; try { localStorage.setItem("t3-accent", t); } catch (e) {} }
+$("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.accent === "blue" ? "orange" : "blue"));
+try { const t = localStorage.getItem("t3-accent"); if (t === "blue") setTheme("blue"); } catch (e) {}
+
+select("login"); sizeSvg(); if (reduce) userPaused = true;
+
+</script>
+</body>
+</html>

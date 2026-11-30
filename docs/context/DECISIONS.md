@@ -40,6 +40,28 @@
   - **S4.3:** `PUT /admin/roles/:id/parent`, the parentRoleId/parentId inputs, the CYCLE error, and the roleChain, grantedBy, depth, parentId and children fields in the recorded responses.
 - If an examiner opens phpMyAdmin, they'll see the two columns. Answer: "The role and category trees are documented separately and come back in the next version."
 
+## D-CHK (stated): checkout
+
+- Manthan picked: unpaid orders **expire after 10 minutes**; shipping is **distance-based inside our zones, flat outside** (₹20 + ₹5/km straight-line from the warehouse; ₹149 courier; free at ₹5,000+; all in .env); a **saved address book** is included.
+- Built: the fee is computed only on the server (the browser's `shippingFee` is ignored); "Place order" carries an idempotency key, so a double click returns the same order; products of unapproved shops cannot be bought; per-item stock problems are shown before ordering; the payment re-checks the deadline under a row lock.
+- Claude chose: up to 10 saved addresses; the first address becomes the default; orders copy the address (deleting a saved address never changes a past order); the expiry sweep runs every minute in the API process.
+
+## D-PRIV (stated): sign-in pages never reveal the account type
+
+- Manthan: the wrong-page message ("This is a seller account. Go to Seller Central") tells people what an email is. Now every wrong-page case answers "This account can't sign in on this page." with no role; the exact reason stays in the audit log.
+- Also removed: the "N attempts left" hint, which only appeared for existing emails (email enumeration).
+
+## D-DEL: own-fleet delivery (Manthan asked "implement delivery in the best way possible"; the details below are Claude's choices, change if needed)
+
+- **Own drivers only inside the warehouse city**: pincodes in `delivery_zones` (14 Bengaluru areas). Other pincodes keep the courier Dispatch (SHIPPED) flow.
+- **Manual assignment** by the warehouse manager (WAREHOUSE_STAFF) or Admin; the **server plans the visiting order** with nearest neighbour + 2-opt on haversine distances (E1 DAA, `server/engines/e1-routing/route.js`). No paid map API.
+- **Navigation**: "Open in Google Maps" directions links (no key; at most 9 waypoints per link) + an offline SVG route sketch.
+- **DELIVERY_DRIVER** role under EMPLOYEE (staff_login 1, so HR can request driver accounts). No driver manager/associate split yet.
+- **Statuses**: PACKED → OUT_FOR_DELIVERY (driver confirms pickup) → DELIVERED; a failed attempt sends it back to PACKED for another run. The warehouse cannot move OUT_FOR_DELIVERY orders by hand.
+- One open run per driver; max 15 stops per run (`MAX_STOPS_PER_RUN`); a planned run can be cancelled, a started one cannot. Orders cancelled or sent by courier after planning are dropped from the run when it starts.
+- Warehouse location is a setting (`WAREHOUSE_LAT/LNG`, default Koramangala), not a table.
+- Not built yet: Prime priority in runs, automatic assignment by zone, road distances (straight-line km are shown), proof of delivery.
+
 ## D-ROLES (stated, 30 Nov): junior -> senior roles, teams, promotions, refund limit
 
 - Manthan: keep EMPLOYEE as the parent; give associates powers that their seniors inherit; HR can give promotions; associates may refund up to a limit and pass bigger ones to their senior; an officer can take associates into their team and only sees people not in a team.
@@ -105,3 +127,9 @@
 - Native bcrypt or a worker thread; Redis for the login counter and session cache; batching audit writes.
 - Load test with autocannon/k6.
 - Write the E2 OOP classes *before* checkout, so checkout is built on them.
+
+## D-PRICE (stated, 30 Nov): realistic demo prices
+
+- Manthan: prices must make sense ("a couch costing 1 lakh"). Claude pushed back that a linen 3-seater at ₹99,000 is premium but not absurd; the real outliers were the ₹1,95,000 vase, ₹55,000 face cream, ₹79,999 foundation and ₹4,000 phone case. All 12 re-priced to Indian retail levels: ₹899 (serum) to ₹64,999 (sofa).
+- Kept on purpose for the tests: product #1 (₹1,299) stays under the ₹5,000 refund limit; product #2 (₹29,990) stays above it and above the ₹5,000 free-shipping line.
+- `db/seed.sql` (products + the 5 seed orders, transactions, refunds), `003` aligned, and migration `008_realistic_prices.sql` for existing databases: it only updates rows still at the old seed value, so seller edits and real orders are untouched. Shop price bands now Under 2k / 2k–10k / 10k–30k / Over 30k.

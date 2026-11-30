@@ -509,7 +509,7 @@ const orders = {
               o.status, o.subtotal, o.shipping_fee AS shippingFee, o.total,
               o.shipping_name AS shippingName, o.shipping_address AS shippingAddress,
               o.shipping_pincode AS shippingPincode, o.shipping_phone AS shippingPhone,
-              o.created_at AS createdAt, o.updated_at AS updatedAt
+              o.created_at AS createdAt, o.updated_at AS updatedAt, o.expires_at AS expiresAt
          FROM orders o
          JOIN users u ON u.id = o.customer_id
         ORDER BY o.id DESC`
@@ -552,6 +552,7 @@ const orders = {
       shippingPhone: o.shippingPhone,
       createdAt: o.createdAt,
       updatedAt: o.updatedAt,
+      expiresAt: o.expiresAt,
       items: byOrder.get(o.id) || [],
     }));
   },
@@ -561,7 +562,7 @@ const orders = {
               o.status, o.subtotal, o.shipping_fee AS shippingFee, o.total,
               o.shipping_name AS shippingName, o.shipping_address AS shippingAddress,
               o.shipping_pincode AS shippingPincode, o.shipping_phone AS shippingPhone,
-              o.created_at AS createdAt, o.updated_at AS updatedAt
+              o.created_at AS createdAt, o.updated_at AS updatedAt, o.expires_at AS expiresAt
          FROM orders o
          JOIN users u ON u.id = o.customer_id
         WHERE o.id = ?`,
@@ -592,6 +593,7 @@ const orders = {
       shippingPhone: o.shippingPhone,
       createdAt: o.createdAt,
       updatedAt: o.updatedAt,
+      expiresAt: o.expiresAt,
       items: items.map((it) => ({
         productId: it.productId,
         name: it.name,
@@ -629,8 +631,17 @@ const orders = {
       return { ok: true, order: await this.byId(id) };
     } catch (e) { await c.rollback(); throw e; } finally { c.release(); }
   },
-  /** Create a PENDING_PAYMENT order with items in ascending product_id lock order. */
-  async create({ customerId, items, shippingName, shippingAddress, shippingPincode, shippingPhone, shippingFee = 0 }) {
+  /**
+   * Create a PENDING_PAYMENT order with items in ascending product_id lock order.
+   * idempotencyKey: the same checkout click sent twice returns the first order (replayed: true) instead of a second one.
+   * feeFor(subtotal): the server's shipping rule, called with the locked prices (never a fee sent by the browser).
+   * expiryMinutes: unpaid orders are cancelled after this (expireUnpaid), giving the stock back.
+   */
+  async create({ customerId, items, shippingName, shippingAddress, shippingPincode, shippingPhone, shippingFee = 0, feeFor = null, idempotencyKey = null, expiryMinutes = null }) {
+    if (idempotencyKey) {
+      const [[prev]] = await pool.query('SELECT id FROM orders WHERE customer_id = ? AND idempotency_key = ?', [customerId, idempotencyKey]);
+      if (prev) return { ...(await this.byId(prev.id)), replayed: true };
+    }
     const c = await pool.getConnection();
     try {
       await c.beginTransaction();
@@ -640,7 +651,9 @@ const orders = {
       const sorted = [...merged].map(([productId, quantity]) => ({ productId, quantity })).sort((a, b) => a.productId - b.productId);
       const ids = sorted.map((it) => it.productId);
       const [prodRows] = await c.query(
-        'SELECT id, seller_id AS sellerId, name, price, stock, status FROM products WHERE id IN (?) ORDER BY id FOR UPDATE',
+        `SELECT id, seller_id AS sellerId, name, price, stock, status,
+                (SELECT sh.status FROM shops sh WHERE sh.seller_id = products.seller_id) AS shopStatus
+           FROM products WHERE id IN (?) ORDER BY id FOR UPDATE`,
         [ids]
       );
       const byId = new Map(prodRows.map((p) => [p.id, p]));
@@ -650,6 +663,13 @@ const orders = {
         if (!p) {
           const e = new Error(`Product ${it.productId} not found.`);
           e.code = 'PRODUCT_NOT_FOUND';
+          throw e;
+        }
+        // A product of a shop that is not approved is hidden from customers, so it cannot be bought either.
+        if (p.shopStatus && p.shopStatus !== 'APPROVED') {
+          const e = new Error(`"${p.name}" is not available right now.`);
+          e.code = 'NOT_AVAILABLE';
+          e.details = { productId: p.id };
           throw e;
         }
         // The rows are locked (FOR UPDATE, ascending id order), so this check and the decrement below cannot race.
@@ -664,12 +684,25 @@ const orders = {
         subtotal += lineTotal;
         return { productId: p.id, sellerId: p.sellerId, name: p.name, unitPrice, quantity: it.quantity, lineTotal };
       });
-      const total = subtotal + Number(shippingFee || 0);
-      const [ordRes] = await c.query(
-        `INSERT INTO orders (customer_id, status, subtotal, shipping_fee, total, shipping_name, shipping_address, shipping_pincode, shipping_phone)
-         VALUES (?, 'PENDING_PAYMENT', ?, ?, ?, ?, ?, ?, ?)`,
-        [customerId, subtotal, Number(shippingFee || 0), total, shippingName, shippingAddress, shippingPincode, shippingPhone]
-      );
+      const fee = feeFor ? Number(feeFor(subtotal)) : Number(shippingFee || 0);
+      const total = subtotal + fee;
+      let ordRes;
+      try {
+        [ordRes] = await c.query(
+          `INSERT INTO orders (customer_id, status, subtotal, shipping_fee, total, shipping_name, shipping_address, shipping_pincode, shipping_phone,
+                               idempotency_key, expires_at)
+           VALUES (?, 'PENDING_PAYMENT', ?, ?, ?, ?, ?, ?, ?, ?, IF(? IS NULL, NULL, NOW() + INTERVAL ? MINUTE))`,
+          [customerId, subtotal, fee, total, shippingName, shippingAddress, shippingPincode, shippingPhone,
+            idempotencyKey, expiryMinutes, expiryMinutes || 0]
+        );
+      } catch (e) {
+        if (e.code === 'ER_DUP_ENTRY' && idempotencyKey) {          // two identical clicks raced: keep the first order
+          await c.rollback();
+          const [[prev]] = await pool.query('SELECT id FROM orders WHERE customer_id = ? AND idempotency_key = ?', [customerId, idempotencyKey]);
+          return { ...(await this.byId(prev.id)), replayed: true };
+        }
+        throw e;
+      }
       const orderId = ordRes.insertId;
       await c.query(
         'INSERT INTO order_items (order_id, product_id, seller_id, name, unit_price, quantity, line_total) VALUES ?',
@@ -692,6 +725,17 @@ const orders = {
   async byCustomer(customerId) {
     return orders.byCustomerId(customerId);
   },
+  /** Cancel PENDING_PAYMENT orders past their deadline (stock goes back, history explains why). Returns how many. */
+  async expireUnpaid() {
+    const [rows] = await pool.query(
+      "SELECT id FROM orders WHERE status = 'PENDING_PAYMENT' AND expires_at IS NOT NULL AND expires_at < NOW() ORDER BY id LIMIT 200");
+    let n = 0;
+    for (const { id } of rows) {
+      const r = await orders.transition(id, 'CANCELLED', { actorId: null, note: 'Payment not completed in time: order expired, stock released', allowedFrom: ['PENDING_PAYMENT'] });
+      if (r.ok) n += 1;
+    }
+    return n;
+  },
   /** One order, only if it belongs to this customer (used by the customer cancel / refund / detail routes). */
   async byIdForCustomer(id, customerId) {
     const order = await orders.byId(id);
@@ -703,7 +747,7 @@ const orders = {
               o.status, o.subtotal, o.shipping_fee AS shippingFee, o.total,
               o.shipping_name AS shippingName, o.shipping_address AS shippingAddress,
               o.shipping_pincode AS shippingPincode, o.shipping_phone AS shippingPhone,
-              o.created_at AS createdAt, o.updated_at AS updatedAt
+              o.created_at AS createdAt, o.updated_at AS updatedAt, o.expires_at AS expiresAt
          FROM orders o
          JOIN users u ON u.id = o.customer_id
         WHERE o.customer_id = ?
@@ -769,6 +813,7 @@ const orders = {
       shippingPhone: o.shippingPhone,
       createdAt: o.createdAt,
       updatedAt: o.updatedAt,
+      expiresAt: o.expiresAt,
       items: byOrder.get(o.id) || [],
       timeline: historyByOrder.get(o.id) || [
         { toStatus: 'PENDING_PAYMENT', note: 'Order placed by customer', createdAt: o.createdAt },
@@ -827,6 +872,7 @@ const orders = {
         total,
         createdAt: o.createdAt,
         updatedAt: o.updatedAt,
+      expiresAt: o.expiresAt,
         items: sellerItems,
       };
     });
@@ -1228,10 +1274,17 @@ const payments = {
     const c = await pool.getConnection();
     try {
       await c.beginTransaction();
-      const [[ord]] = await c.query('SELECT id, status, total FROM orders WHERE id = ? FOR UPDATE', [orderId]);
+      const [[ord]] = await c.query(
+        'SELECT id, status, total, (expires_at IS NOT NULL AND expires_at < NOW()) AS expired FROM orders WHERE id = ? FOR UPDATE', [orderId]);
       if (!ord) {
         const e = new Error('Order not found.');
         e.code = 'ORDER_NOT_FOUND';
+        throw e;
+      }
+      // Checked under the row lock: an order that expired or was cancelled meanwhile can never be paid.
+      if (ord.status !== 'PENDING_PAYMENT' || ord.expired) {
+        const e = new Error(ord.expired ? 'The 10-minute payment window for this order has passed. Place the order again.' : `Order is ${ord.status}; it cannot be paid.`);
+        e.code = ord.expired ? 'ORDER_EXPIRED' : 'ORDER_NOT_PAYABLE';
         throw e;
       }
       const [ins] = await c.query(
@@ -1578,6 +1631,240 @@ const intake = {
   },
 };
 
+/**
+ * Own-fleet delivery. A run = one driver, one warehouse pickup, N stops in the order the route algorithm chose.
+ * Every state change (plan, start, deliver, fail) is ONE transaction with the rows locked (FOR UPDATE), so two
+ * managers cannot put the same parcel in two runs and a driver cannot finish a stop twice.
+ */
+const ACTIVE_RUN = "r.status IN ('PLANNED','ON_ROUTE')";
+const deliveryOrderCols = `o.id, o.status, o.total, o.shipping_name AS shippingName, o.shipping_address AS shippingAddress,
+  o.shipping_pincode AS shippingPincode, o.shipping_phone AS shippingPhone, o.created_at AS createdAt,
+  z.area, z.city, z.latitude AS lat, z.longitude AS lng,
+  (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) AS units`;
+const shapeDeliveryOrder = (o) => ({ ...o, total: Number(o.total), units: Number(o.units), lat: o.lat == null ? null : Number(o.lat), lng: o.lng == null ? null : Number(o.lng) });
+const notInActiveRun = `NOT EXISTS (SELECT 1 FROM delivery_stops s JOIN delivery_runs r ON r.id = s.run_id
+  WHERE s.order_id = o.id AND s.status = 'PENDING' AND ${ACTIVE_RUN})`;
+
+const delivery = {
+  /** The zone (with coordinates) for one pincode, or null if we do not deliver there ourselves. */
+  async zone(pincode) {
+    const [[z]] = await pool.query('SELECT pincode, area, city, latitude AS lat, longitude AS lng FROM delivery_zones WHERE pincode = ?', [pincode]);
+    return z ? { ...z, lat: Number(z.lat), lng: Number(z.lng) } : null;
+  },
+  async zones() {
+    const [rows] = await pool.query('SELECT pincode, area, city, latitude AS lat, longitude AS lng FROM delivery_zones ORDER BY area');
+    return rows.map((z) => ({ ...z, lat: Number(z.lat), lng: Number(z.lng) }));
+  },
+  /** Active DELIVERY_DRIVER accounts and their open run (if any). */
+  async drivers() {
+    const [rows] = await pool.query(
+      `SELECT u.id, u.name, u.email,
+              (SELECT r.id FROM delivery_runs r WHERE r.driver_id = u.id AND ${ACTIVE_RUN} ORDER BY r.id DESC LIMIT 1) AS openRunId,
+              (SELECT r.status FROM delivery_runs r WHERE r.driver_id = u.id AND ${ACTIVE_RUN} ORDER BY r.id DESC LIMIT 1) AS openRunStatus
+         FROM users u JOIN roles ro ON ro.id = u.role_id
+        WHERE ro.name = 'DELIVERY_DRIVER' AND u.is_active = 1 ORDER BY u.name`);
+    return rows;
+  },
+  /** PACKED orders not already in an active run, split into our zones (driver) and outside them (courier). */
+  async readyOrders() {
+    const [rows] = await pool.query(
+      `SELECT ${deliveryOrderCols} FROM orders o LEFT JOIN delivery_zones z ON z.pincode = o.shipping_pincode
+        WHERE o.status = 'PACKED' AND ${notInActiveRun} ORDER BY o.id`);
+    const all = rows.map(shapeDeliveryOrder);
+    return { local: all.filter((o) => o.lat != null), outstation: all.filter((o) => o.lat == null) };
+  },
+  /** The given orders with their zone coordinates and whether they can go in a new run right now. */
+  async forPlanning(orderIds) {
+    const [rows] = await pool.query(
+      `SELECT ${deliveryOrderCols}, ${notInActiveRun} AS free FROM orders o LEFT JOIN delivery_zones z ON z.pincode = o.shipping_pincode
+        WHERE o.id IN (?)`, [orderIds]);
+    return rows.map((o) => ({ ...shapeDeliveryOrder(o), free: !!o.free }));
+  },
+  /**
+   * Create a run. stops = [{ orderId, stopNo }] already in route order. Returns { ok, run } or
+   * { ok: false, code } with code DRIVER_BUSY | NOT_READY | ALREADY_ASSIGNED (nothing saved).
+   */
+  async createRun({ driverId, stops, pickupAt, totalKm, naiveKm, createdBy }) {
+    const c = await pool.getConnection();
+    const fail = async (code, details) => { await c.rollback(); return { ok: false, code, details }; };
+    try {
+      await c.beginTransaction();
+      const [busy] = await c.query("SELECT id FROM delivery_runs WHERE driver_id = ? AND status IN ('PLANNED','ON_ROUTE') FOR UPDATE", [driverId]);
+      if (busy.length) return await fail('DRIVER_BUSY', { runId: busy[0].id });
+      const ids = stops.map((s) => s.orderId).sort((a, b) => a - b);
+      const [ords] = await c.query('SELECT id, status FROM orders WHERE id IN (?) ORDER BY id FOR UPDATE', [ids]);
+      const notReady = ids.filter((id) => !ords.find((o) => o.id === id && o.status === 'PACKED'));
+      if (notReady.length) return await fail('NOT_READY', { orderIds: notReady });
+      const [taken] = await c.query(
+        `SELECT s.order_id AS orderId FROM delivery_stops s JOIN delivery_runs r ON r.id = s.run_id
+          WHERE s.order_id IN (?) AND s.status = 'PENDING' AND ${ACTIVE_RUN}`, [ids]);
+      if (taken.length) return await fail('ALREADY_ASSIGNED', { orderIds: taken.map((t) => t.orderId) });
+      const [run] = await c.query('INSERT INTO delivery_runs (driver_id, pickup_at, total_km, naive_km, created_by) VALUES (?, ?, ?, ?, ?)',
+        [driverId, pickupAt, totalKm, naiveKm, createdBy]);
+      await c.query('INSERT INTO delivery_stops (run_id, order_id, stop_no) VALUES ?', [stops.map((s) => [run.insertId, s.orderId, s.stopNo])]);
+      await c.commit();
+      return { ok: true, run: await this.runById(run.insertId) };
+    } catch (e) { await c.rollback(); throw e; } finally { c.release(); }
+  },
+  async runById(id) {
+    const [[run]] = await pool.query(
+      `SELECT r.id, r.driver_id AS driverId, d.name AS driverName, r.status, r.pickup_at AS pickupAt, r.total_km AS totalKm,
+              r.naive_km AS naiveKm, r.created_at AS createdAt, r.started_at AS startedAt, r.finished_at AS finishedAt, cb.name AS createdByName
+         FROM delivery_runs r JOIN users d ON d.id = r.driver_id LEFT JOIN users cb ON cb.id = r.created_by WHERE r.id = ?`, [id]);
+    if (!run) return null;
+    const [stops] = await pool.query(
+      `SELECT s.stop_no AS stopNo, s.status AS stopStatus, s.note, s.finished_at AS finishedAt, ${deliveryOrderCols}
+         FROM delivery_stops s JOIN orders o ON o.id = s.order_id LEFT JOIN delivery_zones z ON z.pincode = o.shipping_pincode
+        WHERE s.run_id = ? ORDER BY s.stop_no`, [id]);
+    const shaped = stops.map((s) => ({ ...shapeDeliveryOrder(s), orderId: s.id }));
+    return {
+      ...run, totalKm: Number(run.totalKm), naiveKm: Number(run.naiveKm), stops: shaped,
+      remaining: shaped.filter((s) => s.stopStatus === 'PENDING').length,
+    };
+  },
+  /** Runs, newest first. driverId limits to one driver; open = only PLANNED / ON_ROUTE. */
+  async runs({ driverId = null, open = false, limit = 50 } = {}) {
+    const where = []; const args = [];
+    if (driverId) { where.push('r.driver_id = ?'); args.push(driverId); }
+    if (open) where.push(ACTIVE_RUN);
+    const [rows] = await pool.query(
+      `SELECT r.id FROM delivery_runs r ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+        ORDER BY FIELD(r.status, 'ON_ROUTE', 'PLANNED', 'DONE'), r.id DESC LIMIT ?`, [...args, limit]);
+    return Promise.all(rows.map((r) => this.runById(r.id)));
+  },
+  /** Driver picks up the parcels: PLANNED -> ON_ROUTE, every still-PACKED order -> OUT_FOR_DELIVERY (others are dropped). */
+  async startRun(id, driverId) {
+    const c = await pool.getConnection();
+    const fail = async (code) => { await c.rollback(); return { ok: false, code }; };
+    try {
+      await c.beginTransaction();
+      const [[run]] = await c.query('SELECT * FROM delivery_runs WHERE id = ? FOR UPDATE', [id]);
+      if (!run) return await fail('NOT_FOUND');
+      if (run.driver_id !== driverId) return await fail('NOT_YOURS');
+      if (run.status !== 'PLANNED') return await fail('NOT_PLANNED');
+      const [[driver]] = await c.query('SELECT name FROM users WHERE id = ?', [driverId]);
+      const [stops] = await c.query(
+        `SELECT s.order_id, s.stop_no, o.status FROM delivery_stops s JOIN orders o ON o.id = s.order_id
+          WHERE s.run_id = ? ORDER BY s.order_id FOR UPDATE`, [id]);
+      let kept = 0;
+      for (const s of stops) {
+        if (s.status === 'PACKED') {
+          await c.query("UPDATE orders SET status = 'OUT_FOR_DELIVERY' WHERE id = ?", [s.order_id]);
+          await c.query("INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, 'PACKED', 'OUT_FOR_DELIVERY', ?, ?)",
+            [s.order_id, driverId, `Out for delivery with ${driver.name} (run #${id}, stop ${s.stop_no})`]);
+          kept += 1;
+        } else {
+          // Cancelled or sent by courier after planning: it no longer belongs in this run.
+          await c.query('DELETE FROM delivery_stops WHERE run_id = ? AND order_id = ?', [id, s.order_id]);
+        }
+      }
+      if (kept) await c.query("UPDATE delivery_runs SET status = 'ON_ROUTE', started_at = NOW() WHERE id = ?", [id]);
+      else await c.query("UPDATE delivery_runs SET status = 'DONE', started_at = NOW(), finished_at = NOW() WHERE id = ?", [id]);
+      await c.commit();
+      return { ok: true, run: await this.runById(id), dropped: stops.length - kept };
+    } catch (e) { await c.rollback(); throw e; } finally { c.release(); }
+  },
+  /** Driver finishes one stop: DELIVERED, or FAILED (the parcel goes back to the warehouse as PACKED). Last stop closes the run. */
+  async finishStop(runId, orderId, driverId, { delivered, note = '' }) {
+    const c = await pool.getConnection();
+    const fail = async (code) => { await c.rollback(); return { ok: false, code }; };
+    try {
+      await c.beginTransaction();
+      const [[run]] = await c.query('SELECT * FROM delivery_runs WHERE id = ? FOR UPDATE', [runId]);
+      if (!run) return await fail('NOT_FOUND');
+      if (run.driver_id !== driverId) return await fail('NOT_YOURS');
+      if (run.status !== 'ON_ROUTE') return await fail('NOT_ON_ROUTE');
+      const [[stop]] = await c.query('SELECT * FROM delivery_stops WHERE run_id = ? AND order_id = ? FOR UPDATE', [runId, orderId]);
+      if (!stop) return await fail('NOT_FOUND');
+      if (stop.status !== 'PENDING') return await fail('ALREADY_DONE');
+      const [[ord]] = await c.query('SELECT status FROM orders WHERE id = ? FOR UPDATE', [orderId]);
+      if (!ord || ord.status !== 'OUT_FOR_DELIVERY') return await fail('ORDER_CHANGED');
+      const to = delivered ? 'DELIVERED' : 'PACKED';
+      await c.query('UPDATE orders SET status = ? WHERE id = ?', [to, orderId]);
+      await c.query("INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, 'OUT_FOR_DELIVERY', ?, ?, ?)",
+        [orderId, to, driverId, delivered ? `Delivered (run #${runId})${note ? `: ${note}` : ''}` : `Delivery attempt failed, back to the warehouse: ${note}`]);
+      await c.query('UPDATE delivery_stops SET status = ?, note = ?, finished_at = NOW() WHERE run_id = ? AND order_id = ?',
+        [delivered ? 'DELIVERED' : 'FAILED', note.slice(0, 200), runId, orderId]);
+      const [[left]] = await c.query("SELECT COUNT(*) AS n FROM delivery_stops WHERE run_id = ? AND status = 'PENDING'", [runId]);
+      if (Number(left.n) === 0) await c.query("UPDATE delivery_runs SET status = 'DONE', finished_at = NOW() WHERE id = ?", [runId]);
+      await c.commit();
+      return { ok: true, run: await this.runById(runId) };
+    } catch (e) { await c.rollback(); throw e; } finally { c.release(); }
+  },
+  /** Only a run that has not started can be cancelled (its orders simply become ready again). */
+  async cancelRun(id) {
+    const [r] = await pool.query("DELETE FROM delivery_runs WHERE id = ? AND status = 'PLANNED'", [id]);
+    return r.affectedRows === 1;
+  },
+};
+
+/**
+ * Saved delivery addresses (own rows only). Exactly one default per customer, kept in code inside a transaction
+ * (MySQL cannot express "one row with is_default = 1 per user" as a simple constraint).
+ */
+const addressCols = `id, label, name, phone, line1, line2, city, state, pincode, is_default AS isDefault, created_at AS createdAt`;
+const shapeAddress = (a) => a && { ...a, isDefault: !!a.isDefault };
+const addresses = {
+  async list(userId) {
+    const [rows] = await pool.query(`SELECT ${addressCols} FROM addresses WHERE user_id = ? ORDER BY is_default DESC, id`, [userId]);
+    return rows.map(shapeAddress);
+  },
+  async byIdForUser(id, userId) {
+    const [[a]] = await pool.query(`SELECT ${addressCols} FROM addresses WHERE id = ? AND user_id = ?`, [id, userId]);
+    return shapeAddress(a) || null;
+  },
+  async count(userId) {
+    const [[r]] = await pool.query('SELECT COUNT(*) AS n FROM addresses WHERE user_id = ?', [userId]);
+    return Number(r.n);
+  },
+  /** The first address, or one marked default, becomes the default (others are unset in the same transaction). */
+  async create(userId, a) {
+    const c = await pool.getConnection();
+    try {
+      await c.beginTransaction();
+      const [[{ n }]] = await c.query('SELECT COUNT(*) AS n FROM addresses WHERE user_id = ? FOR UPDATE', [userId]);
+      const makeDefault = a.isDefault || Number(n) === 0;
+      if (makeDefault) await c.query('UPDATE addresses SET is_default = 0 WHERE user_id = ?', [userId]);
+      const [r] = await c.query(
+        `INSERT INTO addresses (user_id, label, name, phone, line1, line2, city, state, pincode, is_default)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [userId, a.label, a.name, a.phone, a.line1, a.line2, a.city, a.state, a.pincode, makeDefault ? 1 : 0]);
+      await c.commit();
+      return this.byIdForUser(r.insertId, userId);
+    } catch (e) { await c.rollback(); throw e; } finally { c.release(); }
+  },
+  async update(id, userId, a) {
+    const [r] = await pool.query(
+      'UPDATE addresses SET label = ?, name = ?, phone = ?, line1 = ?, line2 = ?, city = ?, state = ?, pincode = ? WHERE id = ? AND user_id = ?',
+      [a.label, a.name, a.phone, a.line1, a.line2, a.city, a.state, a.pincode, id, userId]);
+    return r.affectedRows ? this.byIdForUser(id, userId) : null;
+  },
+  async setDefault(id, userId) {
+    const c = await pool.getConnection();
+    try {
+      await c.beginTransaction();
+      const [[a]] = await c.query('SELECT id FROM addresses WHERE id = ? AND user_id = ? FOR UPDATE', [id, userId]);
+      if (!a) { await c.rollback(); return false; }
+      await c.query('UPDATE addresses SET is_default = (id = ?) WHERE user_id = ?', [id, userId]);
+      await c.commit();
+      return true;
+    } catch (e) { await c.rollback(); throw e; } finally { c.release(); }
+  },
+  /** Deleting the default makes the newest remaining address the default. Past orders keep their own copy. */
+  async remove(id, userId) {
+    const c = await pool.getConnection();
+    try {
+      await c.beginTransaction();
+      const [[a]] = await c.query('SELECT is_default FROM addresses WHERE id = ? AND user_id = ? FOR UPDATE', [id, userId]);
+      if (!a) { await c.rollback(); return false; }
+      await c.query('DELETE FROM addresses WHERE id = ?', [id]);
+      if (a.is_default) await c.query('UPDATE addresses SET is_default = 1 WHERE user_id = ? ORDER BY id DESC LIMIT 1', [userId]);
+      await c.commit();
+      return true;
+    } catch (e) { await c.rollback(); throw e; } finally { c.release(); }
+  },
+};
+
 const fallback = config.allowMemoryFallback ? require('./fallback') : null;
 
 function wrapWithFallback(target, entityName) {
@@ -1620,6 +1907,8 @@ module.exports = {
   candidates: wrapWithFallback(candidates, 'candidates'),
   accountRequests,                                   // no memory fallback on purpose: account changes must hit MySQL
   tickets,
+  delivery,
+  addresses,
   intake: wrapWithFallback(intake, 'intake'),        // now MySQL (stock_receipts); the memory copy is only used if the fallback is switched on
   ping: () => (config.allowMemoryFallback ? pool.query('SELECT 1').catch(() => true) : pool.query('SELECT 1')),
 };

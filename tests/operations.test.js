@@ -131,14 +131,14 @@ test('TC-OP-06 refund limit: associate decides small ones; big ones are escalate
   const fo = await tok('finance@team3.test');
   const c = await customer();
 
-  const small = await paidOrder([{ productId: 1, quantity: 1 }]);          // ₹4,000: within the ₹5,000 limit
+  const small = await paidOrder([{ productId: 1, quantity: 1 }]);          // ₹1,299: within the ₹5,000 limit
   await deliver(small);
   assert.equal((await call('POST', `/customer/orders/${small}/refund`, { token: c, body: { reason: 'Did not fit my phone' } })).status, 200);
   const smallRefund = (await call('GET', '/ops/refunds', { token: fa })).data.refunds.find((r) => r.orderId === small);
   assert.ok(smallRefund, 'the customer request now creates a real refund row');
   assert.equal((await call('PATCH', `/ops/refunds/${smallRefund.id}`, { token: fa, body: { decision: 'APPROVED' } })).status, 200);
 
-  const big = await paidOrder([{ productId: 2, quantity: 1 }]);            // ₹55,000
+  const big = await paidOrder([{ productId: 2, quantity: 1 }]);            // ₹29,990: above the limit
   await deliver(big);
   await call('POST', `/customer/orders/${big}/refund`, { token: c, body: { reason: 'Left ear cup is silent' } });
   const bigRefund = (await call('GET', '/ops/refunds', { token: fa })).data.refunds.find((r) => r.orderId === big);

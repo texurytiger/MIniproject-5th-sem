@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../app/api';
 import Icon from '../../app/Icons';
+import { useFlash } from '../../app/toast';
 
 /** An officer/manager builds their team from associates who are in nobody's team. Refunds above an associate's limit go to their officer. */
 export default function TeamPage() {
   const [d, setD] = useState(null);
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   const load = useCallback(() => api('/team').then(setD).catch((e) => setMsg({ err: e.message })), []);
   useEffect(() => { load(); }, [load]);
 

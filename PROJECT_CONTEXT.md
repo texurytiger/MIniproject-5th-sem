@@ -24,7 +24,7 @@ Last updated: 23 Nov 2026. **Start here, then read `docs/context/`.** Where this
 ## 3. Run
 
 ```
-npm install · copy .env.example .env · npm run db:reset · npm run dev · npm run test:all (93/93)
+npm install · copy .env.example .env · npm run db:reset · npm run dev · npm run test:all (108/108)
 ```
 - Database `team3_store`; password `Password@123` for every demo account.
 - Local only: `npm run demo` (33 live demos).
@@ -44,9 +44,10 @@ npm install · copy .env.example .env · npm run db:reset · npm run dev · npm 
   - Seller Central (price, stock, categories, featured, shop page, image upload, insights);
   - Ops stock page;
   - **seller approval** (new shops PENDING until an admin approves; reject with a reason + 7-day reapply; ban/delete), an admin **Approvals** page (shops + product listings), and the **IP column + top IPs** on the Audit page (23 Nov; local, not pushed).
-- **Schema:** 18 tables (9 in use, 9 empty for Sprint 3). Self-relations on roles and categories exist and are used.
-- **Tests:** 93/93 automated (30 Nov). Self Test page: 18/18 locally, 17/18 on GitHub 950102e (D-17). 33/33 demos locally.
-- **Not built:** checkout/orders/payments/refunds/invoices, stock locking, product create/rename/delete, paging and indexes, a lighter home page, E2 classes, API rate limit, role-move lock, staff-user creation, role rename/delete, Users-page search/paging, load/concurrency tests, deployment.
+- **Built since (30 Nov, local, not yet committed):** checkout with saved addresses and server-side shipping, mock payments, order expiry, stock locking at checkout, cancel and refunds with the ₹5,000 associate limit, support tickets, warehouse queue and intake, own-fleet delivery with route planning, HR account requests and staff accounts, teams, sign-in privacy, pop-up acknowledgements, realistic prices. Full list: `docs/context/OPEN_ITEMS_AND_ROADMAP.md`.
+- **Schema:** 27 tables (migrations 001–008). Self-relations on roles and categories exist and are used.
+- **Tests:** 108/108 automated. Self Test page: 18/18 locally, 17/18 on GitHub 950102e (D-17). 33/33 demos locally.
+- **Not built (30 Nov):** Order/Shop/Category classes (E2), invoices, reviews, product approval (O-2), search paging and indexes, role rename/delete, Users-page search/paging, role-move lock, API rate limit, load/concurrency/CI tests, deployment.
 
 ## 5. Read next
 

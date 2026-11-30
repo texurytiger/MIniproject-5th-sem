@@ -7,6 +7,7 @@ export const ORDER_STATUS = Object.freeze({
   PAID: 'PAID',
   PACKED: 'PACKED',
   SHIPPED: 'SHIPPED',
+  OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY',
   DELIVERED: 'DELIVERED',
   CANCELLED: 'CANCELLED',
 });
@@ -16,6 +17,7 @@ export const ORDER_STATUS_META = Object.freeze({
   [ORDER_STATUS.PAID]: { label: 'Paid', opsLabel: 'Ready to Pick', cls: 'allow' },
   [ORDER_STATUS.PACKED]: { label: 'Packed', opsLabel: 'Packed · Ready to Ship', cls: 'packed' },
   [ORDER_STATUS.SHIPPED]: { label: 'Shipped', opsLabel: 'Dispatched', cls: 'allow' },
+  [ORDER_STATUS.OUT_FOR_DELIVERY]: { label: 'Out for delivery', opsLabel: 'Out for delivery (our driver)', cls: 'allow' },
   [ORDER_STATUS.DELIVERED]: { label: 'Delivered', opsLabel: 'Delivered', cls: 'allow' },
   [ORDER_STATUS.CANCELLED]: { label: 'Cancelled', opsLabel: 'Cancelled / Failed', cls: 'deny' },
 });

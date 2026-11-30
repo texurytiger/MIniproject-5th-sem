@@ -35,9 +35,11 @@ test('FR-02 sign-in rules', async (t) => {
     const r = await call('POST', '/auth/login', { body: { email: 'finance@team3.test', password: PW, portal: 'admin' } });
     assert.equal(r.status, 401); assert.equal(r.data.error, 'WRONG_PORTAL');
   });
-  await t.test('finance picking SELLER -> 401 ROLE_MISMATCH with hint', async () => {
+  await t.test('finance picking SELLER -> 401 ROLE_MISMATCH, without revealing the account type', async () => {
     const r = await call('POST', '/auth/login', { body: { email: 'finance@team3.test', password: PW, portal: 'staff', role: 'SELLER' } });
-    assert.equal(r.data.error, 'ROLE_MISMATCH'); assert.equal(r.data.details.portalHint, 'FINANCE');
+    assert.equal(r.data.error, 'ROLE_MISMATCH');
+    assert.ok(!r.data.details || !r.data.details.portalHint, 'no role hint');
+    assert.ok(!/finance|staff|seller/i.test(r.data.message), 'message names no account type');
   });
   await t.test('admin on staff portal -> 401', async () => assert.equal((await call('POST', '/auth/login', { body: { email: 'admin@team3.test', password: PW, portal: 'staff', role: 'CUSTOMER' } })).status, 401));
   // Staff page has no team picker: the role is read from the account.
@@ -51,11 +53,20 @@ test('FR-02 sign-in rules', async (t) => {
     const r = await call('POST', '/auth/login', { body: { email: 'finance@team3.test', password: PW, portal: 'staff', role: 'WAREHOUSE_STAFF' } });
     assert.equal(r.status, 200); assert.equal(r.data.user.role, 'FINANCE');
   });
-  await t.test('staff page refuses customers and sellers -> 401 WRONG_PORTAL with hint', async () => {
-    for (const [email, role] of [['customer@team3.test', 'CUSTOMER'], ['seller1@team3.test', 'SELLER']]) {
+  await t.test('staff page refuses customers and sellers -> 401 WRONG_PORTAL, same neutral message for both', async () => {
+    const messages = [];
+    for (const email of ['customer@team3.test', 'seller1@team3.test']) {
       const r = await call('POST', '/auth/login', { body: { email, password: PW, portal: 'staff' } });
-      assert.equal(r.status, 401); assert.equal(r.data.error, 'WRONG_PORTAL'); assert.equal(r.data.details.portalHint, role);
+      assert.equal(r.status, 401); assert.equal(r.data.error, 'WRONG_PORTAL');
+      assert.ok(!r.data.details || !r.data.details.portalHint, 'no role hint');
+      messages.push(r.data.message);
     }
+    assert.equal(messages[0], messages[1], 'a customer and a seller get the identical answer');
+  });
+  await t.test('wrong password never says how many attempts are left (no email enumeration)', async () => {
+    const real = await call('POST', '/auth/login', { body: { email: 'finance@team3.test', password: 'nope-1', portal: 'staff' } });
+    const ghost = await call('POST', '/auth/login', { body: { email: 'nobody-here@team3.test', password: 'nope-1', portal: 'staff' } });
+    assert.equal(real.data.message, ghost.data.message);
   });
   await t.test('staff page refuses admins -> 401 WRONG_PORTAL', async () => {
     const r = await call('POST', '/auth/login', { body: { email: 'admin@team3.test', password: PW, portal: 'staff' } });

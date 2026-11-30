@@ -26,6 +26,12 @@ Use the exact numbers here. They come from `server/config.js` and `.env.example`
 | HTTPS-ready | HTTP on localhost, HTTPS from the host when deployed. Production refuses a weak `JWT_SECRET` or an empty `DB_PASSWORD`. `TRUST_PROXY` must be set behind the host's proxy, or every IP shows as the proxy's. | demo `weaksecret` |
 | Secrets | `.env` is git-ignored; only `.env.example` is committed | `.gitignore` |
 
+## Sign-in privacy (D-PRIV)
+
+- Wrong sign-in page: one neutral message, no role in the response; the audit log keeps WRONG_PORTAL / ROLE_MISMATCH.
+- Wrong password: identical message for existing and unknown emails (no "attempts left").
+- Residual: LOCKED (429) still only happens to existing accounts after 5 failures; the per-IP limit bounds how fast anyone can probe.
+
 ## Who spammed? (audit query)
 
 ```sql

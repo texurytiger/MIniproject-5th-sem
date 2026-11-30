@@ -3,7 +3,7 @@
 -- Run with: npm run db:reset   (drops and recreates everything, then loads seed.sql)
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS ticket_messages, support_tickets, stock_receipts, account_requests, candidates, schema_migrations, invoices, refunds, transactions, order_status_history, order_items, orders,
+DROP TABLE IF EXISTS addresses, delivery_stops, delivery_runs, delivery_zones, ticket_messages, support_tickets, stock_receipts, account_requests, candidates, schema_migrations, invoices, refunds, transactions, order_status_history, order_items, orders,
   product_availability, stock, product_images,
   audit_log, product_categories, shops, products, categories, role_permissions, users, permissions, roles;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -183,7 +183,7 @@ CREATE TABLE product_availability (
 CREATE TABLE orders (
   id               INT PRIMARY KEY AUTO_INCREMENT,
   customer_id      INT NOT NULL,
-  status           ENUM('PENDING_PAYMENT','PAID','PACKED','SHIPPED','DELIVERED','CANCELLED') NOT NULL DEFAULT 'PENDING_PAYMENT',
+  status           ENUM('PENDING_PAYMENT','PAID','PACKED','SHIPPED','OUT_FOR_DELIVERY','DELIVERED','CANCELLED') NOT NULL DEFAULT 'PENDING_PAYMENT',
   subtotal         DECIMAL(12,2) NOT NULL CHECK (subtotal >= 0),
   shipping_fee     DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (shipping_fee >= 0),
   total            DECIMAL(12,2) NOT NULL CHECK (total >= 0),
@@ -191,11 +191,15 @@ CREATE TABLE orders (
   shipping_address VARCHAR(400) NOT NULL,
   shipping_pincode CHAR(6)      NOT NULL,
   shipping_phone   VARCHAR(15)  NOT NULL,
+  idempotency_key  CHAR(36)     NULL,                -- one order per checkout click, even if "Place order" is sent twice
+  expires_at       DATETIME     NULL,                -- PENDING_PAYMENT orders are cancelled (stock back) after this
   created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_order_customer FOREIGN KEY (customer_id) REFERENCES users(id),
+  UNIQUE KEY uq_order_idem (customer_id, idempotency_key),
   KEY ix_order_customer (customer_id, id),
-  KEY ix_order_status (status, id)
+  KEY ix_order_status (status, id),
+  KEY ix_order_expiry (status, expires_at)
 );
 
 -- One row per product in an order. Name and price are copied at checkout, so later edits never change old orders.
@@ -387,4 +391,65 @@ CREATE TABLE invoices (
   total          DECIMAL(12,2) NOT NULL,
   issued_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_inv_order FOREIGN KEY (order_id) REFERENCES orders(id)
+);
+
+-- Own-fleet delivery (migration 006). Our drivers deliver to pincodes in delivery_zones (warehouse city);
+-- other pincodes go by courier (SHIPPED). Sample zones and demo drivers are inserted by the migration.
+CREATE TABLE delivery_zones (
+  pincode   CHAR(6)      PRIMARY KEY,
+  area      VARCHAR(80)  NOT NULL,
+  city      VARCHAR(60)  NOT NULL,
+  latitude  DECIMAL(9,6) NOT NULL,
+  longitude DECIMAL(9,6) NOT NULL
+);
+
+CREATE TABLE delivery_runs (
+  id           INT PRIMARY KEY AUTO_INCREMENT,
+  driver_id    INT NOT NULL,
+  status       ENUM('PLANNED','ON_ROUTE','DONE') NOT NULL DEFAULT 'PLANNED',
+  pickup_at    DATETIME NOT NULL,
+  total_km     DECIMAL(7,2) NOT NULL DEFAULT 0,
+  naive_km     DECIMAL(7,2) NOT NULL DEFAULT 0,
+  created_by   INT NULL,
+  created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  started_at   DATETIME NULL,
+  finished_at  DATETIME NULL,
+  KEY ix_run_driver (driver_id, status),
+  KEY ix_run_status (status, id),
+  CONSTRAINT fk_run_driver  FOREIGN KEY (driver_id)  REFERENCES users(id),
+  CONSTRAINT fk_run_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE delivery_stops (
+  run_id      INT NOT NULL,
+  order_id    INT NOT NULL,
+  stop_no     INT NOT NULL,
+  status      ENUM('PENDING','DELIVERED','FAILED') NOT NULL DEFAULT 'PENDING',
+  note        VARCHAR(200) NOT NULL DEFAULT '',
+  finished_at DATETIME NULL,
+  PRIMARY KEY (run_id, order_id),
+  UNIQUE KEY uq_stop_no (run_id, stop_no),
+  KEY ix_stop_order (order_id),
+  CONSTRAINT fk_stop_run   FOREIGN KEY (run_id)   REFERENCES delivery_runs(id) ON DELETE CASCADE,
+  CONSTRAINT fk_stop_order FOREIGN KEY (order_id) REFERENCES orders(id)
+);
+
+-- Saved delivery addresses (migration 007). Orders still COPY the address into their shipping_* columns, so editing
+-- or deleting a saved address never changes where a past order was sent. One default per customer (set in code).
+CREATE TABLE addresses (
+  id          INT PRIMARY KEY AUTO_INCREMENT,
+  user_id     INT NOT NULL,
+  label       VARCHAR(30)  NOT NULL,
+  name        VARCHAR(80)  NOT NULL,
+  phone       VARCHAR(15)  NOT NULL,
+  line1       VARCHAR(200) NOT NULL,
+  line2       VARCHAR(200) NOT NULL DEFAULT '',
+  city        VARCHAR(60)  NOT NULL,
+  state       VARCHAR(60)  NOT NULL,
+  pincode     CHAR(6)      NOT NULL,
+  is_default  TINYINT(1)   NOT NULL DEFAULT 0,
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY ix_addr_user (user_id, id),
+  CONSTRAINT fk_addr_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );

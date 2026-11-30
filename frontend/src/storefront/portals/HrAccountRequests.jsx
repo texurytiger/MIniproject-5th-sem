@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../app/AuthContext';
 import { api } from '../../app/api';
 import Icon from '../../app/Icons';
+import { useFlash } from '../../app/toast';
 
 const TYPE_CLS = { CREATE: 'allow', PROMOTE: 'role', DEACTIVATE: 'warn', DELETE: 'deny' };
 const STATUS_CLS = { PENDING: 'warn', APPROVED: 'allow', REJECTED: 'deny' };
@@ -12,7 +13,7 @@ const when = (t) => (t ? new Date(t).toLocaleString('en-IN', { day: '2-digit', m
 function NewAccountForm({ roles, offered, onSent }) {
   const blank = { candidateId: '', name: '', email: '', roleId: '', reason: '' };
   const [f, setF] = useState(blank);
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const pickCandidate = (e) => {
     const c = offered.find((x) => String(x.id) === e.target.value);
@@ -57,7 +58,7 @@ function NewAccountForm({ roles, offered, onSent }) {
 /** HR asks to promote / move (new staff role), deactivate (keeps the account, blocks sign-in) or delete (audit history stays). */
 function ChangeAccountForm({ directory, roles, onSent }) {
   const [f, setF] = useState({ targetUserId: '', type: 'PROMOTE', roleId: '', reason: '' });
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   async function submit(e) {
     e.preventDefault(); setMsg(null);

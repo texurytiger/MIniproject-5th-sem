@@ -69,6 +69,20 @@ const config = {
   secureCookies: isProd || bool(env.SECURE_COOKIES),       // Secure flag = cookie only sent over HTTPS
   shopReapplyDays: int(env.SHOP_REAPPLY_DAYS, 7),          // a rejected shop may apply again after this many days
   refundAssociateLimit: int(env.REFUND_ASSOCIATE_LIMIT, 5000), // rupees: above this, only a FINANCE officer (refund:approve_any) decides
+  warehouse: {                                              // start and end of every delivery run
+    name: env.WAREHOUSE_NAME || 'BAGUETTE Fulfilment Centre, Koramangala',
+    lat: Number(env.WAREHOUSE_LAT || 12.9352),
+    lng: Number(env.WAREHOUSE_LNG || 77.6245),
+  },
+  maxStopsPerRun: int(env.MAX_STOPS_PER_RUN, 15),
+  checkout: {
+    orderExpiryMinutes: int(env.ORDER_EXPIRY_MINUTES, 10),  // unpaid orders are cancelled (stock back) after this
+    shippingBase: int(env.SHIPPING_BASE, 20),               // rupees, inside our delivery zones ...
+    shippingPerKm: int(env.SHIPPING_PER_KM, 5),             // ... plus this per km from the warehouse (straight line)
+    shippingOutstation: int(env.SHIPPING_OUTSTATION, 149),  // flat courier fee outside our zones
+    freeShippingAbove: int(env.FREE_SHIPPING_ABOVE, 5000),  // subtotal at or above this ships free
+    maxAddresses: int(env.MAX_ADDRESSES, 10),
+  },
   // Fail closed by default when MySQL is unreachable. Only enable in local offline dev if explicitly requested.
   allowMemoryFallback: !isProd && bool(env.ALLOW_MEMORY_FALLBACK),
 };

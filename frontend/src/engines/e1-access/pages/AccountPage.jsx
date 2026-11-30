@@ -7,9 +7,12 @@ import { PasswordInput } from '../auth/shared';
 import { Decision, fmtTime } from './shared';
 import CustomerOrders from '../../../storefront/portals/CustomerOrders';
 import CustomerTickets from '../../../storefront/portals/CustomerTickets';
+import AddressBook from '../../../storefront/portals/AddressBook';
+import { useFlash } from '../../../app/toast';
 
 const TILES = [
   { id: 'orders', icon: 'box', title: 'Your orders', sub: 'Track, return or buy things again' },
+  { id: 'addresses', icon: 'pin', title: 'Your addresses', sub: 'Saved delivery addresses' },
   { id: 'help', icon: 'info', title: 'Help with an order', sub: 'Report a problem, talk to support' },
   { id: 'security', icon: 'lock', title: 'Login & security', sub: 'Edit name, change password, sign out' },
   { id: 'access', icon: 'shield', title: 'Your access', sub: 'Your role and exactly what it allows' },
@@ -20,7 +23,7 @@ function Security() {
   const navigate = useNavigate();
   const [name, setName] = useState(me?.user?.name || '');
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '' });
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   const [errs, setErrs] = useState({});
 
   async function saveName(e) {
@@ -131,7 +134,7 @@ export default function AccountPage() {
   const { me, can } = useAuth();
   const { hash } = useLocation();
   const isCustomer = me?.user?.role === 'CUSTOMER';
-  const tiles = (isCustomer ? TILES.filter((t) => t.id !== 'access') : TILES).filter((t) => t.id !== 'help' || can('ticket:read_own'));
+  const tiles = (isCustomer ? TILES.filter((t) => t.id !== 'access') : TILES).filter((t) => (t.id !== 'help' || can('ticket:read_own')) && (t.id !== 'addresses' || can('address:read_own')));
 
   useEffect(() => {
     if (!hash) return;
@@ -175,6 +178,14 @@ export default function AccountPage() {
           </div>
         )}
       </section>
+
+      {can('address:read_own') && (
+        <section className="acc-sec" id="addresses">
+          <h2>Your addresses</h2>
+          <p className="muted small">Saved addresses appear at checkout. Each order keeps its own copy, so editing one never changes a past delivery.</p>
+          <AddressBook />
+        </section>
+      )}
 
       {can('ticket:read_own') && (
         <section className="acc-sec" id="help">

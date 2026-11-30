@@ -4,9 +4,10 @@ import { api } from '../../app/api';
 import Icon from '../../app/Icons';
 
 const STATUS_META = {
-  PAID: { label: 'Ready to Pick · Paid', bg: '#FFF7EB', border: '#F3DCAC', text: '#B4561F' },
-  PACKED: { label: 'Packed · Ready to Ship', bg: '#F6F0FC', border: '#D8C3EE', text: '#592F8A' },
-  SHIPPED: { label: 'On the Way · Dispatched', bg: '#EBF4FE', border: '#BAD9FB', text: '#185FA5' },
+  PAID: { label: 'Paid · Preparing your order', bg: '#FFF7EB', border: '#F3DCAC', text: '#B4561F' },
+  PACKED: { label: 'Packed', bg: '#F6F0FC', border: '#D8C3EE', text: '#592F8A' },
+  SHIPPED: { label: 'On the way · With courier', bg: '#EBF4FE', border: '#BAD9FB', text: '#185FA5' },
+  OUT_FOR_DELIVERY: { label: 'Out for delivery today', bg: '#EBF4FE', border: '#BAD9FB', text: '#185FA5' },
   DELIVERED: { label: 'Delivered', bg: '#EBF7EE', border: '#BFE3CE', text: '#1B6E3E' },
   CANCELLED: { label: 'Cancelled', bg: '#FCEBEA', border: '#F6C1BD', text: '#A62822' },
   PENDING_PAYMENT: { label: 'Awaiting Payment', bg: '#FFF7EB', border: '#F3DCAC', text: '#B4561F' },
@@ -40,13 +41,15 @@ function TimelineModal({ order, onClose }) {
     { key: 'PLACED', label: 'Order Placed', note: 'Order details recorded in system' },
     { key: 'PAID', label: 'Payment Confirmed', note: 'Mock payment verified' },
     { key: 'PACKED', label: 'Packed in Warehouse', note: 'Boxed and barcoded at fulfillment bay' },
-    { key: 'SHIPPED', label: 'Dispatched', note: 'Handed to carrier for delivery' },
+    { key: 'SHIPPED', label: order.status === 'SHIPPED' ? 'With courier' : 'Out for delivery', note: 'On its way to you' },
     { key: 'DELIVERED', label: 'Delivered', note: 'Handed over to customer' },
   ];
 
-  // Determine active step index
+  // Determine active step index. Our own driver (OUT_FOR_DELIVERY) and an outside courier (SHIPPED) are the same step.
   const statusOrder = ['PENDING_PAYMENT', 'PAID', 'PACKED', 'SHIPPED', 'DELIVERED'];
-  let currentIdx = statusOrder.indexOf(order.status);
+  let currentIdx = statusOrder.indexOf(order.status === 'OUT_FOR_DELIVERY' ? 'SHIPPED' : order.status);
+  // The real latest event (no invented courier or tracking number).
+  const latest = (order.timeline || [])[order.timeline ? order.timeline.length - 1 : 0];
   if (currentIdx === -1) currentIdx = 1;
 
   return (
@@ -105,13 +108,18 @@ function TimelineModal({ order, onClose }) {
               <div style={{ color: '#555' }}>PIN: {order.shippingPincode} · Ph: {order.shippingPhone}</div>
             </div>
             <div>
-              <div style={{ color: '#777', textTransform: 'uppercase', fontSize: 10, fontWeight: 700, letterSpacing: '0.04em' }}>Carrier &amp; Status</div>
+              <div style={{ color: '#777', textTransform: 'uppercase', fontSize: 10, fontWeight: 700, letterSpacing: '0.04em' }}>Delivery &amp; Status</div>
               <div style={{ fontWeight: 600, color: '#1D1916', marginTop: 2 }}>
-                {order.status === 'SHIPPED' ? 'BlueDart Express · Out for Delivery' : order.status === 'DELIVERED' ? 'BlueDart Express · Delivered' : 'Warehouse Standard Shipping'}
+                {{
+                  OUT_FOR_DELIVERY: 'BAGUETTE delivery · Out for delivery today',
+                  SHIPPED: 'Outside courier · On the way',
+                  DELIVERED: 'Delivered',
+                  CANCELLED: 'Cancelled',
+                }[order.status] || 'Being prepared at our warehouse'}
               </div>
-              <div style={{ fontFamily: 'monospace', color: '#1B6E3E', fontWeight: 600, marginTop: 2 }}>
-                {order.status === 'SHIPPED' ? 'AWB: TRK-T3-99214 (In Transit)' : order.status === 'DELIVERED' ? 'Delivered to recipient · Signed' : 'Awaiting Carrier Handoff'}
-              </div>
+              {latest && latest.note && (
+                <div style={{ color: '#1B6E3E', fontWeight: 600, marginTop: 2 }}>{latest.note}</div>
+              )}
             </div>
           </div>
         </div>
@@ -455,7 +463,7 @@ export default function CustomerOrders() {
 
   const filteredOrders = orders.filter((o) => {
     if (filter === 'ACTIVE') return o.status === 'PAID' || o.status === 'PACKED';
-    if (filter === 'SHIPPED') return o.status === 'SHIPPED';
+    if (filter === 'SHIPPED') return o.status === 'SHIPPED' || o.status === 'OUT_FOR_DELIVERY';
     if (filter === 'DELIVERED') return o.status === 'DELIVERED';
     if (filter === 'CANCELLED') return o.status === 'CANCELLED';
     return true;
@@ -485,7 +493,7 @@ export default function CustomerOrders() {
         {[
           { key: 'ALL', label: `All Orders (${orders.length})` },
           { key: 'ACTIVE', label: `In Progress (${orders.filter((o) => o.status === 'PAID' || o.status === 'PACKED').length})` },
-          { key: 'SHIPPED', label: `On the Way (${orders.filter((o) => o.status === 'SHIPPED').length})` },
+          { key: 'SHIPPED', label: `On the Way (${orders.filter((o) => o.status === 'SHIPPED' || o.status === 'OUT_FOR_DELIVERY').length})` },
           { key: 'DELIVERED', label: `Delivered (${orders.filter((o) => o.status === 'DELIVERED').length})` },
           { key: 'CANCELLED', label: `Cancelled (${orders.filter((o) => o.status === 'CANCELLED').length})` },
         ].map((tab) => (

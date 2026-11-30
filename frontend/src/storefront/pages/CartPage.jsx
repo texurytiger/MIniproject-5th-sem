@@ -2,16 +2,18 @@ import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../app/AuthContext';
 import Icon from '../../app/Icons';
 import ProductArt from '../ProductArt';
-import { cart, rupees, useCart } from '../cart';
+import { cart, MAX_QTY, rupees, useCart } from '../cart';
+import { QtyStepper } from '../components';
 
 /**
  * Cart. Checkout needs order:create (E1). Placing the order itself is E2 + E3 work in Sprint 2,
  * so the button explains that instead of pretending to take payment.
  */
 export default function CartPage() {
-  const { me, can } = useAuth();
+  const { me, can, loading } = useAuth();
   const { items, count, total } = useCart();
 
+  if (loading) return <div className="store-page"><p className="muted">Loading your cart…</p></div>;
   if (!me) {
     return <Navigate to="/login?next=/cart" replace />;
   }
@@ -32,10 +34,9 @@ export default function CartPage() {
                   <Link to={`/p/${i.id}`} className="cart-name">{i.name}</Link>
                   <span className="stock">In stock</span>
                   <div className="cart-ctl">
-                    <select value={i.qty} onChange={(e) => cart.setQty(i.id, Number(e.target.value))} aria-label="Quantity">
-                      {Array.from({ length: 10 }, (_, k) => <option key={k + 1} value={k + 1}>Qty: {k + 1}</option>)}
-                    </select>
-                    <button className="linkish" onClick={() => cart.setQty(i.id, 0)}>Delete</button>
+                    <QtyStepper value={i.qty} max={Math.min(MAX_QTY, i.stock ?? MAX_QTY)} onChange={(n) => cart.setQty(i.id, n)} />
+                    <button className="linkish" onClick={() => cart.setQty(i.id, 0)}>Remove</button>
+                    {i.qty > 1 && <span className="small muted">{rupees(i.price)} each</span>}
                   </div>
                 </div>
                 <b className="cart-price">{rupees(i.price * i.qty)}</b>
@@ -51,8 +52,8 @@ export default function CartPage() {
           {!me && <Link to="/login?next=/cart" className="btn primary block lg">Sign in to check out</Link>}
           {me && can('order:create') && (
             <>
-              <button className="btn primary block lg" disabled>Proceed to buy</button>
-              <p className="small muted">Checkout opens in Sprint 2, when order placement (E2) and stock locking (E1 + E3) are connected. Your account is already allowed to order.</p>
+              <Link to="/checkout" className="btn primary block lg">Proceed to buy</Link>
+              <p className="small muted">Delivery address, shipping fee and payment on the next page.</p>
             </>
           )}
           {me && !can('order:create') && (

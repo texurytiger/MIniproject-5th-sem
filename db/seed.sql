@@ -90,18 +90,18 @@ INSERT INTO categories (id, slug, name, parent_id) VALUES
 
 -- Product photos live in frontend/public/img/products. Prices are the BAGUETTE demo prices.
 INSERT INTO products (id, seller_id, name, description, price, mrp, rating, reviews, stock, image, image_url, featured, status) VALUES
- (1, 3,'Jacquard Case','Soft-touch silicone phone case in warm tan, raised edges for the camera.',4000,4999,4.5,1240,60,'jacquard-case','/img/products/jacquard-case.png',1,'APPROVED'),
- (2, 3,'ANC Zony XM5','Over-ear wireless headphones with adaptive noise cancelling and 30 h battery.',55000,64990,4.7,3301,14,'anc-zony-xm5','/img/products/anc-zony-xm5.png',1,'APPROVED'),
- (3, 4,'True Wireless Bud','Compact earbuds with charging case, 24 h total playback.',7000,9999,4.3,2876,40,'true-wireless-bud','/img/products/true-wireless-bud.png',1,'APPROVED'),
- (4, 4,'Woofer','Bookshelf speaker in matte black, deep bass from a 6.5 inch driver.',79999,89999,4.4,640,9,'woofer','/img/products/woofer.png',0,'APPROVED'),
- (5, 3,'Cleopatric Chair','Rust-brown lounge chair with tapered walnut legs.',45000,52000,4.6,412,6,'cleopatric-chair','/img/products/cleopatric-chair.png',0,'APPROVED'),
- (6, 4,'Borivili Chase','Tufted boucle armchair with a curved shell and wooden legs.',55000,55000,4.5,288,4,'borivili-chase','/img/products/borivili-chase.png',1,'APPROVED'),
- (7, 3,'3-Seater Lounger','Linen three-seater sofa, cushions and throw included.',99000,115000,4.8,190,3,'three-seater-lounger','/img/products/three-seater-lounger.png',1,'APPROVED'),
- (8, 4,'Luxe Vase','Hand-thrown stoneware ring vase, matte cream glaze.',195000,195000,4.2,96,12,'luxe-vase','/img/products/luxe-vase.png',0,'APPROVED'),
- (9, 3,'Jacquard Vase Duo','A pair of sculptural ceramic vases in sand and chalk.',77000,82000,4.4,154,0,'jacquard-vase-duo','/img/products/jacquard-vase-duo.png',0,'SOLD_OUT'),
- (10,4,'Skin Velore Creme','Nourishing face cream, 50 g, for daily hydration.',55000,59000,4.4,1520,30,'skin-velore-creme','/img/products/skin-velore-creme.png',0,'APPROVED'),
- (11,3,'Alu Serum','Lightweight radiance serum that doubles as a sheer tint.',7000,8500,4.1,980,50,'alu-serum','/img/products/alu-serum.png',0,'APPROVED'),
- (12,4,'Alu Foundation','Buildable natural-finish liquid foundation, 30 ml.',79999,79999,4.0,0,25,'alu-foundation','/img/products/alu-foundation.png',0,'PENDING');
+ (1, 3,'Jacquard Case','Soft-touch silicone phone case in warm tan, raised edges for the camera.',1299,1999,4.5,1240,60,'jacquard-case','/img/products/jacquard-case.png',1,'APPROVED'),
+ (2, 3,'ANC Zony XM5','Over-ear wireless headphones with adaptive noise cancelling and 30 h battery.',29990,34990,4.7,3301,14,'anc-zony-xm5','/img/products/anc-zony-xm5.png',1,'APPROVED'),
+ (3, 4,'True Wireless Bud','Compact earbuds with charging case, 24 h total playback.',4999,7999,4.3,2876,40,'true-wireless-bud','/img/products/true-wireless-bud.png',1,'APPROVED'),
+ (4, 4,'Woofer','Bookshelf speaker in matte black, deep bass from a 6.5 inch driver.',18999,22999,4.4,640,9,'woofer','/img/products/woofer.png',0,'APPROVED'),
+ (5, 3,'Cleopatric Chair','Rust-brown lounge chair with tapered walnut legs.',24999,29999,4.6,412,6,'cleopatric-chair','/img/products/cleopatric-chair.png',0,'APPROVED'),
+ (6, 4,'Borivili Chase','Tufted boucle armchair with a curved shell and wooden legs.',32999,32999,4.5,288,4,'borivili-chase','/img/products/borivili-chase.png',1,'APPROVED'),
+ (7, 3,'3-Seater Lounger','Linen three-seater sofa, cushions and throw included.',64999,79999,4.8,190,3,'three-seater-lounger','/img/products/three-seater-lounger.png',1,'APPROVED'),
+ (8, 4,'Luxe Vase','Hand-thrown stoneware ring vase, matte cream glaze.',2499,2499,4.2,96,12,'luxe-vase','/img/products/luxe-vase.png',0,'APPROVED'),
+ (9, 3,'Jacquard Vase Duo','A pair of sculptural ceramic vases in sand and chalk.',3999,4499,4.4,154,0,'jacquard-vase-duo','/img/products/jacquard-vase-duo.png',0,'SOLD_OUT'),
+ (10,4,'Skin Velore Creme','Nourishing face cream, 50 g, for daily hydration.',1299,1499,4.4,1520,30,'skin-velore-creme','/img/products/skin-velore-creme.png',0,'APPROVED'),
+ (11,3,'Alu Serum','Lightweight radiance serum that doubles as a sheer tint.',899,1099,4.1,980,50,'alu-serum','/img/products/alu-serum.png',0,'APPROVED'),
+ (12,4,'Alu Foundation','Buildable natural-finish liquid foundation, 30 ml.',1199,1199,4.0,0,25,'alu-foundation','/img/products/alu-foundation.png',0,'PENDING');
 
 INSERT INTO product_categories (product_id, category_id) VALUES
  (1,1),(1,3), (2,1),(2,2), (3,1),(3,2),(3,3), (4,1),(4,2),
@@ -116,19 +116,19 @@ INSERT INTO shops (seller_id, slug, name, about, return_policy, logo_url, banner
 
 -- Initial seed orders for Warehouse & Fulfillment testing (Sprint 2)
 INSERT INTO orders (id, customer_id, status, subtotal, shipping_fee, total, shipping_name, shipping_address, shipping_pincode, shipping_phone) VALUES
- (1, 2, 'PAID', 59000.00, 0.00, 59000.00, 'Arjun Mehta', 'Flat 402, Royal Palms, 12th Main, Indiranagar, Bengaluru', '560038', '9876543210'),
- (2, 2, 'PAID', 14000.00, 150.00, 14150.00, 'Arjun Mehta', 'Villa 12, Palm Meadows, Whitefield, Bengaluru', '560066', '9876543210'),
- (3, 2, 'PACKED', 4000.00, 100.00, 4100.00, 'Pooja Sharma', 'Plot 88, Road No. 36, Jubilee Hills, Hyderabad', '500033', '9812345678'),
- (4, 2, 'SHIPPED', 55000.00, 0.00, 55000.00, 'Rohan Verma', 'Sector 14, DLF Phase 2, Gurugram, Haryana', '122002', '9988776655'),
- (5, 2, 'PAID', 110000.00, 0.00, 110000.00, 'Neha Kapoor', 'B-104, Sea Mist Apts, Bandra West, Mumbai', '400050', '9820011223');
+ (1, 2, 'PAID', 31289.00, 0.00, 31289.00, 'Arjun Mehta', 'Flat 402, Royal Palms, 12th Main, Indiranagar, Bengaluru', '560038', '9876543210'),
+ (2, 2, 'PAID', 9998.00, 0.00, 9998.00, 'Arjun Mehta', 'Villa 12, Palm Meadows, Whitefield, Bengaluru', '560066', '9876543210'),
+ (3, 2, 'PACKED', 1299.00, 149.00, 1448.00, 'Pooja Sharma', 'Plot 88, Road No. 36, Jubilee Hills, Hyderabad', '500033', '9812345678'),
+ (4, 2, 'SHIPPED', 29990.00, 0.00, 29990.00, 'Rohan Verma', 'Sector 14, DLF Phase 2, Gurugram, Haryana', '122002', '9988776655'),
+ (5, 2, 'PAID', 65998.00, 0.00, 65998.00, 'Neha Kapoor', 'B-104, Sea Mist Apts, Bandra West, Mumbai', '400050', '9820011223');
 
 INSERT INTO order_items (order_id, product_id, seller_id, name, unit_price, quantity, line_total) VALUES
- (1, 1, 3, 'Jacquard Case', 4000.00, 1, 4000.00),
- (1, 2, 3, 'ANC Zony XM5', 55000.00, 1, 55000.00),
- (2, 3, 4, 'True Wireless Bud', 7000.00, 2, 14000.00),
- (3, 1, 3, 'Jacquard Case', 4000.00, 1, 4000.00),
- (4, 2, 3, 'ANC Zony XM5', 55000.00, 1, 55000.00),
- (5, 6, 4, 'Borivili Chase', 55000.00, 2, 110000.00);
+ (1, 1, 3, 'Jacquard Case', 1299.00, 1, 1299.00),
+ (1, 2, 3, 'ANC Zony XM5', 29990.00, 1, 29990.00),
+ (2, 3, 4, 'True Wireless Bud', 4999.00, 2, 9998.00),
+ (3, 1, 3, 'Jacquard Case', 1299.00, 1, 1299.00),
+ (4, 2, 3, 'ANC Zony XM5', 29990.00, 1, 29990.00),
+ (5, 6, 4, 'Borivili Chase', 32999.00, 2, 65998.00);
 
 INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES
  (1, NULL, 'PENDING_PAYMENT', 2, 'Order placed by customer'),
@@ -147,12 +147,12 @@ INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, 
 
 -- Seed transactions & refund requests for Finance (payments, refund approval, reports)
 INSERT INTO transactions (id, order_id, amount, method, status, idempotency_key, provider_ref) VALUES
- (1, 1, 59000.00,  'UPI',        'SUCCESS', '11111111-1111-4111-8111-111111111101', 'UPI-T3-10001'),
- (2, 2, 14150.00,  'CARD',       'SUCCESS', '11111111-1111-4111-8111-111111111102', 'CARD-T3-10002'),
- (3, 3,  4100.00,  'CARD',       'SUCCESS', '11111111-1111-4111-8111-111111111103', 'CARD-T3-10003'),
- (4, 4, 55000.00,  'UPI',        'SUCCESS', '11111111-1111-4111-8111-111111111104', 'UPI-T3-10004'),
- (5, 5, 110000.00, 'NETBANKING', 'PENDING', '11111111-1111-4111-8111-111111111105', 'NB-T3-10005');
+ (1, 1, 31289.00,  'UPI',        'SUCCESS', '11111111-1111-4111-8111-111111111101', 'UPI-T3-10001'),
+ (2, 2,  9998.00,  'CARD',       'SUCCESS', '11111111-1111-4111-8111-111111111102', 'CARD-T3-10002'),
+ (3, 3,  1448.00,  'CARD',       'SUCCESS', '11111111-1111-4111-8111-111111111103', 'CARD-T3-10003'),
+ (4, 4, 29990.00,  'UPI',        'SUCCESS', '11111111-1111-4111-8111-111111111104', 'UPI-T3-10004'),
+ (5, 5, 65998.00,  'NETBANKING', 'PENDING', '11111111-1111-4111-8111-111111111105', 'NB-T3-10005');
 
 INSERT INTO refunds (id, order_id, transaction_id, amount, reason, status, requested_by) VALUES
- (1, 2, 2, 14150.00, 'Ordered wrong variant by mistake', 'REQUESTED', 2),
- (2, 3, 3,  4100.00, 'Duplicate order placed',           'REQUESTED', 2);
+ (1, 2, 2,  9998.00, 'Ordered wrong variant by mistake', 'REQUESTED', 2),
+ (2, 3, 3,  1448.00, 'Duplicate order placed',           'REQUESTED', 2);

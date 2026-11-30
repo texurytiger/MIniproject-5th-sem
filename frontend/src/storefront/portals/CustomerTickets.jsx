@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../app/api';
 import Icon from '../../app/Icons';
 import { CATEGORY_LABEL, Thread } from './SupportTickets';
+import { useFlash } from '../../app/toast';
 
 const errText = (e) => (e.details && typeof e.details === 'object' ? Object.entries(e.details).map(([k, v]) => `${k} ${v}`).join(', ') : e.message);
 const OUTCOME = { REFUND: 'Refund requested: Finance is reviewing it', EXCHANGE: 'A replacement is on its way', NO_ACTION: 'Closed' };
@@ -13,7 +14,7 @@ export default function CustomerTickets() {
   const [open, setOpen] = useState(null);       // full ticket
   const [form, setForm] = useState(null);       // new ticket form state
   const [reply, setReply] = useState('');
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
 
   const load = useCallback(() => api('/my/tickets').then((d) => setTickets(d.tickets)).catch((e) => setMsg({ err: e.message })), []);
   useEffect(() => {

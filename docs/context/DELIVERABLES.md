@@ -45,3 +45,15 @@ The files were produced in the claude.ai chat and downloaded by Manthan. They ar
 - Simple words and short sentences; real numbers from actual runs; no claims of unbuilt features.
 - Honest "known gap" lines.
 - The handbook layout is edited in place with python-docx, keeping the template styles (`edit.py`, `edit2.py`, `edit3.py` in the sandbox; not in the repo).
+
+## Claude Doc: "BAGUETTE — How Every Workflow Works" (30 Nov 2026)
+
+- Link: https://claude.ai/artifact/Pej6PnZ3FDCygJ9U9ZR6id (asked for by Manthan).
+- Contents: the 9-step request pipeline (diagram: authenticate → guard → authorize → handler → E3 → reply, with every refusal point); customer journey (diagram + 15-step table: endpoint, guard, what the server does, tables); seller; warehouse and delivery (order status diagram, route planning steps); support/finance/refunds; HR/admin; security mechanisms.
+- Built from `docs/reference/How_Every_Feature_Works_Step_by_Step.md` plus the current code. Corrections vs that older guide: sign-in messages are now neutral (no role hint, no "attempts left"); customers hold `payment:create` (GRANTED) and the pay owner check is in `PaymentSimulator` (403 NOT_OWNER); `POST /ops/orders/:id/issue` cancels the order.
+
+## Workflow Explorer page (30 Nov 2026)
+
+- File: `docs/reference/Team3_Workflow_Explorer.html` · published: https://claude.ai/artifact/MEE16m4UmTfvgZV7rmAFMX (private until shared).
+- Same look and player as the team's `Team3_Architecture_Explorer.html`, rebuilt for what is built now: 31 components (pages, authenticate/guard/error handler, 6 E1, 6 E2, expiry sweep + Google Maps link, 8 data groups) and 13 animated workflows, each with its failure case: sign in, typo search, checkout, pay (expired window), last unit race, cancel, sign out, seller edit (NOT_OWNER), seller restock + warehouse accept, pack → route plan → driver, ticket → refund → Finance (ABOVE_LIMIT), HR request → Admin approve, role tree cycle.
+- Example ids and amounts (order #27, run #2, refund #9) are illustrations; the route numbers (37.08 → 33.47 km) come from a real preview on the test database.

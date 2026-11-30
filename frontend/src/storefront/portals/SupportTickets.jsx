@@ -3,6 +3,7 @@ import { useAuth } from '../../app/AuthContext';
 import { api } from '../../app/api';
 import Icon from '../../app/Icons';
 import { rupees } from '../cart';
+import { useFlash } from '../../app/toast';
 
 export const CATEGORY_LABEL = {
   DAMAGED: 'Item arrived damaged', WRONG_ITEM: 'Wrong item sent', MISSING_ITEM: 'Item missing from parcel',
@@ -30,7 +31,7 @@ function Resolve({ ticket, order, onDone }) {
   const [resolution, setResolution] = useState('REFUND');
   const [note, setNote] = useState('');
   const [picked, setPicked] = useState(() => (order ? order.items.map((i) => i.productId) : []));
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   const delivered = order && order.status === 'DELIVERED';
   async function submit() {
     setMsg(null);
@@ -76,7 +77,7 @@ export default function SupportTickets() {
   const [list, setList] = useState(null);
   const [sel, setSel] = useState(null);           // { ticket, order }
   const [reply, setReply] = useState('');
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
 
   const loadList = useCallback(() => api(`/support/tickets${status ? `?status=${status}` : ''}`).then((d) => setList(d.tickets)).catch((e) => setMsg({ err: e.message })), [status]);
   const open = useCallback((id) => api(`/support/tickets/${id}`).then(setSel).catch((e) => setMsg({ err: e.message })), []);

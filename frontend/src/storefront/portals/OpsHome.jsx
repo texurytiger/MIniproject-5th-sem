@@ -11,16 +11,19 @@ import HrCandidates from './HrCandidates';
 import HrAccountRequests from './HrAccountRequests';
 import SupportTickets from './SupportTickets';
 import TeamPage from './TeamPage';
+import DeliveryBoard from './DeliveryBoard';
+import DriverRuns from './DriverRuns';
 import {
   ORDER_STATUS_META as CANONICAL_ORDER_STATUS,
   PAYMENT_METHOD_LABEL,
   PAYMENT_STATUS_META,
 } from '../statuses';
 import LogisticsIntake from './LogisticsIntake';
+import { useFlash, toast } from '../../app/toast';
 
 function StockRow({ p, canEdit, onSaved }) {
   const [stock, setStock] = useState(String(p.stock));
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useFlash();
   async function save() {
     try {
       const { product } = await api(`/ops/stock/${p.id}`, { method: 'PATCH', body: { stock: Number(stock) } });
@@ -254,7 +257,7 @@ function WarehouseOrders() {
   const counts = useMemo(() => {
     const paid = orders.filter((o) => o.status === 'PAID').length;
     const packed = orders.filter((o) => o.status === 'PACKED').length;
-    const shipped = orders.filter((o) => o.status === 'SHIPPED').length;
+    const shipped = orders.filter((o) => ['SHIPPED', 'OUT_FOR_DELIVERY'].includes(o.status)).length;
     return { paid, packed, shipped, active: paid + packed, total: orders.length };
   }, [orders]);
 
@@ -263,7 +266,7 @@ function WarehouseOrders() {
       if (filter === 'active' && !['PAID', 'PACKED'].includes(o.status)) return false;
       if (filter === 'paid' && o.status !== 'PAID') return false;
       if (filter === 'packed' && o.status !== 'PACKED') return false;
-      if (filter === 'shipped' && o.status !== 'SHIPPED') return false;
+      if (filter === 'shipped' && !['SHIPPED', 'OUT_FOR_DELIVERY'].includes(o.status)) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
         const matchId = `ord-${o.id}`.includes(q) || String(o.id).includes(q);
@@ -286,7 +289,7 @@ function WarehouseOrders() {
         setOrders((prev) => prev.map((o) => (o.id === order.id ? res.order : o)));
       }
     } catch (e) {
-      alert(e.message || 'Failed to pack order');
+      toast.err(e.message || 'Failed to pack order');
     } finally {
       setActionBusy(null);
     }
@@ -303,7 +306,7 @@ function WarehouseOrders() {
         setOrders((prev) => prev.map((o) => (o.id === order.id ? res.order : o)));
       }
     } catch (e) {
-      alert(e.message || 'Failed to ship order');
+      toast.err(e.message || 'Failed to ship order');
     } finally {
       setActionBusy(null);
     }
@@ -316,7 +319,7 @@ function WarehouseOrders() {
       const res = await api(`/ops/orders/${order.id}/status`, { method: 'PATCH', body: { status, note } });
       if (res.ok && res.order) setOrders((prev) => prev.map((o) => (o.id === order.id ? res.order : o)));
     } catch (e) {
-      alert(e.message || 'Could not update the order');
+      toast.err(e.message || 'Could not update the order');
     } finally {
       setActionBusy(null);
     }
@@ -333,7 +336,7 @@ function WarehouseOrders() {
         setOrders((prev) => prev.map((o) => (o.id === order.id ? res.order : o)));
       }
     } catch (e) {
-      alert(e.message || 'Failed to record issue');
+      toast.err(e.message || 'Failed to record issue');
     } finally {
       setActionBusy(null);
     }
@@ -604,7 +607,14 @@ function WarehouseOrders() {
                           >
                             <Icon name="scroll" /> View Slip
                           </button>
+                          <div style={{ fontSize: 11, color: '#777' }}>Inside our delivery zones? Plan it on <b>Delivery runs</b> instead of a courier.</div>
                         </>
+                      )}
+
+                      {o.status === 'OUT_FOR_DELIVERY' && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#1A568C', fontWeight: 600 }}>
+                          <Icon name="truck" /> Out with our driver
+                        </div>
                       )}
 
                       {o.status === 'SHIPPED' && (
@@ -1045,6 +1055,8 @@ export default function OpsHome() {
   if (tab === 'accounts') return <HrAccountRequests />;
   if (tab === 'support') return <SupportTickets />;
   if (tab === 'team') return <TeamPage />;
+  if (tab === 'delivery') return <DeliveryBoard />;
+  if (tab === 'driver') return <DriverRuns />;
 
   return <div className="pt-empty"><Icon name="box" /><h3>Under Development</h3><p className="muted">This area will go live in future sprints.</p></div>;
 }

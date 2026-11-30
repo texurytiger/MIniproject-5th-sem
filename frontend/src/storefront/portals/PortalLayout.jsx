@@ -16,6 +16,8 @@ export const TABS = {
     { id: 'stock', label: 'Stock levels', icon: 'box', permission: 'stock:read' },
     { id: 'intake', label: 'Logistics intake', icon: 'truck', permission: 'stock:update' },
     { id: 'orders', label: 'Orders', icon: 'scroll', permission: 'order:read' },
+    { id: 'delivery', label: 'Delivery runs', icon: 'truck', permission: 'delivery:read' },
+    { id: 'driver', label: 'My deliveries', icon: 'truck', permission: 'delivery:read_own' },
     { id: 'refunds', label: 'Refunds', icon: 'return', permission: 'refund:approve' },
     { id: 'payments', label: 'Payments', icon: 'wallet', permission: 'payment:read' },
     { id: 'reports', label: 'Reports', icon: 'grid', permission: 'report:read' },

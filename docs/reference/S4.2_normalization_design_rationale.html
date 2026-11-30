@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S4.2 · Normalization and design rationale · Team 3 Store</title>
+<style>
+  :root{--bg:#F3F0E9;--surface:#FDFCF8;--surface2:#F7F4EE;--ink:#101010;--ink2:#3A3631;--muted:#7A7266;--line:#E3DBCC;--line2:#D3C9B5;
+    --allow:#2F6B3F;--allowS:#E8F0E6;--deny:#A3341F;--denyS:#F7E7E1;--warn:#8A5A12;--warnS:#F6EEDC;--blue:#2B4C7E;--blueS:#E6ECF5;
+    --serif:Georgia,"Times New Roman",serif;--sans:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;--mono:Consolas,"SF Mono",Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 60px}
+  header .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  h1{font-family:var(--serif);font-size:34px;margin:6px 0 6px;line-height:1.15}
+  h2{font-family:var(--serif);font-size:23px;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 14px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+  .chip{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px}
+  nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:22px}
+  nav.tabs a{text-decoration:none;color:var(--ink2);font-weight:600;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid transparent}
+  nav.tabs a:hover{border-color:var(--line2);background:var(--surface)}
+  section{overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:22px}
+  .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  svg text{font-family:var(--sans)}
+  .tbl{cursor:pointer}
+  .tbl rect.box{fill:var(--surface);stroke:var(--line2);stroke-width:1.2}
+  .tbl rect.head{fill:var(--ink)}
+  .tbl:hover rect.box,.tbl.on rect.box{stroke:var(--ink);stroke-width:2}
+  .tbl.dim{opacity:.35}
+  .rel{fill:none;stroke:var(--muted);stroke-width:1.6}
+  .rel.dash{stroke-dasharray:5 4}
+  .rel.hl{stroke:var(--deny);stroke-width:2.6}
+  .card{text-anchor:middle;font-size:11px;font-weight:700;fill:var(--ink2)}
+  .panel{overflow:auto;min-width:0;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:16px;min-height:300px}
+  .panel h3{margin:0 0 2px;font-family:var(--mono);font-size:18px}
+  .panel p{margin:6px 0 10px;color:var(--ink2);font-size:14px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th{background:var(--ink);color:#fff;text-align:left;font-weight:600;padding:7px 9px}
+  td{border-bottom:1px solid var(--line);padding:7px 9px;vertical-align:top}
+  code,.mono{font-family:var(--mono);font-size:12.5px}
+  code{background:#F1ECE2;padding:1px 5px;border-radius:4px}
+  .b{display:inline-block;font:700 10.5px var(--sans);letter-spacing:.04em;padding:2px 6px;border-radius:5px;margin:1px 2px 1px 0;white-space:nowrap}
+  .PK{background:var(--ink);color:#fff}.FK{background:var(--blueS);color:var(--blue)}.UQ{background:var(--allowS);color:var(--allow)}
+  .NN{background:#ECE6D9;color:var(--ink2)}.CHK{background:var(--warnS);color:var(--warn)}.ENUM{background:var(--warnS);color:var(--warn)}
+  .IDX{background:#EEE;color:#555}.DEF{background:#F4F1EA;color:var(--muted)}.APP{background:var(--denyS);color:var(--deny)}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;color:var(--muted);margin-top:10px}
+  .rels{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+  .rcard{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--surface2);cursor:pointer}
+  .rcard:hover,.rcard.on{border-color:var(--ink)}
+  .rcard .t{font-family:var(--mono);font-weight:700;font-size:13.5px}
+  .rcard .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-top:8px}
+  .rcard p{margin:4px 0 0;font-size:13.5px;color:var(--ink2)}
+  .scen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px}
+  @media (max-width:860px){.scen{grid-template-columns:1fr}}
+  .slist button{display:block;width:100%;text-align:left;background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:8px;font:600 14px var(--sans);color:var(--ink);cursor:pointer}
+  .slist button:hover,.slist button.on{border-color:var(--ink);background:#fff}
+  .slist small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+  pre{white-space:pre-wrap;word-break:break-word;background:#101010;color:#EDE6D6;padding:12px 14px;border-radius:9px;overflow:auto;font:12.5px/1.5 var(--mono);margin:8px 0}
+  .result{border-radius:9px;padding:12px 14px;margin:10px 0;font-size:14px}
+  .result.no{background:var(--denyS);border:1px solid #E7C3B7}.result.yes{background:var(--allowS);border:1px solid #C6D9C2}.result.warn{background:var(--warnS);border:1px solid #E6D3AC}
+  .result b{display:block;margin-bottom:3px}
+  .err{font-family:var(--mono);font-size:12.5px;color:var(--deny);word-break:break-word}
+  .run{background:var(--ink);color:#fff;border:0;border-radius:8px;padding:9px 16px;font:600 14px var(--sans);cursor:pointer}
+  .filters{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+  .filters button{border:1px solid var(--line2);background:var(--surface2);border-radius:999px;padding:5px 12px;font:600 13px var(--sans);cursor:pointer;color:var(--ink2)}
+  .filters button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input.search{max-width:100%;border:1px solid var(--line2);border-radius:8px;padding:7px 10px;font:14px var(--sans);width:240px;background:#fff}
+  .note{background:var(--warnS);border-left:4px solid var(--warn);padding:10px 14px;border-radius:6px;font-size:14px;margin:12px 0}
+  .ok{color:var(--allow);font-weight:700}.bad{color:var(--deny);font-weight:700}
+  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<style>
+  .nf{display:inline-block;font:700 11px var(--sans);padding:3px 8px;border-radius:6px;background:var(--allowS);color:var(--allow)}
+  .nf.part{background:var(--warnS);color:var(--warn)}
+  .steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
+  .steps button{border:1px solid var(--line2);background:var(--surface2);border-radius:8px;padding:7px 12px;font:600 13.5px var(--sans);cursor:pointer;color:var(--ink2)}
+  .steps button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .sheets{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+  .sheet{border:1px solid var(--line2);border-radius:9px;overflow:auto;background:#fff}
+  .sheet .n{background:var(--ink);color:#fff;font:700 13px var(--mono);padding:6px 10px}
+  .sheet table{font-size:12.5px}.sheet td,.sheet th{padding:5px 8px}.sheet th{background:#ECE6D9;color:var(--ink)}
+  .bad-cell{background:var(--denyS)}
+  .fd{font-family:var(--mono);font-size:13px;background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:6px 10px;margin:4px 0}
+  .check{display:grid;grid-template-columns:70px 1fr;gap:6px 10px;margin-top:10px;font-size:14px}
+  .tick{font-weight:700}.tick.y{color:var(--allow)}.tick.n{color:var(--warn)}
+  .tlist button{display:inline-block;margin:0 6px 6px 0;border:1px solid var(--line2);background:var(--surface2);border-radius:8px;padding:6px 12px;font:600 13px var(--mono);cursor:pointer}
+  .tlist button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .toggle{display:flex;gap:10px;align-items:center;margin:8px 0}
+  .switch{position:relative;width:46px;height:26px;background:var(--line2);border-radius:99px;cursor:pointer;border:0}
+  .switch::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+  .switch.on{background:var(--deny)}.switch.on::after{left:23px}
+</style>
+<div class="wrap">
+<header>
+  <div class="eyebrow">S4.2 · Engine E3 · DBMS</div>
+  <h1>Normalization and design rationale</h1>
+  <p class="sub">How the <code>team3_store</code> schema was normalized, which normal form each table reaches, the four places where we keep controlled redundancy on purpose, and why each design choice was made. Covers the 9 tables the code uses today; the 9 Sprint 3 tables appear only where they keep a deliberate copy (section 4). Verification queries were run on the real database on 23 Nov 2026 after the full 50-test run (96 audit rows, 12 products).</p>
+  <div class="meta"><span class="chip">Owner: Ayush Ojha (E3)</span><span class="chip">Result: 8 / 9 tables in BCNF · audit_log in 2NF on purpose</span><span class="chip">Schema: <code>db/schema.sql</code></span></div>
+</header>
+<nav class="tabs"><a href="#walk">1 · Normalize step by step</a><a href="#fd">2 · Dependencies per table</a><a href="#anom">3 · Anomalies avoided</a><a href="#denorm">4 · Deliberate redundancy</a><a href="#why">5 · Design rationale</a></nav>
+
+<section id="walk">
+  <h2>1 · Normalize step by step</h2>
+  <p class="sub">Start from the "one big sheet" a beginner would make, and apply each normal form. Red cells show the problem the next step removes.</p>
+  <div class="tlist" id="wpick"></div>
+  <div class="steps" id="wsteps"></div>
+  <p id="wtext"></p>
+  <div class="sheets" id="wsheets"></div>
+</section>
+
+<section id="fd">
+  <h2>2 · Functional dependencies and normal form, per table</h2>
+  <p class="sub">Click a table. Keys are underlined in the dependency list; → means "determines".</p>
+  <div class="tlist" id="fpick"></div>
+  <div class="grid"><div id="fleft"></div><div class="panel" id="fright"></div></div>
+  <div style="overflow:auto;margin-top:16px"><table><thead><tr><th>Table</th><th>Candidate keys</th><th>1NF</th><th>2NF</th><th>3NF</th><th>BCNF</th><th>Note</th></tr></thead><tbody id="nfsum"></tbody></table></div>
+</section>
+
+<section id="anom">
+  <h2>3 · Anomalies the design avoids</h2>
+  <p class="sub">Switch on a "shortcut" to see what would go wrong if we had stored the data that way.</p>
+  <div id="anoms"></div>
+</section>
+
+<section id="denorm">
+  <h2>4 · Deliberate redundancy (controlled denormalization)</h2>
+  <p class="sub">Each one is a conscious trade-off with a reason, a single place in the code that keeps it consistent, and a query that checks it.</p>
+  <div id="dlist"></div>
+</section>
+
+<section id="why">
+  <h2>5 · Design rationale</h2>
+  <div style="overflow:auto"><table><thead><tr><th>Decision</th><th>Alternative considered</th><th>Why we chose it</th></tr></thead><tbody id="why_t"></tbody></table></div>
+</section>
+<footer>Team 3 Store · S4.2 · based on <code>db/schema.sql</code> as of 23 Nov 2026</footer>
+</div>
+
+<script>
+/* ---------- 1. walkthroughs ---------- */
+const W = {
+  'Access (users, roles, permissions)': [
+    {n:'UNF',t:'One row per user. The permissions column holds a list, and the role\'s list is repeated for every user who has that role.',
+     s:[['user_access',['user_id','email','role','permissions'],[
+       ['5','finance@team3.test','FINANCE',{v:'order:read, payment:read, refund:approve, report:read …',bad:1}],
+       ['6','warehouse@team3.test','WAREHOUSE_STAFF',{v:'order:read, order:update_status, stock:read …',bad:1}]]]]},
+    {n:'1NF',t:'Make every value atomic: one row per (user, permission), and split "order:read" into resource and action. Now the email and role repeat on every row.',
+     s:[['user_access',['user_id','email','role','resource','action'],[
+       ['5',{v:'finance@team3.test',bad:1},{v:'FINANCE',bad:1},'order','read'],['5',{v:'finance@team3.test',bad:1},{v:'FINANCE',bad:1},'payment','read'],
+       ['6','warehouse@team3.test','WAREHOUSE_STAFF','order','read']]]]},
+    {n:'2NF',t:'The key is (user_id, resource, action), but email and role depend on user_id alone: a partial dependency. Move them to a users table.',
+     s:[['users',['user_id','email','role'],[['5','finance@team3.test','FINANCE'],['6','warehouse@team3.test','WAREHOUSE_STAFF']]],
+        ['user_permissions',['user_id','resource','action'],[['5',{v:'order',bad:1},{v:'read',bad:1}],['5','payment','read'],['6','order','read']]]]},
+    {n:'3NF',t:'The permissions really belong to the role, not the user: user_id → role → permissions is transitive, so every new finance user would need the whole list copied. Give roles their own table, permissions their own table, and join them with role_permissions.',
+     s:[['users',['id','email','role_id'],[['5','finance@team3.test','4'],['6','warehouse@team3.test','5']]],
+        ['roles',['id','name','staff_login'],[['4','FINANCE','1'],['5','WAREHOUSE_STAFF','1']]],
+        ['permissions',['id','resource','action'],[['17','order','read'],['22','payment','read']]],
+        ['role_permissions',['role_id','permission_id'],[['4','17'],['4','22'],['5','17']]]]},
+    {n:'BCNF',t:'Every determinant is now a candidate key: users (id, email), roles (id, name), permissions (id, (resource, action)), role_permissions (whole key). This is exactly our schema.',
+     s:[]},
+  ],
+  'Catalog (products, sellers, shops, categories)': [
+    {n:'UNF',t:'A product sheet that also carries the seller\'s and shop\'s details, and a list of categories in one cell.',
+     s:[['product_sheet',['product','price','seller_email','shop_name','categories'],[
+       ['Jacquard Case','1299','seller1@team3.test','Kavya Crafts',{v:'Mobile accessories, Audio',bad:1}],
+       ['ANC Zony XM5','55000','seller1@team3.test','Kavya Crafts',{v:'Audio',bad:1}]]]]},
+    {n:'1NF',t:'One value per cell: one row per (product, category). Now the product\'s own details repeat for every category it is in.',
+     s:[['products',['product_id','name','price','seller_email','shop_name','category'],[
+       ['1',{v:'Jacquard Case',bad:1},{v:'1299',bad:1},'seller1@team3.test','Kavya Crafts','Mobile accessories'],
+       ['1',{v:'Jacquard Case',bad:1},{v:'1299',bad:1},'seller1@team3.test','Kavya Crafts','Audio'],
+       ['2','ANC Zony XM5','55000','seller1@team3.test','Kavya Crafts','Audio']]]]},
+    {n:'2NF',t:'The key is (product_id, category), but name, price and seller depend on product_id alone: a partial dependency. Split the product\'s own columns from the product–category pairs.',
+     s:[['products',['id','name','price','seller_email','shop_name'],[['1','Jacquard Case','1299',{v:'seller1@team3.test',bad:1},{v:'Kavya Crafts',bad:1}],['2','ANC Zony XM5','55000',{v:'seller1@team3.test',bad:1},{v:'Kavya Crafts',bad:1}]]],
+        ['product_categories',['product_id','category'],[['1',{v:'Mobile accessories',bad:1}],['1','Audio'],['2','Audio']]]]},
+    {n:'3NF',t:'id → seller_email → shop_name is transitive: the shop belongs to the seller, not the product. Sellers are users (they sign in), so products keep seller_id and the shop gets its own table keyed by seller_id. Category names move to categories, so the link table holds ids only.',
+     s:[['products',['id','name','price','seller_id'],[['1','Jacquard Case','1299','3'],['2','ANC Zony XM5','55000','3']]],
+        ['users',['id','email'],[['3','seller1@team3.test']]],['shops',['seller_id','slug','name'],[['3','kavya-crafts','Kavya Crafts']]],
+        ['categories',['id','slug','name'],[['2','audio','Audio'],['3','mobile','Mobile accessories']]],
+        ['product_categories',['product_id','category_id'],[['1','3'],['1','2'],['2','2']]]]},
+    {n:'BCNF',t:'products: only id determines anything. categories: id and slug are both keys. shops: seller_id and slug are both keys. product_categories: all-key. One exception remains on purpose: status SOLD_OUT is derivable from stock (section 4).',
+     s:[]},
+  ],
+};
+const wp=document.getElementById('wpick'),ws=document.getElementById('wsteps');let wk=Object.keys(W)[0],wi=0;
+Object.keys(W).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>{wk=k;wi=0;drawW();};wp.appendChild(b);});
+function sheet([name,cols,rows]){return `<div class="sheet"><div class="n">${name}</div><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>typeof v==='object'?`<td class="bad-cell">${v.v}</td>`:`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
+function drawW(){
+  [...wp.children].forEach(b=>b.classList.toggle('on',b.textContent===wk));
+  ws.innerHTML='';W[wk].forEach((st,i)=>{const b=document.createElement('button');b.textContent=st.n;b.className=i===wi?'on':'';b.onclick=()=>{wi=i;drawW();};ws.appendChild(b);});
+  const st=W[wk][wi];document.getElementById('wtext').innerHTML=`<b>${st.n}.</b> ${st.t}`;
+  let sh=st.s;if(!sh.length){for(let j=wi;j>=0;j--)if(W[wk][j].s.length){sh=W[wk][j].s;break;}}
+  document.getElementById('wsheets').innerHTML=sh.map(sheet).join('');
+}
+drawW();
+
+/* ---------- 2. FDs ---------- */
+const F = {
+  roles:{keys:['id','name'],fds:['<u>id</u> → name, description, staff_login','<u>name</u> → id, description, staff_login'],nf:[1,1,1,1],
+    why:'Both determinants are candidate keys; description and staff_login describe the role itself.'},
+  permissions:{keys:['id','(resource, action)'],fds:['<u>id</u> → resource, action, description','<u>resource, action</u> → id, description'],nf:[1,1,1,1],
+    why:'Composite natural key (resource, action) is UNIQUE; description depends on the whole pair, not on resource alone, so no partial dependency.'},
+  role_permissions:{keys:['(role_id, permission_id)'],fds:['<u>role_id, permission_id</u> → (nothing else: all-key table)'],nf:[1,1,1,1],
+    why:'All-key junction table: no non-key attributes, so 2NF, 3NF and BCNF hold trivially.'},
+  users:{keys:['id','email'],fds:['<u>id</u> → name, email, password_hash, role_id, is_active, token_version, failed_logins, locked_until, created_at','<u>email</u> → id (and everything else)'],nf:[1,1,1,1],
+    why:'role_id is a foreign key; the role\'s name lives in roles, so there is no transitive dependency. The sign-in counters describe the account itself.'},
+  categories:{keys:['id','slug'],fds:['<u>id</u> → slug, name','<u>slug</u> → id, name'],nf:[1,1,1,1],why:'Two candidate keys; name is not unique and determines nothing.'},
+  products:{keys:['id'],fds:['<u>id</u> → seller_id, name, description, price, mrp, rating, reviews, stock, image, image_url, featured, status, created_at','stock = 0 ∧ approved → status = SOLD_OUT (derived)'],nf:[1,1,1,1],
+    why:'Every attribute depends on id only; categories are not a column here (they live in product_categories). status partly repeats what stock says (SOLD_OUT ⇔ stock = 0 for an approved product). That is a business rule rather than a functional dependency between columns, kept on purpose (section 4).'},
+  product_categories:{keys:['(product_id, category_id)'],fds:['<u>product_id, category_id</u> → (nothing else: all-key table)'],nf:[1,1,1,1],
+    why:'All-key junction table for the many-to-many between products and categories. Without it, products would need a list of categories in one column (not 1NF).'},
+  shops:{keys:['seller_id','slug'],fds:['<u>seller_id</u> → slug, name, about, return_policy, logo_url, banner_url, updated_at','<u>slug</u> → seller_id (and everything else)'],nf:[1,1,1,1],
+    why:'One row per seller (seller_id is both primary key and foreign key), and slug is unique, so both determinants are keys. Shop details are kept out of products, where they would repeat for every product.'},
+  audit_log:{keys:['id'],fds:['<u>id</u> → user_id, email, resource, action, owner_id, decision, reason, ip, created_at','user_id → email (only when user_id is not NULL)'],nf:[1,1,0,0],
+    why:'email is stored next to user_id, so id → user_id → email is a transitive dependency: the table is in 2NF, not 3NF. Deliberate: a log row must keep the e-mail as it was at that moment, and failed sign-ins for unknown e-mails have no user_id at all (section 4).'},
+};
+const fp=document.getElementById('fpick');
+Object.keys(F).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>drawF(k);fp.appendChild(b);});
+const NFN=['1NF','2NF','3NF','BCNF'];
+function drawF(k){
+  [...fp.children].forEach(b=>b.classList.toggle('on',b.textContent===k));const f=F[k];
+  document.getElementById('fleft').innerHTML=`<h3 style="font-family:var(--mono);margin:4px 0">${k}</h3><p><b>Candidate keys:</b> ${f.keys.map(x=>`<code>${x}</code>`).join(', ')}</p><p><b>Functional dependencies</b></p>${f.fds.map(x=>`<div class="fd">${x}</div>`).join('')}`;
+  const tests=['Every column holds one atomic value; no repeating groups.','No non-key column depends on only part of a composite key.','No non-key column depends on another non-key column.','Every determinant is a candidate key.'];
+  document.getElementById('fright').innerHTML=`<b>Normal form checks</b><div class="check">${f.nf.map((ok,i)=>`<span class="tick ${ok?'y':'n'}">${ok?'✓':'✗'} ${NFN[i]}</span><span>${tests[i]}</span>`).join('')}</div><p style="margin-top:12px">${f.why}</p>
+  <p><b>Highest normal form:</b> <span class="nf ${f.nf[3]?'':'part'}">${NFN[f.nf.lastIndexOf(1)]}</span></p>`;
+}
+drawF('users');
+document.getElementById('nfsum').innerHTML=Object.entries(F).map(([k,f])=>`<tr><td class="mono">${k}</td><td class="mono">${f.keys.join(', ')}</td>${f.nf.map(v=>`<td class="${v?'ok':'bad'}">${v?'✓':'✗'}</td>`).join('')}<td>${k==='audit_log'?'2NF on purpose (snapshot e-mail)':k==='products'?'BCNF; status is a kept business rule':k==='shops'?'1 : 1 with users (PK = FK)':''}</td></tr>`).join('');
+
+/* ---------- 3. anomalies ---------- */
+const A=[
+  {t:'Store the role name on each user (users.role = \'FINANCE\')',kind:'Update anomaly',
+   off:'users.role_id = 4 → roles.name = FINANCE. Renaming the role is one UPDATE on one row.',
+   on:'Renaming FINANCE to ACCOUNTS means updating every finance user. Miss one row and the database now holds two names for the same role, and E1 would treat them as different roles.'},
+  {t:'Store each user\'s full permission list on the user',kind:'Update + insertion anomaly',
+   off:'Grants live on roles (47 rows). Granting report:read to FINANCE is one INSERT and every finance user gets it on their next request.',
+   on:'One grant becomes one INSERT per user. A new finance user must be given the exact list by hand, and two users of the same role can drift apart.'},
+  {t:'Store a product\'s categories as a list in one column ("audio, mobile")',kind:'1NF + update anomaly',
+   off:'product_categories holds one row per (product, category). "Products in Audio" is an indexed lookup on category_id.',
+   on:'Filtering needs LIKE \'%audio%\' (which also matches "audiobooks"), a category rename means editing text inside every product row, and the database cannot check that the category exists.'},
+  {t:'Store the shop name and seller e-mail on every product',kind:'Update + deletion anomaly',
+   off:'products.seller_id points to the user; the shop page lives once in shops (keyed by seller_id).',
+   on:'Renaming "Kavya Crafts" touches all 6 of its products, a seller with no products could not have a shop page (insertion anomaly), and deleting the last product would lose the shop details (deletion anomaly).'},
+  {t:'Put permissions as one string "product:update_own"',kind:'1NF / query problem',
+   off:'resource and action are separate columns with a UNIQUE pair, so "every order permission" is WHERE resource = \'order\'.',
+   on:'Finding all order permissions needs LIKE \'order:%\', the uniqueness of the pair cannot be enforced cleanly, and the _own suffix check becomes string parsing in SQL.'},
+];
+document.getElementById('anoms').innerHTML=A.map((a,i)=>`<div class="rcard" style="cursor:default;margin-bottom:10px"><div class="toggle"><button class="switch" data-i="${i}" aria-label="toggle"></button><div><div class="t" style="font-family:var(--sans)">${a.t}</div><div class="k" style="margin:0">${a.kind}</div></div></div><p id="an${i}"><span class="ok">Our design:</span> ${a.off}</p></div>`).join('');
+document.querySelectorAll('.switch').forEach(s=>s.onclick=()=>{const i=+s.dataset.i;s.classList.toggle('on');const on=s.classList.contains('on');document.getElementById('an'+i).innerHTML=on?`<span class="bad">With the shortcut:</span> ${A[i].on}`:`<span class="ok">Our design:</span> ${A[i].off}`;});
+
+/* ---------- 4. deliberate redundancy ---------- */
+const DN=[
+  {t:'audit_log.email next to audit_log.user_id',why:'A log is a record of what happened at that moment. If a user\'s e-mail ever changes, old rows must still show the e-mail used then. Sign-in attempts with an unknown e-mail have no user_id, so the e-mail is the only identity.',
+   keep:'audit_log is insert-only: E3 exposes insert() and page() only, so a stored e-mail is never edited.',
+   q:"SELECT COUNT(*) FROM audit_log a JOIN users u ON u.id = a.user_id\nWHERE a.email <> u.email;",r:'0 mismatches in 95 rows with a user; 1 anonymous row keeps its e-mail with user_id NULL (23 Nov, after the 50-test run).'},
+  {t:'products.status = SOLD_OUT repeats "stock = 0"',why:'The storefront filters on status = \'APPROVED\' on every page and search. Keeping one status column makes that a single equality test instead of combining approval and stock in every query.',
+   keep:'One place only: E3 updatePriceStock() and approve() set status in the same UPDATE that changes stock (PENDING stays PENDING).',
+   q:"SELECT COUNT(*) FROM products\nWHERE (status = 'SOLD_OUT' AND stock > 0)\n   OR (status = 'APPROVED' AND stock = 0);",r:'0 violations (12 products: 10 APPROVED, 1 SOLD_OUT, 1 PENDING) after the full test run, which changes stock several times.'},
+  {t:'products.rating and products.reviews stored as numbers',why:'There is no reviews table yet; these are demo values so the storefront can sort and display. When reviews are built they become derived values (AVG, COUNT).',
+   keep:'Open: either compute them from a reviews table or update them in the same transaction that adds a review.',q:'—',r:'Not yet derived from anything; listed as future work.'},
+  {t:'Sprint 3: order_items copies the product name and price; invoices copy the amounts',why:'An order must keep the name and price paid even if the seller changes them later, and an invoice must never change after it is issued. This is the standard "snapshot" and is not a normalization error: the copied price is a different fact (price at the time of sale).',
+   keep:'Columns already exist (order_items.name, unit_price, line_total; invoices.subtotal, tax, total). They will be filled once, at checkout, and never updated.',q:'—',r:'Tables created 23 Nov; empty until checkout is built.'},
+];
+document.getElementById('dlist').innerHTML=DN.map(d=>`<div class="rcard" style="cursor:default;margin-bottom:12px"><div class="t" style="font-family:var(--sans);font-size:15px">${d.t}</div><div class="k">Why</div><p>${d.why}</p><div class="k">How it stays consistent</div><p>${d.keep}</p>${d.q!=='—'?`<div class="k">Check</div><pre>${d.q}</pre>`:''}<div class="k">Result</div><p>${d.r}</p></div>`).join('');
+
+/* ---------- 5. rationale ---------- */
+const WHY=[
+  ['Surrogate integer primary keys (AUTO_INCREMENT)','Natural keys (email, role name) as PK','Natural keys can change (rename a role, change an e-mail); integers are small, fast to join and safe to put in a JWT (sub = user id). Natural keys stay UNIQUE.'],
+  ['One role per user (users.role_id)','user_roles many-to-many','The requirements give each account one job, so authorization is a single O(1) lookup of that role\'s permission set.'],
+  ['Permissions stored per role, not per user','Per-user permission lists','Storing grants per user creates update anomalies (section 3). E1 loads the role → permissions map into memory once, at start-up and after admin edits.'],
+  ['resource + action columns with an _own suffix','One permission string; separate ownership table','Atomic columns (1NF), a UNIQUE pair, and simple filtering; _own lets the same model express "only my rows" (FR-10).'],
+  ['Products ↔ categories as many-to-many (product_categories)','One category_id column on products','A product can sit in several categories (a phone case in Mobile accessories and Audio). A single column would force one category or a list in one cell.'],
+  ['Shop details in their own table, keyed by seller_id','Shop columns on users or on products','Only sellers have shops; on users most rows would be empty, and on products the details would repeat. seller_id as the primary key makes "one shop per seller" a database rule.'],
+  ['ENUM for product status and audit decision','Lookup tables','Small, fixed sets that the code switches on; ENUM keeps them in one row with no join. A lookup table would be better if admins needed to add values.'],
+  ['DECIMAL(10,2) for money','FLOAT / DOUBLE','Exact decimal arithmetic: no rounding errors in prices and totals.'],
+  ['BIGINT id and TIMESTAMP(3) for audit_log','INT, second precision','The log grows with every request; millisecond times keep the order of fast consecutive decisions readable.'],
+  ['No foreign key on audit_log.user_id','FK to users','Anonymous calls and unknown e-mails must be logged (user_id NULL), and a log must never block changes to users.'],
+  ['Sellers are users, not a separate table','sellers table','A seller signs in like anyone else; the SELLER role decides what they can do. Seller-only details live in the 1 : 1 shops table.'],
+  ['Sign-in counters on users (failed_logins, locked_until, token_version)','Separate sessions / lockouts tables','They describe the account itself (depend on users.id only) and are read on every sign-in and request together with the row.'],
+  ['Lock status computed in SQL (locked_until > NOW())','Compare in Node','Avoids the time-zone mismatch found in defect D-01.'],
+  ['InnoDB, utf8mb4 with case-insensitive collation','MyISAM; case-sensitive collation','InnoDB gives foreign keys and transactions; utf8mb4 stores any character; case-insensitive UNIQUE email blocks "A@x.com" vs "a@x.com" duplicates.'],
+  ['All SQL inside E3 with parameters','Queries spread across engines','One module to review for correctness and injection safety; other engines call functions.'],
+];
+document.getElementById('why_t').innerHTML=WHY.map(w=>`<tr><td><b>${w[0]}</b></td><td>${w[1]}</td><td>${w[2]}</td></tr>`).join('');
+</script>
+
+</body>
+</html>

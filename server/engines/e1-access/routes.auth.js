@@ -147,16 +147,20 @@ r.post('/login', wrap(async (req, res) => {
   if (!(await bcrypt.compare(password, user.passwordHash))) {
     loginGuard.recordIpFailure(req.ip);
     if (!known) await data.users.recordFailure(user.id, lockAfter, lockMinutes);
-    const left = lockAfter - 1 - user.failedLogins;
-    await fail(401, 'BAD_CREDENTIALS', !known && left <= 2 && left > 0 ? `Incorrect email or password. ${left} attempt${left === 1 ? '' : 's'} left before a ${lockMinutes}-minute lock.` : 'Incorrect email or password.');
+    // Same message for every wrong password, whether or not the email exists (an "N attempts left" hint
+    // would only appear for real accounts and let anyone test which emails are registered).
+    await fail(401, 'BAD_CREDENTIALS', 'Incorrect email or password.');
   }
   if (!user.isActive) await fail(401, 'INACTIVE', 'This account has been deactivated. Contact support to restore it.');
-  if (page === 'admin' && user.role !== 'ADMIN') await fail(401, 'WRONG_PORTAL', 'This account cannot use the admin console.', { portalHint: user.role });
-  if (page !== 'admin' && user.role === 'ADMIN') await fail(401, 'WRONG_PORTAL', 'Administrators sign in through the admin console.', { portalHint: 'ADMIN' });
-  if ((page === 'customer' || page === 'seller') && picked !== user.role) await fail(401, 'ROLE_MISMATCH', 'This account is not registered for this sign-in page.', { portalHint: user.role });
+  // Wrong sign-in page: one neutral message and NO role in the response, so the page never reveals what kind of
+  // account (staff, seller, admin...) an email belongs to. The exact reason still goes to the audit log for admins.
+  const NOT_HERE = "This account can't sign in on this page.";
+  if (page === 'admin' && user.role !== 'ADMIN') await fail(401, 'WRONG_PORTAL', NOT_HERE);
+  if (page !== 'admin' && user.role === 'ADMIN') await fail(401, 'WRONG_PORTAL', NOT_HERE);
+  if ((page === 'customer' || page === 'seller') && picked !== user.role) await fail(401, 'ROLE_MISMATCH', NOT_HERE);
   if (page === 'staff') {
     const role = cache.state.roles.get(user.roleId);
-    if (!role || !role.staffLogin) await fail(401, 'WRONG_PORTAL', 'This is the staff sign-in page. Your account signs in somewhere else.', { portalHint: user.role });
+    if (!role || !role.staffLogin) await fail(401, 'WRONG_PORTAL', NOT_HERE);
   }
 
   await data.users.clearFailures(user.id);
