@@ -134,7 +134,9 @@
 - Kept on purpose for the tests: product #1 (₹1,299) stays under the ₹5,000 refund limit; product #2 (₹29,990) stays above it and above the ₹5,000 free-shipping line.
 - `db/seed.sql` (products + the 5 seed orders, transactions, refunds), `003` aligned, and migration `008_realistic_prices.sql` for existing databases: it only updates rows still at the old seed value, so seller edits and real orders are untouched. Shop price bands now Under 2k / 2k–10k / 10k–30k / Over 30k.
 
-## D-BRAND (stated, 30 Nov): the store is now called ECOMMERCE
+## D-BRAND (stated, 30 Nov): the store is now called VENDORA
+
+- **Update (30 Nov, later):** Manthan renamed it again, from ECOMMERCE to **VENDORA**. Wordmark V*E*NDORA (`italicAt: 1`), support@vendora.test, @VENDORA TECH PVT.LTD, "VENDORA Fulfilment Centre". Everything below still applies with VENDORA in place of ECOMMERCE.
 
 - Manthan: "change our store name to ecommerce" (the shop brand, not the database; the database stays `team3_store`).
 - Changed: `frontend/src/config.js` BRAND (name, wordmark `ECOMM`*E*`RCE` with `italicAt: 5`, tagline "Everything you need, delivered.", support@ecommerce.test, @ECOMMERCE TECH PVT.LTD), the browser tab title, "Ships from", "Shop on", the delivery line on orders, the welcome pop-up, and the warehouse name (`WAREHOUSE_NAME` default and `.env.example`).

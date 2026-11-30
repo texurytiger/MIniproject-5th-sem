@@ -70,7 +70,7 @@ const config = {
   shopReapplyDays: int(env.SHOP_REAPPLY_DAYS, 7),          // a rejected shop may apply again after this many days
   refundAssociateLimit: int(env.REFUND_ASSOCIATE_LIMIT, 5000), // rupees: above this, only a FINANCE officer (refund:approve_any) decides
   warehouse: {                                              // start and end of every delivery run
-    name: env.WAREHOUSE_NAME || 'ECOMMERCE Fulfilment Centre, Koramangala',
+    name: env.WAREHOUSE_NAME || 'VENDORA Fulfilment Centre, Koramangala',
     lat: Number(env.WAREHOUSE_LAT || 12.9352),
     lng: Number(env.WAREHOUSE_LNG || 77.6245),
   },
