@@ -3,7 +3,7 @@
 -- Run with: npm run db:reset   (drops and recreates everything, then loads seed.sql)
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS addresses, delivery_stops, delivery_runs, delivery_zones, ticket_messages, support_tickets, stock_receipts, account_requests, candidates, schema_migrations, invoices, refunds, transactions, order_status_history, order_items, orders,
+DROP TABLE IF EXISTS product_review_votes, product_reviews, addresses, delivery_stops, delivery_runs, delivery_zones, ticket_messages, support_tickets, stock_receipts, account_requests, candidates, schema_migrations, invoices, refunds, transactions, order_status_history, order_items, orders,
   product_availability, stock, product_images,
   audit_log, product_categories, shops, products, categories, role_permissions, users, permissions, roles;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -452,4 +452,30 @@ CREATE TABLE addresses (
   updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY ix_addr_user (user_id, id),
   CONSTRAINT fk_addr_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Customer Reviews & Ratings (migration 009).
+CREATE TABLE product_reviews (
+  id            INT PRIMARY KEY AUTO_INCREMENT,
+  product_id    INT NOT NULL,
+  user_id       INT NOT NULL,
+  rating        TINYINT UNSIGNED NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  title         VARCHAR(120) NOT NULL DEFAULT '',
+  comment       TEXT NOT NULL,
+  helpful_count INT UNSIGNED NOT NULL DEFAULT 0,
+  created_at    TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at    TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  UNIQUE KEY uq_product_review_user (product_id, user_id),
+  KEY ix_review_product (product_id, rating, id),
+  CONSTRAINT fk_pr_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+  CONSTRAINT fk_pr_user    FOREIGN KEY (user_id)    REFERENCES users(id)    ON DELETE CASCADE
+);
+
+CREATE TABLE product_review_votes (
+  review_id  INT NOT NULL,
+  user_id    INT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (review_id, user_id),
+  CONSTRAINT fk_prv_review FOREIGN KEY (review_id) REFERENCES product_reviews(id) ON DELETE CASCADE,
+  CONSTRAINT fk_prv_user   FOREIGN KEY (user_id)   REFERENCES users(id)           ON DELETE CASCADE
 );

@@ -194,6 +194,14 @@ const INITIAL_INTAKE = [
 
 let INTAKE = JSON.parse(JSON.stringify(INITIAL_INTAKE));
 
+const INITIAL_REVIEWS = [
+  { id: 1, productId: 1, userId: 2, authorName: 'Arjun Mehta', rating: 5, title: 'Snug fit and great camera lip', comment: 'The matte tan silicone feels grippy without picking up pocket lint.', helpfulCount: 14, createdAt: '2026-10-12T10:15:00.000Z', updatedAt: '2026-10-12T10:15:00.000Z' },
+  { id: 2, productId: 1, userId: 5, authorName: 'Priya Finance', rating: 4, title: 'Clean minimal look', comment: 'Really nice texture and color.', helpfulCount: 6, createdAt: '2026-10-18T14:30:00.000Z', updatedAt: '2026-10-18T14:30:00.000Z' },
+  { id: 3, productId: 2, userId: 2, authorName: 'Arjun Mehta', rating: 5, title: 'Best ANC I have owned', comment: 'Blocks out office chatter and metro noise effortlessly.', helpfulCount: 28, createdAt: '2026-10-05T11:00:00.000Z', updatedAt: '2026-10-05T11:00:00.000Z' },
+];
+let REVIEWS = JSON.parse(JSON.stringify(INITIAL_REVIEWS));
+const REVIEW_VOTES = new Set();
+
 const fallback = {
   roles: {
     async all() { return ROLES; },
@@ -274,6 +282,91 @@ const fallback = {
   categories: {
     async all() { return CATEGORIES; },
     async usage() { return { products: 1, children: 0 }; },
+  },
+  reviews: {
+    async listForProduct(productId, { rating = null, sort = 'recent', viewerUserId = null } = {}) {
+      const pid = Number(productId);
+      const allForProduct = REVIEWS.filter((r) => r.productId === pid);
+      const breakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+      let sum = 0;
+      for (const r of allForProduct) {
+        breakdown[r.rating] = (breakdown[r.rating] || 0) + 1;
+        sum += r.rating;
+      }
+      const totalCount = allForProduct.length;
+      const averageRating = totalCount ? Number((sum / totalCount).toFixed(1)) : 0;
+
+      let list = rating != null ? allForProduct.filter((r) => r.rating === Number(rating)) : [...allForProduct];
+      if (sort === 'highest') list.sort((a, b) => b.rating - a.rating || b.id - a.id);
+      else if (sort === 'lowest') list.sort((a, b) => a.rating - b.rating || b.id - a.id);
+      else if (sort === 'helpful') list.sort((a, b) => b.helpfulCount - a.helpfulCount || b.id - a.id);
+      else list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt) || b.id - a.id);
+
+      const isVerified = (uid) => ORDERS.some(
+        (o) => o.customerId === uid && o.status !== 'CANCELLED' && o.items.some((it) => it.productId === pid)
+      );
+      return {
+        averageRating,
+        totalCount,
+        breakdown,
+        reviews: list.map((r) => ({
+          ...r,
+          verifiedPurchase: isVerified(r.userId),
+          viewerVotedHelpful: viewerUserId ? REVIEW_VOTES.has(`${r.id}:${viewerUserId}`) : false,
+        })),
+      };
+    },
+    async byId(reviewId) {
+      return REVIEWS.find((r) => r.id === Number(reviewId)) || null;
+    },
+    async upsert({ productId, userId, rating, title, comment }) {
+      const pid = Number(productId);
+      const uid = Number(userId);
+      const now = new Date().toISOString();
+      const user = USERS.find((u) => u.id === uid);
+      let existing = REVIEWS.find((r) => r.productId === pid && r.userId === uid);
+      if (existing) {
+        existing.rating = Number(rating);
+        existing.title = title;
+        existing.comment = comment;
+        existing.updatedAt = now;
+      } else {
+        existing = {
+          id: REVIEWS.reduce((m, r) => Math.max(m, r.id), 0) + 1,
+          productId: pid,
+          userId: uid,
+          authorName: user ? user.name : 'Customer',
+          rating: Number(rating),
+          title,
+          comment,
+          helpfulCount: 0,
+          createdAt: now,
+          updatedAt: now,
+        };
+        REVIEWS.push(existing);
+      }
+      const prod = PRODUCTS.find((p) => p.id === pid);
+      const prodReviews = REVIEWS.filter((r) => r.productId === pid);
+      if (prod && prodReviews.length) {
+        prod.reviews = prodReviews.length;
+        prod.rating = Number((prodReviews.reduce((s, r) => s + r.rating, 0) / prodReviews.length).toFixed(1));
+      }
+      const verifiedPurchase = ORDERS.some(
+        (o) => o.customerId === uid && o.status !== 'CANCELLED' && o.items.some((it) => it.productId === pid)
+      );
+      return { ...existing, verifiedPurchase, viewerVotedHelpful: false };
+    },
+    async markHelpful({ reviewId, userId }) {
+      const r = REVIEWS.find((x) => x.id === Number(reviewId));
+      if (!r) return { reviewId: Number(reviewId), helpfulCount: 0, alreadyVoted: false };
+      const key = `${r.id}:${userId}`;
+      const alreadyVoted = REVIEW_VOTES.has(key);
+      if (!alreadyVoted) {
+        REVIEW_VOTES.add(key);
+        r.helpfulCount += 1;
+      }
+      return { reviewId: r.id, helpfulCount: r.helpfulCount, alreadyVoted };
+    },
   },
   shops: {
     async bySeller() { return null; },

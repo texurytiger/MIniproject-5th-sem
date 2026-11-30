@@ -365,6 +365,172 @@ const catalog = {
   },
 };
 
+const REVIEW_SORTS = {
+  recent: 'pr.created_at DESC, pr.id DESC',
+  highest: 'pr.rating DESC, pr.created_at DESC, pr.id DESC',
+  lowest: 'pr.rating ASC, pr.created_at DESC, pr.id DESC',
+  helpful: 'pr.helpful_count DESC, pr.created_at DESC, pr.id DESC',
+};
+
+const reviews = {
+  async listForProduct(productId, { rating = null, sort = 'recent', viewerUserId = null } = {}) {
+    const [summaryRows] = await pool.query(
+      'SELECT rating, COUNT(*) AS n FROM product_reviews WHERE product_id = ? GROUP BY rating',
+      [productId]
+    );
+    const breakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    let totalCount = 0;
+    let sum = 0;
+    for (const row of summaryRows) {
+      const star = Number(row.rating);
+      const count = Number(row.n);
+      if (star >= 1 && star <= 5) {
+        breakdown[star] = count;
+        totalCount += count;
+        sum += star * count;
+      }
+    }
+    const averageRating = totalCount > 0 ? Number((sum / totalCount).toFixed(1)) : 0;
+
+    const where = ['pr.product_id = ?'];
+    const args = [productId];
+    if (rating != null) {
+      where.push('pr.rating = ?');
+      args.push(rating);
+    }
+    const orderBy = REVIEW_SORTS[sort] || REVIEW_SORTS.recent;
+    const votedExpr = viewerUserId
+      ? 'EXISTS (SELECT 1 FROM product_review_votes prv WHERE prv.review_id = pr.id AND prv.user_id = ?)'
+      : '0';
+    const selectArgs = viewerUserId ? [viewerUserId, ...args] : args;
+
+    const [rows] = await pool.query(
+      `SELECT pr.id, pr.product_id AS productId, pr.user_id AS userId, u.name AS authorName,
+              pr.rating, pr.title, pr.comment, pr.helpful_count AS helpfulCount,
+              pr.created_at AS createdAt, pr.updated_at AS updatedAt,
+              EXISTS (
+                SELECT 1 FROM orders o
+                JOIN order_items oi ON oi.order_id = o.id
+                WHERE o.customer_id = pr.user_id
+                  AND oi.product_id = pr.product_id
+                  AND o.status <> 'CANCELLED'
+              ) AS verifiedPurchase,
+              ${votedExpr} AS viewerVotedHelpful
+         FROM product_reviews pr
+         JOIN users u ON u.id = pr.user_id
+        WHERE ${where.join(' AND ')}
+        ORDER BY ${orderBy}`,
+      selectArgs
+    );
+
+    return {
+      averageRating,
+      totalCount,
+      breakdown,
+      reviews: rows.map((r) => ({
+        ...r,
+        rating: Number(r.rating),
+        helpfulCount: Number(r.helpfulCount),
+        verifiedPurchase: Boolean(r.verifiedPurchase),
+        viewerVotedHelpful: Boolean(r.viewerVotedHelpful),
+      })),
+    };
+  },
+
+  async byId(reviewId) {
+    const [rows] = await pool.query(
+      `SELECT pr.id, pr.product_id AS productId, pr.user_id AS userId, u.name AS authorName,
+              pr.rating, pr.title, pr.comment, pr.helpful_count AS helpfulCount,
+              pr.created_at AS createdAt, pr.updated_at AS updatedAt
+         FROM product_reviews pr
+         JOIN users u ON u.id = pr.user_id
+        WHERE pr.id = ?`,
+      [reviewId]
+    );
+    return rows[0] || null;
+  },
+
+  async upsert({ productId, userId, rating, title, comment }) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.query(
+        `INSERT INTO product_reviews (product_id, user_id, rating, title, comment)
+         VALUES (?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE
+           rating = VALUES(rating),
+           title = VALUES(title),
+           comment = VALUES(comment),
+           updated_at = CURRENT_TIMESTAMP(3)`,
+        [productId, userId, rating, title, comment]
+      );
+      await conn.query(
+        `UPDATE products
+            SET rating = COALESCE((SELECT ROUND(AVG(rating), 1) FROM product_reviews WHERE product_id = ?), 0),
+                reviews = (SELECT COUNT(*) FROM product_reviews WHERE product_id = ?)
+          WHERE id = ?`,
+        [productId, productId, productId]
+      );
+      const [rows] = await conn.query(
+        `SELECT pr.id, pr.product_id AS productId, pr.user_id AS userId, u.name AS authorName,
+                pr.rating, pr.title, pr.comment, pr.helpful_count AS helpfulCount,
+                pr.created_at AS createdAt, pr.updated_at AS updatedAt,
+                EXISTS (
+                  SELECT 1 FROM orders o
+                  JOIN order_items oi ON oi.order_id = o.id
+                  WHERE o.customer_id = pr.user_id
+                    AND oi.product_id = pr.product_id
+                    AND o.status <> 'CANCELLED'
+                ) AS verifiedPurchase
+           FROM product_reviews pr
+           JOIN users u ON u.id = pr.user_id
+          WHERE pr.product_id = ? AND pr.user_id = ?`,
+        [productId, userId]
+      );
+      await conn.commit();
+      const r = rows[0];
+      return r ? {
+        ...r,
+        rating: Number(r.rating),
+        helpfulCount: Number(r.helpfulCount),
+        verifiedPurchase: Boolean(r.verifiedPurchase),
+        viewerVotedHelpful: false,
+      } : null;
+    } catch (e) {
+      await conn.rollback();
+      throw e;
+    } finally {
+      conn.release();
+    }
+  },
+
+  async markHelpful({ reviewId, userId }) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      const [res] = await conn.query(
+        'INSERT IGNORE INTO product_review_votes (review_id, user_id) VALUES (?, ?)',
+        [reviewId, userId]
+      );
+      if (res.affectedRows === 1) {
+        await conn.query('UPDATE product_reviews SET helpful_count = helpful_count + 1 WHERE id = ?', [reviewId]);
+      }
+      const [[row]] = await conn.query('SELECT id, helpful_count AS helpfulCount FROM product_reviews WHERE id = ?', [reviewId]);
+      await conn.commit();
+      return {
+        reviewId: Number(reviewId),
+        helpfulCount: row ? Number(row.helpfulCount) : 0,
+        alreadyVoted: res.affectedRows === 0,
+      };
+    } catch (e) {
+      await conn.rollback();
+      throw e;
+    } finally {
+      conn.release();
+    }
+  },
+};
+
 /** Category tree (admin-managed). The parent link may point at any category; E1-style cycle checks run before saving. */
 const categories = {
   async all() {
@@ -1898,6 +2064,7 @@ module.exports = {
   permissions: wrapWithFallback(permissions, 'permissions'),
   audit: wrapWithFallback(audit, 'audit'),
   catalog: wrapWithFallback(catalog, 'catalog'),
+  reviews: wrapWithFallback(reviews, 'reviews'),
   categories: wrapWithFallback(categories, 'categories'),
   shops: wrapWithFallback(shops, 'shops'),
   stats: wrapWithFallback(stats, 'stats'),

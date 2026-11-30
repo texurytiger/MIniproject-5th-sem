@@ -54,6 +54,20 @@ r.get('/catalog/products/:id', wrap(async (req, res) => {
   res.json({ product: await catalogService.getPublicProduct(req.params.id) });
 }));
 
+r.get('/products/:id/reviews', wrap(async (req, res) => {
+  res.json(await catalogService.listProductReviews(req.params.id, req.query, req.user ? req.user.id : null));
+}));
+
+r.post('/products/:id/reviews', requireUser, wrap(async (req, res) => {
+  const review = await catalogService.saveProductReview(req.params.id, req.user.id, req.body);
+  res.status(201).json({ review });
+}));
+
+r.post('/products/:id/reviews/:reviewId/helpful', requireUser, wrap(async (req, res) => {
+  const result = await catalogService.markReviewHelpful(req.params.id, req.params.reviewId, req.user.id);
+  res.json(result);
+}));
+
 r.get('/shops/:slug', wrap(async (req, res) => {
   res.json(await catalogService.getPublicShop(req.params.slug));
 }));

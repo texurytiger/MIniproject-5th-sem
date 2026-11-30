@@ -119,6 +119,44 @@ class CatalogService {
     return p;
   }
 
+  async listProductReviews(productId, query = {}, viewerUserId = null) {
+    const product = await this.getPublicProduct(productId);
+    const hasRating = query.rating !== undefined && query.rating !== null && query.rating !== '';
+    const rating = hasRating ? toInt(query.rating) : null;
+    const sort = ['recent', 'highest', 'lowest', 'helpful'].includes(query.sort) ? query.sort : 'recent';
+
+    validator()
+      .check(rating === null || (Number.isInteger(rating) && rating >= 1 && rating <= 5), 'rating', 'must be an integer between 1 and 5')
+      .throwIfAny();
+
+    return this.store.reviews.listForProduct(product.id, { rating, sort, viewerUserId });
+  }
+
+  async saveProductReview(productId, userId, body = {}) {
+    const product = await this.getPublicProduct(productId);
+    const rating = toInt(body.rating);
+    const title = String(body.title || '').trim();
+    const comment = String(body.comment || '').trim();
+
+    validator()
+      .check(Number.isInteger(rating) && rating >= 1 && rating <= 5, 'rating', 'select a rating from 1 to 5 stars')
+      .check(title.length <= 120, 'title', 'must be 120 characters or fewer')
+      .check(comment.length >= 1 && comment.length <= 4000, 'comment', 'write a review comment (up to 4000 characters)')
+      .throwIfAny();
+
+    return this.store.reviews.upsert({ productId: product.id, userId, rating, title, comment });
+  }
+
+  async markReviewHelpful(productId, reviewId, userId) {
+    const product = await this.getPublicProduct(productId);
+    const rid = toInt(reviewId);
+    const review = await this.store.reviews.byId(rid);
+    if (!review || Number(review.productId) !== product.id) {
+      throw new HttpError(404, 'NOT_FOUND', 'Review not found.');
+    }
+    return this.store.reviews.markHelpful({ reviewId: rid, userId });
+  }
+
   async getPublicShop(slug) {
     const found = SLUG.test(slug) ? await this.store.shops.bySlug(slug) : null;
     if (!found || found.status !== SHOP_STATUS.APPROVED) throw new HttpError(404, 'NOT_FOUND', 'Shop not found.');

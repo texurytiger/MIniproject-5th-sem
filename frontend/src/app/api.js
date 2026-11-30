@@ -100,6 +100,8 @@ const ACK = [
   [/\/featured$/, 'Featured setting saved.'],
   [/^\/seller\/products$/, 'Product submitted for approval.'],
   [/^\/catalog\/products\//, (m) => (m === 'DELETE' ? 'Product deleted.' : 'Product updated.')],
+  [/^\/products\/\d+\/reviews\/\d+\/helpful$/, 'Marked as helpful.'],
+  [/^\/products\/\d+\/reviews$/, 'Your review has been saved.'],
 ];
 function ackFor(method, path) {
   const p = path.split('?')[0];
