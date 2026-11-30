@@ -226,7 +226,8 @@ function RejectShipmentModal({ shipment, onClose, onRejected }) {
    ========================================================================= */
 function NewDeliveryModal({ products, onClose, onCreated }) {
   const [productId, setProductId] = useState(products[0]?.id || 1);
-  const [sellerName, setSellerName] = useState('Kavya Crafts');
+  // The seller is always the product's owner (the server ignores any typed name), so it is shown, not typed.
+  const sellerName = (products.find((p) => p.id === Number(productId)) || {}).sellerName || '—';
   const [expectedQty, setExpectedQty] = useState('20');
   const [batchNumber, setBatchNumber] = useState(`LOT-${Date.now().toString().slice(-6)}`);
   const [carrier, setCarrier] = useState('Direct Seller Van');
@@ -244,7 +245,6 @@ function NewDeliveryModal({ products, onClose, onCreated }) {
         body: {
           productId: Number(productId),
           expectedQty: Number(expectedQty),
-          sellerName: sellerName.trim(),
           batchNumber: batchNumber.trim(),
           carrier: carrier.trim(),
         },
@@ -279,8 +279,8 @@ function NewDeliveryModal({ products, onClose, onCreated }) {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Seller Name</label>
-              <input type="text" required value={sellerName} onChange={(e) => setSellerName(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #D4CBBD', fontSize: 13 }} />
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Seller (product owner)</label>
+              <div style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #E5DFD7', background: '#FAF8F5', fontSize: 13 }}>{sellerName}</div>
             </div>
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Units Count</label>

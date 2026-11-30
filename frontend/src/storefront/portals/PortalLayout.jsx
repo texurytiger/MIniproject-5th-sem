@@ -20,6 +20,9 @@ export const TABS = {
     { id: 'payments', label: 'Payments', icon: 'wallet', permission: 'payment:read' },
     { id: 'reports', label: 'Reports', icon: 'grid', permission: 'report:read' },
     { id: 'hr', label: 'Candidates', icon: 'users', permission: 'candidate:read' },
+    { id: 'accounts', label: 'Account requests', icon: 'key', permission: 'account_request:create' },
+    { id: 'support', label: 'Support tickets', icon: 'info', permission: 'ticket:read' },
+    { id: 'team', label: 'My team', icon: 'users', permission: 'team:manage' },
   ],
 };
 

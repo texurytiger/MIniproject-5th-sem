@@ -4,6 +4,8 @@
  */
 const express = require('express');
 const data = require('../e3-data');
+const cache = require('../e1-access/permissionCache');
+const config = require('../../config');
 const { guard, requireUser } = require('../e1-access/session');
 const { HttpError, wrap, validator, toInt } = require('../../core/http');
 const { ORDER_STATUS, SHOP_STATUS } = require('../e2-common/statuses');
@@ -159,7 +161,7 @@ r.get('/ops/intake', requireUser, guard('stock', 'read'), wrap(async (_req, res)
 }));
 
 r.post('/ops/intake/:id/confirm', requireUser, guard('stock', 'update'), wrap(async (req, res) => {
-  const id = String(req.params.id);
+  const id = toInt(req.params.id);
   const receivedQty = toInt(req.body.receivedQty);
   const bayLocation = String(req.body.bayLocation || '').trim();
   const notes = String(req.body.notes || '').trim();
@@ -177,11 +179,12 @@ r.post('/ops/intake/:id/confirm', requireUser, guard('stock', 'update'), wrap(as
   });
 
   if (!result) throw new HttpError(404, 'NOT_FOUND', 'Inbound shipment not found.');
+  if (result.error) throw new HttpError(409, 'ALREADY_DECIDED', `This shipment is already ${result.status.toLowerCase()}.`);
   res.json({ ok: true, shipment: result.item, updatedProduct: result.updatedProduct });
 }));
 
 r.post('/ops/intake/:id/reject', requireUser, guard('stock', 'update'), wrap(async (req, res) => {
-  const id = String(req.params.id);
+  const id = toInt(req.params.id);
   const reason = String(req.body.reason || 'Damaged packaging or barcode mismatch').trim();
   validator().check(reason.length >= 3, 'reason', 'Please specify rejection reason').throwIfAny();
 
@@ -192,6 +195,7 @@ r.post('/ops/intake/:id/reject', requireUser, guard('stock', 'update'), wrap(asy
   });
 
   if (!result) throw new HttpError(404, 'NOT_FOUND', 'Inbound shipment not found.');
+  if (result.error) throw new HttpError(409, 'ALREADY_DECIDED', `This shipment is already ${result.status.toLowerCase()}.`);
   res.json({ ok: true, shipment: result });
 }));
 
@@ -208,20 +212,33 @@ r.post('/ops/intake/new', requireUser, guard('stock', 'update'), wrap(async (req
     .check(Number.isInteger(expectedQty) && expectedQty > 0 && expectedQty <= 10000, 'expectedQty', 'Must be between 1 and 10,000')
     .throwIfAny();
 
-  const shipment = await data.intake.create({
-    productId,
-    expectedQty,
-    sellerName,
-    batchNumber,
-    carrier,
-    notes,
-  });
-
+  // The seller is always the product's owner (sellerName from the form is ignored on purpose).
+  void sellerName;
+  const shipment = await data.intake.create({ productId, expectedQty, batchNumber, carrier, notes, declaredBy: req.user.id });
+  if (!shipment) throw new HttpError(404, 'NOT_FOUND', 'Product not found.');
   res.status(201).json({ ok: true, shipment });
 }));
 
-r.post('/ops/orders/reset', requireUser, guard('order', 'update_status'), wrap(async (_req, res) => {
-  res.json({ ok: true, orders: await catalogService.resetOpsOrders() });
+/** D-SHIP: a seller declares a shipment of their OWN product to the warehouse; stock rises only when the warehouse confirms it. */
+const ownerOfBodyProduct = async (req) => {
+  const p = await data.catalog.byId(toInt(req.body.productId));
+  if (!p) throw new HttpError(404, 'NOT_FOUND', 'Product not found.');
+  return p.sellerId;
+};
+r.post('/seller/intake', requireUser, guard('product', 'update', ownerOfBodyProduct), requireApprovedShop, wrap(async (req, res) => {
+  const productId = toInt(req.body.productId);
+  const expectedQty = toInt(req.body.expectedQty);
+  validator()
+    .check(Number.isInteger(expectedQty) && expectedQty > 0 && expectedQty <= 10000, 'expectedQty', 'Must be between 1 and 10,000')
+    .throwIfAny();
+  const shipment = await data.intake.create({
+    productId, expectedQty, declaredBy: req.user.id,
+    batchNumber: String(req.body.batchNumber || '').trim().slice(0, 40),
+    carrier: String(req.body.carrier || '').trim().slice(0, 80),
+    trackingNumber: String(req.body.trackingNumber || '').trim().slice(0, 60),
+    notes: String(req.body.notes || '').trim().slice(0, 500),
+  });
+  res.status(201).json({ ok: true, shipment });
 }));
 
 r.get('/ops/orders', requireUser, guard('order', 'read'), wrap(async (_req, res) => {
@@ -271,8 +288,13 @@ r.post('/customer/orders/:id/refund', requireUser, guard('refund', 'request_own'
   if (existing.status !== ORDER_STATUS.DELIVERED) {
     throw new HttpError(409, 'INVALID_REFUND_STATE', 'Returns and refunds can only be requested after the order has been delivered to your address.');
   }
+  // Create the actual refund row Finance reviews (before, only a history note was written and Finance never saw it).
+  const created = await data.finance.requestRefund({ orderId: id, customerId: req.user.id, reason });
+  if (created.error === 'DUPLICATE_REFUND') throw new HttpError(409, 'DUPLICATE_REFUND', 'A refund for this order is already in progress.');
+  if (created.error === 'NO_PAID_TX') throw new HttpError(409, 'NO_PAID_TX', 'This order has no successful payment to refund.');
+  if (created.error) throw new HttpError(409, created.error, 'This order cannot be refunded.');
   const order = await data.orders.requestRefund(id, req.user.id, reason);
-  res.json({ ok: true, order });
+  res.json({ ok: true, order, refundId: created.id });
 }));
 
 /* ---------- finance & multi-role refund/report routes ---------- */
@@ -280,16 +302,45 @@ r.get('/ops/refunds', requireUser, guard('refund', 'approve'), wrap(async (_req,
   res.json({ refunds: await data.finance.listRefunds() });
 }));
 
+/**
+ * Refund decisions. FINANCE_ASSOCIATE holds refund:approve (up to REFUND_ASSOCIATE_LIMIT); FINANCE officers also hold
+ * refund:approve_any. Above the limit an associate cannot decide: they escalate to their own officer instead.
+ */
+const canApproveAny = (user) => cache.permissionsOf(user.roleId).permissions.includes('refund:approve_any');
+
 r.patch('/ops/refunds/:id', requireUser, guard('refund', 'approve'), wrap(async (req, res) => {
   const refundId = toInt(req.params.id);
   const decision = String(req.body.decision || '').trim().toUpperCase();
   const note = String(req.body.note || '').trim();
   validator().check(['APPROVED', 'REJECTED'].includes(decision), 'decision', 'Must be APPROVED or REJECTED').throwIfAny();
+  const refund = await data.finance.refundById(refundId);
+  if (!refund) throw new HttpError(404, 'NOT_FOUND', 'Refund request not found.');
+  if (refund.amount > config.refundAssociateLimit && !canApproveAny(req.user)) {
+    throw new HttpError(403, 'ABOVE_LIMIT', `Refunds above ₹${config.refundAssociateLimit} need a Finance officer. Escalate it to your officer.`,
+      { limit: config.refundAssociateLimit, amount: refund.amount });
+  }
   const result = await data.finance.decideRefund({ refundId, decision, actorId: req.user.id, note });
   if (result.error === 'NOT_FOUND') throw new HttpError(404, 'NOT_FOUND', 'Refund request not found.');
   if (result.error === 'ALREADY_DECIDED') throw new HttpError(409, 'CONFLICT', `Refund already ${result.status.toLowerCase()}.`);
   res.json({ ok: true, refund: result.refund });
 }));
+
+/** Associate escalates a refund above their limit to THEIR officer (team manager). No team = any officer may take it. */
+r.post('/ops/refunds/:id/escalate', requireUser, guard('refund', 'approve'), wrap(async (req, res) => {
+  const refund = await data.finance.refundById(toInt(req.params.id));
+  if (!refund) throw new HttpError(404, 'NOT_FOUND', 'Refund request not found.');
+  if (canApproveAny(req.user)) throw new HttpError(409, 'NOT_NEEDED', 'You can decide refunds of any amount yourself.');
+  if (refund.amount <= config.refundAssociateLimit) throw new HttpError(409, 'NOT_NEEDED', `This refund is within your ₹${config.refundAssociateLimit} limit: decide it yourself.`);
+  const ok = await data.finance.escalateRefund(refund.id, { actorId: req.user.id, toUserId: req.user.managerId || null });
+  if (!ok) throw new HttpError(409, 'CONFLICT', 'This refund is already decided or escalated.');
+  const manager = req.user.managerId ? await data.users.byId(req.user.managerId) : null;
+  res.json({ ok: true, escalatedTo: manager ? { id: manager.id, name: manager.name } : null });
+}));
+
+/** Who may decide what: lets the Refunds page show the limit and the right buttons. */
+r.get('/ops/refunds/limits', requireUser, guard('refund', 'approve'), (req, res) => {
+  res.json({ associateLimit: config.refundAssociateLimit, canApproveAny: canApproveAny(req.user), managerId: req.user.managerId || null });
+});
 
 r.get('/ops/reports', requireUser, guard('report', 'read'), wrap(async (_req, res) => {
   res.json(await data.finance.reports());

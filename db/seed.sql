@@ -44,7 +44,13 @@ INSERT INTO permissions (resource, action, description) VALUES
  ('user','approve','Approve or reject seller shops'),
  ('user','delete','Delete an account permanently'),
  ('candidate','read','View job applicants and hiring pipeline'),
- ('candidate','update','Advance or reject job applicants');
+ ('candidate','update','Advance or reject job applicants'),
+ -- added for HR -> Admin account requests and staff management (appended: older ids do not move)
+ ('user','create','Create accounts directly (with a temporary password)'),
+ ('user','update','Edit account name and email, reset passwords'),
+ ('account_request','create','Ask Admin to create, deactivate or delete an account'),
+ ('account_request','read','See account requests and their status'),
+ ('account_request','decide','Approve or reject account requests');
 
 -- helper: grant by name
 INSERT INTO role_permissions (role_id, permission_id)
@@ -59,7 +65,8 @@ SELECT r.id, p.id FROM roles r JOIN permissions p ON
  OR (r.name = 'EMPLOYEE' AND CONCAT(p.resource,':',p.action) IN ('product:read','user:read_own','user:update_own'))
  OR (r.name = 'FINANCE' AND CONCAT(p.resource,':',p.action) IN ('order:read','payment:read','refund:approve','report:read'))
  OR (r.name = 'WAREHOUSE_STAFF' AND CONCAT(p.resource,':',p.action) IN ('order:read','order:update_status','stock:read','stock:update'))
- OR (r.name = 'HR' AND CONCAT(p.resource,':',p.action) IN ('candidate:read','candidate:update'))
+ OR (r.name = 'ADMIN' AND CONCAT(p.resource,':',p.action) IN ('account_request:read','account_request:decide'))
+ OR (r.name = 'HR' AND CONCAT(p.resource,':',p.action) IN ('candidate:read','candidate:update','account_request:create','account_request:read'))
  OR (r.name = 'SELLER' AND CONCAT(p.resource,':',p.action) IN
      ('product:read','product:create','product:update_own','product:delete_own','stock:read','user:read_own','user:update_own',
       'shop:update_own'));

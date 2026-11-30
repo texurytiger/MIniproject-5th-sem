@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AuthShell from './AuthShell';
-import { useAuth } from '../../../app/AuthContext';
+import { useAuth, STAFF_ROLES } from '../../../app/AuthContext';
 import { api } from '../../../app/api';
 import Icon from '../../../app/Icons';
 import { Wordmark } from '../../../storefront/StoreLayout';
 import { DEMO_PW, DemoAccounts, FieldError, PasswordInput, SignInError, useSignIn, AlreadySignedIn } from './shared';
 import { BRAND } from '../../../config';
 
-const LABEL = { FINANCE: 'Finance', WAREHOUSE_STAFF: 'Warehouse', HR: 'Human Resources', CEO: 'Leadership' };
+const LABEL = {
+  FINANCE: 'Finance', FINANCE_ASSOCIATE: 'Finance associates', WAREHOUSE_STAFF: 'Warehouse', WAREHOUSE_ASSOCIATE: 'Warehouse associates',
+  HR: 'Human Resources', CUSTOMER_SUPPORT: 'Customer Support', CEO: 'Leadership',
+};
 
 /**
  * FR-02 internal staff sign-in. No team picker: the staff member types their work email and password,
@@ -23,7 +26,7 @@ export default function StaffLogin() {
 
   // Only used to tell people which teams sign in here; it does not change how sign-in works.
   useEffect(() => { api('/auth/staff-roles', { auth: false }).then((d) => setTeams(d.roles.map((r) => LABEL[r.name] || r.name))).catch(() => setTeams([])); }, []);
-  if (me) return <AuthShell title="Already signed in"><AlreadySignedIn wanted={['FINANCE', 'WAREHOUSE_STAFF', 'HR', 'CEO']} /></AuthShell>;
+  if (me) return <AuthShell title="Already signed in"><AlreadySignedIn wanted={STAFF_ROLES} /></AuthShell>;
 
   const submit = (e) => {
     e.preventDefault();
@@ -60,7 +63,12 @@ export default function StaffLogin() {
           </form>
           <p className="st-legal"><Icon name="shield" />Authorised staff only. Every sign-in attempt, allowed or refused, is written to the audit log.</p>
           <DemoAccounts
-            accounts={[['finance@team3.test', 'Finance'], ['warehouse@team3.test', 'Warehouse'], ['hr@team3.test', 'HR'], ['ceo@team3.test', 'CEO (no permissions)'], ['seller1@team3.test', 'A seller tries staff (fails)']]}
+            accounts={[
+              ['finance@team3.test', 'Finance officer'], ['finance.associate@team3.test', 'Finance associate'],
+              ['warehouse@team3.test', 'Warehouse manager'], ['warehouse.associate@team3.test', 'Warehouse associate'],
+              ['support@team3.test', 'Customer support'], ['hr@team3.test', 'HR'], ['ceo@team3.test', 'CEO (no permissions)'],
+              ['seller1@team3.test', 'A seller tries staff (fails)'],
+            ]}
             onPick={(em) => { setEmail(em); setPassword(DEMO_PW); setError(null); setFieldErr({}); }}
           />
         </div>

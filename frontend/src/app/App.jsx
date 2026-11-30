@@ -40,9 +40,20 @@ const LAYOUTS = {
   ops: (p) => <PortalLayout kind="ops" {...p} />,
 };
 
+/**
+ * Temporary password from an admin: EVERY page, public store pages included, sends the user to the
+ * password form until they choose their own. The API refuses protected calls too (403 PASSWORD_CHANGE_REQUIRED).
+ */
+function PasswordGate({ children }) {
+  const { me } = useAuth();
+  const { pathname } = useLocation();
+  if (me && me.user.mustChangePassword && pathname !== '/account') return <Navigate to={{ pathname: '/account', hash: '#security' }} replace />;
+  return children;
+}
+
 export default function App() {
   const routes = modules.flatMap((m) => m.routes);
-  const wrap = (r) => (r.public ? r.element : <Protected route={r}>{r.element}</Protected>);
+  const wrap = (r) => <PasswordGate>{r.public ? r.element : <Protected route={r}>{r.element}</Protected>}</PasswordGate>;
   return (
     <Routes>
       {routes.filter((r) => r.layout === 'bare').map((r) => <Route key={r.path} path={r.path} element={wrap(r)} />)}
@@ -52,7 +63,7 @@ export default function App() {
         </Route>
       ))}
       <Route element={<StoreLayout />}>
-        <Route path="*" element={<div className="store-page"><div className="denied"><h1>We couldn't find that page</h1><p className="muted">The link may be old, or the page has moved.</p><a className="btn" href="/">Go to the homepage</a></div></div>} />
+        <Route path="*" element={<PasswordGate><div className="store-page"><div className="denied"><h1>We couldn't find that page</h1><p className="muted">The link may be old, or the page has moved.</p><a className="btn" href="/">Go to the homepage</a></div></div></PasswordGate>} />
       </Route>
     </Routes>
   );

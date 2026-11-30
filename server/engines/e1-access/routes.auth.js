@@ -16,7 +16,7 @@ const { HttpError, wrap, validator, EMAIL, toInt } = require('../../core/http');
 const r = express.Router();
 const DUMMY_HASH = '$2b$10$KIMPw0dfl5svl90Qyva9aesnZeCvQ6lUrRl14FDBu2JTvWRMJ24ly';
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
+const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, mustChangePassword: !!u.mustChangePassword });
 
 function meOf(user) {
   const { permissions, grantedBy } = cache.permissionsOf(user.roleId);

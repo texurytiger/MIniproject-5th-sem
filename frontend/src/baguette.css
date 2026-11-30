@@ -480,3 +480,54 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .shop-gate.rejected { border-color: #EBC6BA; background: var(--deny-soft); }
 .shop-gate svg { width: 20px; height: 20px; flex: none; margin-top: 2px; }
 .shop-gate p { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); }
+
+/* ---------- staff accounts + HR account requests ---------- */
+.alert.warn { background: var(--warn-soft); border-color: #E8D6AE; color: #6B4A0E; }
+.req-type { font-family: var(--mono, monospace); font-size: 11px; font-weight: 700; letter-spacing: .03em; }
+.staff-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+.staff-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.ws-card .staff-form input, .ws-card .staff-form select { width: 100%; max-width: none; }
+.inline-edit { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.ws-card .inline-edit input { width: auto; max-width: 200px; }
+
+/* ---------- readable sign-in alerts (fix: dark headings on the dark card, cream text on light notes) ----------
+   Each alert is a solid panel with its own text colours, so it reads the same on light and dark sign-in cards. */
+.auth-note, .bg-auth-card .auth-note { background: #FFF4D6; border: 1px solid #E0B85A; color: #3D2A06; font-weight: 500; }
+.auth-note.dark, .bg-auth-card .auth-note.dark { background: #FFF4D6; border-color: #E0B85A; color: #3D2A06; }
+
+.auth-alert, .bg-auth-card .auth-alert, .admin-auth .auth-alert {
+  background: #FFECE7; border: 1px solid #E8A08C; color: #5C1F12; box-shadow: inset 4px 0 0 #B3261E;
+}
+.auth-alert b, .bg-auth-card .auth-alert b, .admin-auth .auth-alert b { color: #7A1B10; }
+.auth-alert > svg, .bg-auth-card .auth-alert > svg, .admin-auth .auth-alert > svg { color: #B3261E; }
+.auth-alert a, .bg-auth-card .auth-alert a, .admin-auth .auth-alert a { color: #5C1F12; text-decoration: underline; }
+
+.auth-alert.ours, .bg-auth-card .auth-alert.ours, .admin-auth .auth-alert.ours {
+  background: #FEFCF8; border: 1px solid #CDBBA6; color: #312219; box-shadow: inset 4px 0 0 #312219;
+}
+.auth-alert.ours b, .bg-auth-card .auth-alert.ours b, .admin-auth .auth-alert.ours b,
+.auth-alert.ours > svg, .bg-auth-card .auth-alert.ours > svg, .admin-auth .auth-alert.ours > svg { color: #312219; }
+.auth-alert.ours .dev-hint { color: #4A3A1E !important; background: #F6EEDC; }
+
+/* ---------- order line thumbnails (fix: product art was stretching to the full row width) ---------- */
+.oi-thumb { width: 44px; height: 44px; flex: none; border-radius: 8px; overflow: hidden; background: #EDE6DE; display: grid; place-items: center; }
+.oi-thumb > svg, .oi-thumb > span, .oi-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* ---------- support tickets + teams ---------- */
+.tk-layout { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .tk-layout { grid-template-columns: 1fr; } }
+.tk-list { display: flex; flex-direction: column; gap: 6px; max-height: 70vh; overflow: auto; }
+.tk-item { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; font: inherit; }
+.tk-item.on { border-color: var(--brown); box-shadow: inset 3px 0 0 var(--brown); }
+.tk-item b { font-size: 13px; }
+.tk-item span { font-size: 11.5px; color: var(--muted); }
+.tk-thread { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.tk-msg { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: #fff; max-width: 85%; }
+.tk-msg.staff { align-self: flex-end; background: #F6F0E8; }
+.tk-msg header { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+.tk-msg p { margin: 0; font-size: 13px; white-space: pre-wrap; }
+.tk-box { display: flex; gap: 8px; align-items: flex-start; }
+.tk-box textarea { flex: 1; min-height: 60px; border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 10px; font: 13px var(--sans); resize: vertical; }
+.team-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .team-grid { grid-template-columns: 1fr; } }
+.team-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }

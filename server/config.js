@@ -68,6 +68,7 @@ const config = {
   },
   secureCookies: isProd || bool(env.SECURE_COOKIES),       // Secure flag = cookie only sent over HTTPS
   shopReapplyDays: int(env.SHOP_REAPPLY_DAYS, 7),          // a rejected shop may apply again after this many days
+  refundAssociateLimit: int(env.REFUND_ASSOCIATE_LIMIT, 5000), // rupees: above this, only a FINANCE officer (refund:approve_any) decides
   // Fail closed by default when MySQL is unreachable. Only enable in local offline dev if explicitly requested.
   allowMemoryFallback: !isProd && bool(env.ALLOW_MEMORY_FALLBACK),
 };

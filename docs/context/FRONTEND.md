@@ -55,3 +55,20 @@ Routes are data. The guard in `App.jsx` checks `public`, `roles` or `permission`
 - No checkout, orders, paging, or product create/rename/delete UI.
 - Sales charts are empty ("No sales yet").
 - Home page shelves come from one top-60 request (see ARCHITECTURE.md §9).
+
+
+## Added 30 Nov (D-ACC)
+
+- `/admin/staff` → `StaffPage` (permission `user:read`, nav "Staff accounts"): HR requests (Waiting / All; Approve with a temporary password for CREATE, Reject with a note), a "Create a staff account" form, and the staff table (Edit name/email, Reset password, Deactivate/Reactivate, Delete).
+- Staff portal tab **"Account requests"** (`account_request:create`) → `storefront/portals/HrAccountRequests.jsx`: request a new account (optionally pre-filled from an OFFERED applicant), request deactivate/delete, and see every request with its status and Admin's note.
+- `App.jsx` `Protected`: if `me.user.mustChangePassword`, every protected page redirects to `/account#security`; the account page shows a "Choose your own password" banner and hides the orders section until it is changed.
+
+
+## Added 30 Nov (D-ROLES, D-SUP, D-WH)
+
+- **Temporary password locks the whole site**: `PasswordGate` in `App.jsx` wraps every route (public store pages too) and sends the user to `/account#security`; the account page then shows only "Set your password".
+- Staff portal tabs: **Support tickets** (`ticket:read`, `SupportTickets.jsx`: queue, thread, reply, resolve with refund/exchange/no action) and **My team** (`team:manage`, `TeamPage.jsx`). HR "Account requests" can now request **Promote / change role**.
+- Account page: **Help with an order** (`CustomerTickets.jsx`) for customers.
+- Refunds tab: shows the associate limit, "Escalate to officer" above it, and highlights refunds escalated to you.
+- Warehouse orders: 44px thumbnails (`.oi-thumb`, the art no longer stretches), "Mark delivered" on shipped orders, reset button removed. Logistics intake shows the seller (product owner) instead of a free-text box.
+- `STAFF_ROLES` in AuthContext lists every staff-portal role (used by `/ops`, `homeFor`, the staff sign-in page).

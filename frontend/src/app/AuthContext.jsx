@@ -10,7 +10,9 @@ import { cart } from '../storefront/cart';
 const AuthContext = createContext(null);
 
 /** Where each role lands after signing in. */
-export const homeFor = (role) => ({ ADMIN: '/admin', SELLER: '/seller', FINANCE: '/ops', WAREHOUSE_STAFF: '/ops', HR: '/ops', CEO: '/ops' }[role] || '/');
+/** Every role that signs in on the staff page and works in the staff portal (/ops). */
+export const STAFF_ROLES = ['FINANCE', 'FINANCE_ASSOCIATE', 'WAREHOUSE_STAFF', 'WAREHOUSE_ASSOCIATE', 'HR', 'CUSTOMER_SUPPORT', 'CEO'];
+export const homeFor = (role) => ({ ADMIN: '/admin', SELLER: '/seller' }[role] || (STAFF_ROLES.includes(role) ? '/ops' : '/'));
 
 /** Which sign-in page each role uses (shown when someone uses the wrong one). */
 export const PORTALS = {
@@ -20,6 +22,9 @@ export const PORTALS = {
   WAREHOUSE_STAFF: { to: '/staff/login', label: 'staff sign-in' },
   HR: { to: '/staff/login', label: 'staff sign-in' },
   CEO: { to: '/staff/login', label: 'staff sign-in' },
+  FINANCE_ASSOCIATE: { to: '/staff/login', label: 'staff sign-in' },
+  WAREHOUSE_ASSOCIATE: { to: '/staff/login', label: 'staff sign-in' },
+  CUSTOMER_SUPPORT: { to: '/staff/login', label: 'staff sign-in' },
   ADMIN: { to: '/admin/login', label: 'admin console' },
 };
 

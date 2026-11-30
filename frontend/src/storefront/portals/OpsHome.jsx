@@ -8,6 +8,9 @@ import { rupees } from '../cart';
 import { TABS } from './PortalLayout';
 import { STATUS } from './SellerHome';
 import HrCandidates from './HrCandidates';
+import HrAccountRequests from './HrAccountRequests';
+import SupportTickets from './SupportTickets';
+import TeamPage from './TeamPage';
 import {
   ORDER_STATUS_META as CANONICAL_ORDER_STATUS,
   PAYMENT_METHOD_LABEL,
@@ -244,20 +247,6 @@ function WarehouseOrders() {
       .finally(() => setLoading(false));
   };
 
-  const handleResetOrders = async () => {
-    setActionBusy('reset');
-    try {
-      const res = await api('/ops/orders/reset', { method: 'POST' });
-      if (res && res.orders) {
-        setOrders(res.orders);
-      }
-    } catch (e) {
-      alert(e.message || 'Failed to reset demo orders');
-    } finally {
-      setActionBusy(null);
-    }
-  };
-
   useEffect(() => {
     fetchOrders();
   }, []);
@@ -320,6 +309,19 @@ function WarehouseOrders() {
     }
   };
 
+  /** Any one-step move (the server refuses illegal jumps with 409 INVALID_TRANSITION). */
+  const handleMove = async (order, status, note) => {
+    setActionBusy(order.id);
+    try {
+      const res = await api(`/ops/orders/${order.id}/status`, { method: 'PATCH', body: { status, note } });
+      if (res.ok && res.order) setOrders((prev) => prev.map((o) => (o.id === order.id ? res.order : o)));
+    } catch (e) {
+      alert(e.message || 'Could not update the order');
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
   const handleReportIssue = async (order, reason, note) => {
     setActionBusy(order.id);
     try {
@@ -353,14 +355,6 @@ function WarehouseOrders() {
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn small outline" onClick={fetchOrders} title="Refresh orders">
             <Icon name="refresh" /> Refresh Queue
-          </button>
-          <button
-            className="btn small outline"
-            onClick={handleResetOrders}
-            title="Reset all demo orders to initial state (Order 1 will be Ready to Pick)"
-            style={{ borderColor: '#B47818', color: '#B47818' }}
-          >
-            <Icon name="refresh" /> Reset Demo Orders
           </button>
         </div>
       </div>
@@ -529,8 +523,8 @@ function WarehouseOrders() {
                             padding: '8px 12px',
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <ProductArt image={it.image} />
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                            <div className="oi-thumb"><ProductArt image={it.image} label={it.name} /></div>
                             <div>
                               <div style={{ fontWeight: 600, fontSize: 12.5 }}>{it.name}</div>
                               <div style={{ fontSize: 11, color: '#666', marginTop: 2 }}>
@@ -614,8 +608,20 @@ function WarehouseOrders() {
                       )}
 
                       {o.status === 'SHIPPED' && (
+                        <>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#1B6E3E', fontWeight: 600 }}>
+                            <Icon name="check" /> Package Dispatched
+                          </div>
+                          {canUpdate && (
+                            <button className="btn small outline" disabled={isBusy} onClick={() => handleMove(o, 'DELIVERED', 'Courier confirmed delivery')}>
+                              <Icon name="check" /> {isBusy ? 'Saving...' : 'Mark delivered'}
+                            </button>
+                          )}
+                        </>
+                      )}
+                      {o.status === 'DELIVERED' && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#1B6E3E', fontWeight: 600 }}>
-                          <Icon name="check" /> Package Dispatched
+                          <Icon name="check" /> Delivered
                         </div>
                       )}
 
@@ -761,17 +767,29 @@ function FinancePayments() {
 }
 
 function FinanceRefunds() {
+  const { me } = useAuth();
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [filter, setFilter] = useState('ALL');
+  const [limits, setLimits] = useState({ associateLimit: 5000, canApproveAny: false });
 
   const load = () => api('/ops/refunds')
     .then((d) => setRows(d.refunds || []))
     .catch((e) => { setError(e.message); setRows([]); });
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); api('/ops/refunds/limits').then(setLimits).catch(() => {}); }, []);
+
+  /** Associate above their limit: hand it to their own officer. */
+  async function escalate(refundId) {
+    setError(''); setMsg(''); setBusyId(refundId);
+    try {
+      const r = await api(`/ops/refunds/${refundId}/escalate`, { method: 'POST' });
+      setMsg(r.escalatedTo ? `Refund #${refundId} escalated to ${r.escalatedTo.name}.` : `Refund #${refundId} escalated to the Finance officers (you are not in a team yet).`);
+      await load();
+    } catch (e) { setError(e.message); } finally { setBusyId(null); }
+  }
 
   async function decide(refundId, decision) {
     setError('');
@@ -800,7 +818,12 @@ function FinanceRefunds() {
       <div className="pt-head">
         <div>
           <h1>Refund approvals</h1>
-          <p className="muted">Approving a refund cancels the order and automatically restores item stock for Warehouse.</p>
+          <p className="muted">
+            Approving a refund cancels the order and restores item stock for Warehouse.{' '}
+            {limits.canApproveAny
+              ? 'You can approve refunds of any amount; refunds escalated to you are highlighted.'
+              : `You can decide refunds up to ${rupees(limits.associateLimit)}. Bigger ones are escalated to your officer.`}
+          </p>
         </div>
       </div>
       {error && <div className="alert error"><Icon name="alert" />{error}</div>}
@@ -837,16 +860,27 @@ function FinanceRefunds() {
               <tr><td colSpan="7" className="muted">No refund requests in this filter.</td></tr>
             ) : shown.map((r) => {
               const [cls, lbl] = REFUND_BADGE[r.status] || ['warn', r.status];
+              const aboveLimit = r.amount > limits.associateLimit;
+              const mustEscalate = r.status === 'REQUESTED' && aboveLimit && !limits.canApproveAny;
+              const toMe = r.escalatedTo && me && r.escalatedTo === me.user.id;
               return (
-                <tr key={r.id}>
+                <tr key={r.id} style={toMe && r.status === 'REQUESTED' ? { background: '#FFF8E6' } : undefined}>
                   <td><b>#{r.id}</b></td>
                   <td><div><b>Order #{r.orderId}</b><div className="small muted">{r.paymentMethod} · {r.orderStatus}</div></div></td>
                   <td><div><b>{r.customerName}</b><div className="small muted">{r.customerEmail}</div></div></td>
-                  <td style={{ maxWidth: 260 }}>{r.reason}</td>
-                  <td><b>{rupees(r.amount)}</b></td>
+                  <td style={{ maxWidth: 260 }}>
+                    {r.reason}
+                    {r.raisedByName && <div className="small muted">Raised by support: {r.raisedByName}</div>}
+                    {r.escalatedAt && <div className="small" style={{ color: '#8A5A00' }}>Escalated by {r.escalatedByName || '—'} to {r.escalatedToName || 'any officer'}</div>}
+                  </td>
+                  <td><b>{rupees(r.amount)}</b>{aboveLimit && <div className="small muted">above associate limit</div>}</td>
                   <td><span className={`badge dot ${cls}`}>{lbl}</span></td>
                   <td className="right">
-                    {r.status === 'REQUESTED' ? (
+                    {mustEscalate ? (
+                      r.escalatedAt
+                        ? <span className="small muted">Waiting for {r.escalatedToName || 'an officer'}</span>
+                        : <button type="button" className="btn small" disabled={busyId === r.id} onClick={() => escalate(r.id)}>Escalate to officer</button>
+                    ) : r.status === 'REQUESTED' ? (
                       <div style={{ display: 'inline-flex', gap: 6 }}>
                         <button
                           type="button"
@@ -1008,6 +1042,9 @@ export default function OpsHome() {
   if (tab === 'refunds') return <FinanceRefunds />;
   if (tab === 'reports') return <FinanceReports />;
   if (tab === 'hr') return <HrCandidates />;
+  if (tab === 'accounts') return <HrAccountRequests />;
+  if (tab === 'support') return <SupportTickets />;
+  if (tab === 'team') return <TeamPage />;
 
   return <div className="pt-empty"><Icon name="box" /><h3>Under Development</h3><p className="muted">This area will go live in future sprints.</p></div>;
 }

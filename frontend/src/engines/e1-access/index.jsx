@@ -15,6 +15,7 @@ import SelfTestPage from './pages/SelfTestPage';
 import DashboardPage from './pages/DashboardPage';
 import CategoriesPage from './pages/CategoriesPage';
 import ApprovalsPage from './pages/ApprovalsPage';
+import StaffPage from './pages/StaffPage';
 
 /**
  * E1 · Access control (FR numbers = the team FR list).
@@ -37,6 +38,7 @@ export default {
     { path: '/admin/categories', element: <CategoriesPage />, layout: 'console', permission: 'category:manage' },
     { path: '/admin/approvals', element: <ApprovalsPage />, layout: 'console', permission: 'user:approve' },  // seller shops + listings
     { path: '/admin/users', element: <UsersPage />, layout: 'console', permission: 'user:assign_role' },   // FR-06, 07
+    { path: '/admin/staff', element: <StaffPage />, layout: 'console', permission: 'user:read' },          // staff + HR requests
     { path: '/admin/roles', element: <RolesPage />, layout: 'console', permission: 'role:manage' },        // FR-07
     { path: '/admin/matrix', element: <MatrixPage />, layout: 'console', permission: 'role:manage' },      // FR-12
     { path: '/admin/audit', element: <AuditPage />, layout: 'console', permission: 'audit:read' },         // FR-11
@@ -48,6 +50,7 @@ export default {
     { area: 'console', to: '/admin/approvals', label: 'Approvals', icon: 'check', section: 'Store', permission: 'user:approve', top: true },
     { area: 'console', to: '/admin/categories', label: 'Categories', icon: 'tree', section: 'Store', permission: 'category:manage', top: true },
     { area: 'console', to: '/admin/users', label: 'Users', icon: 'users', section: 'People & access', permission: 'user:assign_role', top: true },
+    { area: 'console', to: '/admin/staff', label: 'Staff accounts', icon: 'briefcase', section: 'People & access', permission: 'user:read', top: true },
     { area: 'console', to: '/admin/roles', label: 'Roles', icon: 'tree', section: 'People & access', permission: 'role:manage' },
     { area: 'console', to: '/admin/matrix', label: 'Permission report', icon: 'grid', section: 'People & access', permission: 'role:manage' },
     { area: 'console', to: '/admin/audit', label: 'Audit log', icon: 'scroll', section: 'Monitoring', permission: 'audit:read', top: true },

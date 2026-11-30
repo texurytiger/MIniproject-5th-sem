@@ -110,3 +110,47 @@ Frontend `api.js` throws `ApiError`. `ours = true` for 5xx, network and server-d
 - Product rename and delete
 - Paging
 - Any order routes (`GET /api/orders` → 404)
+
+
+## Staff accounts and HR -> Admin account requests (built 30 Nov, D-ACC; tests written, not yet run)
+
+| Method | Path | Guard | Notes |
+| --- | --- | --- | --- |
+| GET | /accounts/roles | account_request:create | Roles HR may request: staff roles only (`staff_login = 1`, except CEO): FINANCE, WAREHOUSE_STAFF, HR today |
+| GET | /accounts/directory | account_request:create | Staff accounts HR may target (same rule): id, name, email, role, isActive |
+| GET | /accounts/requests | account_request:read | ?status=PENDING\|APPROVED\|REJECTED; newest first, pending on top; `{ requests, pending }` |
+| POST | /accounts/requests | account_request:create | type CREATE: name, email, roleId (staff role only, 400 otherwise), candidateId? (must be OFFERED), reason 3–300. type DEACTIVATE/DELETE: targetUserId, reason. 409 EMAIL_TAKEN / DUPLICATE_REQUEST / ALREADY_INACTIVE; 403 SELF_CHANGE / NOT_STAFF (target is not a staff account) |
+| PUT | /accounts/requests/:id/approve | account_request:decide | CREATE needs tempPassword (8+, letter + number); account created with must_change_password = 1. DEACTIVATE bumps token_version. DELETE refused 409 IN_USE if the account owns products/orders or is referenced (refunds etc.). Account change + request update in one transaction (request row FOR UPDATE). 409 NOT_PENDING, 403 SELF_APPROVAL |
+| PUT | /accounts/requests/:id/reject | account_request:decide | note 3–300 (shown to HR) |
+| GET | /admin/staff | user:read | Every account whose role is not CUSTOMER or SELLER, with role, isActive, mustChangePassword, locked |
+| POST | /admin/users | user:create | name, email, roleId, tempPassword → 201, must_change_password = 1; 409 EMAIL_TAKEN |
+| PUT | /admin/users/:id | user:update | name, email; signs the person out (token_version bump); 403 SELF_CHANGE for yourself; 409 EMAIL_TAKEN |
+| PUT | /admin/users/:id/password | user:update | tempPassword; temporary again, signs out, clears lockout; 403 SELF_CHANGE |
+
+**Temporary passwords:** while `mustChangePassword` is true, `guard()` refuses every protected action except `user:update_own` (change password / name) with **403 PASSWORD_CHANGE_REQUIRED**, and writes a DENY audit row. Public routes and `/auth/me`, `/auth/logout`, `/auth/activity` still work. `PUT /auth/password` clears the flag. Login and `/auth/me` return `user.mustChangePassword`.
+
+`DELETE /admin/users/:id` now returns **409 IN_USE** (instead of a 500) when a foreign key still references the account.
+
+
+## Added 30 Nov (D-ROLES, D-SUP, D-WH): teams, refunds, tickets, intake, orders
+
+| Method | Path | Guard | Notes |
+| --- | --- | --- | --- |
+| POST | /accounts/requests (type PROMOTE) | account_request:create | targetUserId + roleId (a staff role, not the current one); Admin approves via /accounts/requests/:id/approve; approval changes the role and clears manager_id |
+| GET | /team | team:manage | `{ associateRole, members, available }`: own team + associates of the officer's parent role who are in nobody's team; 409 NO_TEAM_ROLE (e.g. HR) |
+| POST | /team/members | team:manage | userId; 409 WRONG_ROLE / ALREADY_IN_TEAM (atomic: `WHERE manager_id IS NULL`) |
+| DELETE | /team/members/:id | team:manage | 204; 404 if not in your team |
+| PATCH | /ops/refunds/:id | refund:approve | Now **403 ABOVE_LIMIT** when amount > REFUND_ASSOCIATE_LIMIT and the caller lacks refund:approve_any |
+| POST | /ops/refunds/:id/escalate | refund:approve | Associate above the limit → escalated_to = their manager (NULL = any officer); 409 NOT_NEEDED / CONFLICT |
+| GET | /ops/refunds/limits | refund:approve | `{ associateLimit, canApproveAny, managerId }` |
+| POST | /customer/orders/:id/refund | refund:request_own | Now creates the refund row (409 DUPLICATE_REFUND / NO_PAID_TX) |
+| GET/POST | /my/tickets | ticket:read_own / ticket:create_own (own) | orderId (own, paid), category, subject 3–120, body 2–1000; 409 DUPLICATE_TICKET / NOT_PAID |
+| GET | /my/tickets/:id, POST /my/tickets/:id/messages | ticket:read_own (owner) | 403 NOT_OWNER for others; 409 NOT_OPEN after resolution |
+| GET | /support/tickets, /support/tickets/:id | ticket:read | ?status=OPEN\|RESOLVED; detail includes the order |
+| POST | /support/tickets/:id/messages | ticket:resolve | reply while OPEN |
+| POST | /support/tickets/:id/resolve | ticket:resolve | resolution REFUND (refund request, Finance approves) \| EXCHANGE (free replacement order, status PAID, stock taken; only if DELIVERED; productIds optional) \| NO_ACTION; note 3–500; one transaction |
+| PATCH | /ops/orders/:id/status | order:update_status | PACKED / SHIPPED / DELIVERED / CANCELLED, one legal step only (409 INVALID_TRANSITION) |
+| POST | /orders | order:create | Now **409 OUT_OF_STOCK** (`details.available`) and reduces stock |
+| GET | /ops/intake, POST /ops/intake/:id/confirm, /reject, /new | stock:read / stock:update | MySQL `stock_receipts`; confirm/reject only once (409 ALREADY_DECIDED); seller = product owner |
+| POST | /seller/intake | product:update (own) + approved shop | Seller declares a shipment of their own product |
+| (removed) | POST /ops/orders/reset | — | did nothing on MySQL |

@@ -76,6 +76,9 @@ test('Part B.2: ALLOW_MEMORY_FALLBACK defaults to false and e3-data fails closed
     await data.ping();
   } catch (err) {
     assert.ok(err && err.code, 'expected real DB error when MySQL is unreachable');
+  } finally {
+    // When MySQL IS running, ping() opens a pooled connection; close the pool or this test file never exits.
+    await require('../server/core/db').end().catch(() => {});
   }
 });
 
