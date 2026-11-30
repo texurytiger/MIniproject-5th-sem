@@ -3,7 +3,7 @@
 -- Run with: npm run db:reset   (drops and recreates everything, then loads seed.sql)
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS candidates, schema_migrations, invoices, refunds, transactions, order_status_history, order_items, orders,
+DROP TABLE IF EXISTS ticket_messages, support_tickets, stock_receipts, account_requests, candidates, schema_migrations, invoices, refunds, transactions, order_status_history, order_items, orders,
   product_availability, stock, product_images,
   audit_log, product_categories, shops, products, categories, role_permissions, users, permissions, roles;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -51,8 +51,11 @@ CREATE TABLE users (
   token_version  INT          NOT NULL DEFAULT 0,    -- bumped on logout / password change / deactivate: old JWTs stop working
   failed_logins  INT          NOT NULL DEFAULT 0,
   locked_until   DATETIME     NULL,                  -- 5 wrong passwords = locked for 15 minutes
+  must_change_password TINYINT(1) NOT NULL DEFAULT 0, -- 1 = password was set by an admin; must be changed before anything else
+  manager_id     INT          NULL,                  -- team: the officer/manager this associate reports to (self-relation)
   created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_user_role FOREIGN KEY (role_id) REFERENCES roles(id)
+  CONSTRAINT fk_user_role FOREIGN KEY (role_id) REFERENCES roles(id),
+  CONSTRAINT fk_user_manager FOREIGN KEY (manager_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 -- Insert-only. Every ALLOW and DENY decision lands here (FR-11).
@@ -257,6 +260,34 @@ CREATE TABLE candidates (
   KEY ix_cand_status (status, id)
 );
 
+-- HR -> Admin account requests (maker-checker). HR asks; only Admin approves. Nothing happens to an account
+-- until approval. Snapshots (name, email) keep the record readable after the account is deleted, and every
+-- user FK is SET NULL so deleting an account never deletes the history. audit_log is untouched by deletes.
+CREATE TABLE account_requests (
+  id               INT PRIMARY KEY AUTO_INCREMENT,
+  type             ENUM('CREATE','DEACTIVATE','DELETE','PROMOTE') NOT NULL,
+  status           ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  requested_by     INT NULL,                             -- the HR user
+  target_user_id   INT NULL,                             -- DEACTIVATE / DELETE: the account
+  candidate_id     INT NULL,                             -- CREATE: optional, the hired applicant
+  name             VARCHAR(80)  NOT NULL DEFAULT '',      -- CREATE: new account; others: snapshot of the target
+  email            VARCHAR(120) NOT NULL DEFAULT '',
+  role_id          INT NULL,                             -- CREATE: role to give (never ADMIN or CEO)
+  reason           VARCHAR(300) NOT NULL,
+  decided_by       INT NULL,                             -- the Admin
+  decided_at       DATETIME NULL,
+  decision_note    VARCHAR(300) NOT NULL DEFAULT '',
+  created_user_id  INT NULL,                             -- CREATE: the account made on approval
+  created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_acr_status (status, id),
+  CONSTRAINT fk_acr_requested_by FOREIGN KEY (requested_by)    REFERENCES users(id)      ON DELETE SET NULL,
+  CONSTRAINT fk_acr_target       FOREIGN KEY (target_user_id)  REFERENCES users(id)      ON DELETE SET NULL,
+  CONSTRAINT fk_acr_candidate    FOREIGN KEY (candidate_id)    REFERENCES candidates(id) ON DELETE SET NULL,
+  CONSTRAINT fk_acr_role         FOREIGN KEY (role_id)         REFERENCES roles(id)      ON DELETE SET NULL,
+  CONSTRAINT fk_acr_decided_by   FOREIGN KEY (decided_by)      REFERENCES users(id)      ON DELETE SET NULL,
+  CONSTRAINT fk_acr_created_user FOREIGN KEY (created_user_id) REFERENCES users(id)      ON DELETE SET NULL
+);
+
 -- Customer cancels -> Finance approves or rejects -> money goes back through the simulator.
 CREATE TABLE refunds (
   id             INT PRIMARY KEY AUTO_INCREMENT,
@@ -268,12 +299,82 @@ CREATE TABLE refunds (
   requested_by   INT NOT NULL,                       -- the customer
   decided_by     INT NULL,                           -- the Finance user who approved or rejected
   decided_at     DATETIME NULL,
+  raised_by      INT NULL,                           -- the support agent who raised it from a ticket (NULL = the customer)
+  escalated_to   INT NULL,                           -- above the associate limit: the associate's own officer
+  escalated_by   INT NULL,
+  escalated_at   DATETIME NULL,
   created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_ref_order FOREIGN KEY (order_id) REFERENCES orders(id),
   CONSTRAINT fk_ref_tx    FOREIGN KEY (transaction_id) REFERENCES transactions(id),
   CONSTRAINT fk_ref_req   FOREIGN KEY (requested_by) REFERENCES users(id),
   CONSTRAINT fk_ref_dec   FOREIGN KEY (decided_by) REFERENCES users(id),
+  CONSTRAINT fk_ref_raised       FOREIGN KEY (raised_by)    REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_ref_escalated_to FOREIGN KEY (escalated_to) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_ref_escalated_by FOREIGN KEY (escalated_by) REFERENCES users(id) ON DELETE SET NULL,
   KEY ix_ref_status (status, id)
+);
+
+-- Customer support: a customer opens a ticket on an order; support replies and resolves it with a refund request
+-- (Finance still approves the money), a free replacement order (exchange) or no action with an explanation.
+CREATE TABLE support_tickets (
+  id                INT PRIMARY KEY AUTO_INCREMENT,
+  order_id          INT NOT NULL,
+  customer_id       INT NOT NULL,
+  category          ENUM('DAMAGED','WRONG_ITEM','MISSING_ITEM','NOT_DELIVERED','QUALITY','OTHER') NOT NULL,
+  subject           VARCHAR(120) NOT NULL,
+  status            ENUM('OPEN','RESOLVED') NOT NULL DEFAULT 'OPEN',
+  resolution        ENUM('REFUND','EXCHANGE','NO_ACTION') NULL,
+  resolution_note   VARCHAR(500) NOT NULL DEFAULT '',
+  resolved_by       INT NULL,
+  resolved_at       DATETIME NULL,
+  refund_id         INT NULL,
+  exchange_order_id INT NULL,
+  created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY ix_ticket_status (status, id),
+  KEY ix_ticket_customer (customer_id, id),
+  CONSTRAINT fk_ticket_order    FOREIGN KEY (order_id)          REFERENCES orders(id),
+  CONSTRAINT fk_ticket_customer FOREIGN KEY (customer_id)       REFERENCES users(id),
+  CONSTRAINT fk_ticket_resolver FOREIGN KEY (resolved_by)       REFERENCES users(id)  ON DELETE SET NULL,
+  CONSTRAINT fk_ticket_refund   FOREIGN KEY (refund_id)         REFERENCES refunds(id) ON DELETE SET NULL,
+  CONSTRAINT fk_ticket_exchange FOREIGN KEY (exchange_order_id) REFERENCES orders(id)  ON DELETE SET NULL
+);
+
+CREATE TABLE ticket_messages (
+  id          BIGINT PRIMARY KEY AUTO_INCREMENT,
+  ticket_id   INT NOT NULL,
+  author_id   INT NULL,
+  author_role VARCHAR(40) NOT NULL,
+  body        VARCHAR(1000) NOT NULL,
+  created_at  TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  KEY ix_tmsg_ticket (ticket_id, id),
+  CONSTRAINT fk_tmsg_ticket FOREIGN KEY (ticket_id) REFERENCES support_tickets(id) ON DELETE CASCADE,
+  CONSTRAINT fk_tmsg_author FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+-- Seller -> warehouse intake: the seller (or warehouse) declares a shipment; warehouse staff count it on arrival.
+-- products.stock goes up only when it is RECEIVED, in the same transaction, with a row in `stock` (RESTOCK).
+CREATE TABLE stock_receipts (
+  id              INT PRIMARY KEY AUTO_INCREMENT,
+  product_id      INT NOT NULL,
+  seller_id       INT NOT NULL,
+  expected_qty    INT NOT NULL CHECK (expected_qty > 0),
+  received_qty    INT NULL CHECK (received_qty >= 0),
+  status          ENUM('PENDING_INSPECTION','RECEIVED','REJECTED') NOT NULL DEFAULT 'PENDING_INSPECTION',
+  batch_number    VARCHAR(40)  NOT NULL DEFAULT '',
+  carrier         VARCHAR(80)  NOT NULL DEFAULT '',
+  tracking_number VARCHAR(60)  NOT NULL DEFAULT '',
+  bay_location    VARCHAR(40)  NOT NULL DEFAULT '',
+  notes           VARCHAR(500) NOT NULL DEFAULT '',
+  declared_by     INT NULL,
+  received_by     INT NULL,
+  dispatch_date   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  received_at     DATETIME NULL,
+  KEY ix_receipt_status (status, id),
+  CONSTRAINT fk_receipt_product  FOREIGN KEY (product_id)  REFERENCES products(id) ON DELETE CASCADE,
+  CONSTRAINT fk_receipt_seller   FOREIGN KEY (seller_id)   REFERENCES users(id),
+  CONSTRAINT fk_receipt_declared FOREIGN KEY (declared_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_receipt_received FOREIGN KEY (received_by) REFERENCES users(id) ON DELETE SET NULL
 );
 
 -- One invoice per paid order. Amounts are copied so the invoice never changes later.

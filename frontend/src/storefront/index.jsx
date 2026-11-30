@@ -5,6 +5,7 @@ import CartPage from './pages/CartPage';
 import ShopPage from './pages/ShopPage';
 import SellerHome from './portals/SellerHome';
 import OpsHome from './portals/OpsHome';
+import { STAFF_ROLES } from '../app/AuthContext';
 
 /**
  * Storefront + staff workspaces. Browsing is public; the workspaces are guarded by E1
@@ -19,6 +20,6 @@ export default {
     { path: '/cart', element: <CartPage />, layout: 'store', public: true },
     { path: '/shop/:slug', element: <ShopPage />, layout: 'store', public: true },
     { path: '/seller', element: <SellerHome />, layout: 'seller', permission: 'product:create' },
-    { path: '/ops', element: <OpsHome />, layout: 'ops', roles: ['FINANCE', 'WAREHOUSE_STAFF', 'HR', 'CEO', 'ADMIN'] },
+    { path: '/ops', element: <OpsHome />, layout: 'ops', roles: [...STAFF_ROLES, 'ADMIN'] },
   ],
 };

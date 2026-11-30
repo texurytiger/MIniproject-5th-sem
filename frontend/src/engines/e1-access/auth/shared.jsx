@@ -106,7 +106,10 @@ export function DemoAccounts({ accounts, onPick, dark }) {
  * Shown on every sign-in page when this browser is already signed in. One account at a time:
  * to use a different account you sign out first (which also revokes the token on the server).
  */
-const ROLE_LABEL = { CUSTOMER: 'Customer', SELLER: 'Seller', ADMIN: 'Admin', FINANCE: 'Finance', WAREHOUSE_STAFF: 'Warehouse', CEO: 'CEO' };
+const ROLE_LABEL = {
+  CUSTOMER: 'Customer', SELLER: 'Seller', ADMIN: 'Admin', FINANCE: 'Finance', WAREHOUSE_STAFF: 'Warehouse', CEO: 'CEO', HR: 'HR',
+  FINANCE_ASSOCIATE: 'Finance associate', WAREHOUSE_ASSOCIATE: 'Warehouse associate', CUSTOMER_SUPPORT: 'Customer support',
+};
 const HOME_LABEL = { '/': 'the store', '/seller': 'Seller Central', '/ops': 'the staff workspace', '/admin': 'the admin console' };
 export function AlreadySignedIn({ wanted }) {
   const { me, logout } = useAuth();

@@ -7,8 +7,9 @@ const config = require('../../config');
 
 const userCols = `u.id, u.name, u.email, u.role_id AS roleId, r.name AS role, u.is_active AS isActive,
   u.token_version AS tokenVersion, u.failed_logins AS failedLogins, u.locked_until AS lockedUntil,
-  (u.locked_until IS NOT NULL AND u.locked_until > NOW()) AS isLocked, u.created_at AS createdAt`;
-const shapeUser = (u) => u && { ...u, isActive: !!u.isActive, isLocked: !!u.isLocked };
+  (u.locked_until IS NOT NULL AND u.locked_until > NOW()) AS isLocked, u.must_change_password AS mustChangePassword,
+  u.manager_id AS managerId, u.created_at AS createdAt`;
+const shapeUser = (u) => u && { ...u, isActive: !!u.isActive, isLocked: !!u.isLocked, mustChangePassword: !!u.mustChangePassword };
 
 const users = {
   async byId(id) {
@@ -31,11 +32,46 @@ const users = {
     const [r] = await pool.query('INSERT INTO users (name, email, password_hash, role_id) VALUES (?, ?, ?, ?)', [name, email, passwordHash, roleId]);
     return r.insertId;
   },
-  setRole: (id, roleId) => pool.query('UPDATE users SET role_id = ? WHERE id = ?', [roleId, id]),
+  /** A role change also takes the person out of any team (a promoted associate no longer reports to their officer). */
+  setRole: (id, roleId) => pool.query('UPDATE users SET role_id = ?, manager_id = NULL WHERE id = ?', [roleId, id]),
+  /** Team members of an officer/manager. */
+  async teamOf(managerId) {
+    const [rows] = await pool.query(`SELECT ${userCols} FROM users u JOIN roles r ON r.id = u.role_id WHERE u.manager_id = ? ORDER BY u.name`, [managerId]);
+    return rows.map(shapeUser);
+  },
+  /** Associates of `roleId` who are in nobody's team (active accounts only). */
+  async unassigned(roleId) {
+    const [rows] = await pool.query(
+      `SELECT ${userCols} FROM users u JOIN roles r ON r.id = u.role_id WHERE u.role_id = ? AND u.manager_id IS NULL AND u.is_active = 1 ORDER BY u.name`, [roleId]);
+    return rows.map(shapeUser);
+  },
+  /** Add to a team only if still unassigned and still in the associate role: two officers can never both take the same person. */
+  async joinTeam(userId, managerId, roleId) {
+    const [r] = await pool.query('UPDATE users SET manager_id = ? WHERE id = ? AND manager_id IS NULL AND role_id = ? AND is_active = 1', [managerId, userId, roleId]);
+    return r.affectedRows === 1;
+  },
+  async leaveTeam(userId, managerId) {
+    const [r] = await pool.query('UPDATE users SET manager_id = NULL WHERE id = ? AND manager_id = ?', [userId, managerId]);
+    return r.affectedRows === 1;
+  },
   setActive: (id, active) => pool.query('UPDATE users SET is_active = ?, token_version = token_version + 1 WHERE id = ?', [active ? 1 : 0, id]),
   bumpTokenVersion: (id) => pool.query('UPDATE users SET token_version = token_version + 1 WHERE id = ?', [id]),
-  setPassword: (id, hash) => pool.query('UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?', [hash, id]),
+  /** The user's own password change: also clears the "must change" flag set by an admin. */
+  setPassword: (id, hash) => pool.query('UPDATE users SET password_hash = ?, must_change_password = 0, token_version = token_version + 1 WHERE id = ?', [hash, id]),
   updateName: (id, name) => pool.query('UPDATE users SET name = ? WHERE id = ?', [name, id]),
+  /** Admin creates an account directly: the password is temporary and must be changed at first sign-in. */
+  async createWithTempPassword({ name, email, passwordHash, roleId }) {
+    const [r] = await pool.query(
+      'INSERT INTO users (name, email, password_hash, role_id, must_change_password) VALUES (?, ?, ?, ?, 1)', [name, email, passwordHash, roleId]);
+    return r.insertId;
+  },
+  /** Admin corrects name / email. Signs the person out everywhere (token_version bump). */
+  updateIdentity: (id, { name, email }) => pool.query(
+    'UPDATE users SET name = ?, email = ?, token_version = token_version + 1 WHERE id = ?', [name, email, id]),
+  /** Admin resets a password: temporary, must be changed; signs out everywhere and clears any lockout. */
+  resetPassword: (id, hash) => pool.query(
+    `UPDATE users SET password_hash = ?, must_change_password = 1, token_version = token_version + 1,
+       failed_logins = 0, locked_until = NULL WHERE id = ?`, [hash, id]),
   /** Wrong password from an unknown device: count it, and lock for new devices on the Nth one. */
   recordFailure: (id, lockAfter, lockMinutes) => pool.query(
     `UPDATE users SET failed_logins = failed_logins + 1,
@@ -442,6 +478,30 @@ const stats = {
 };
 
 /** Orders and Warehouse fulfillment data access (Sprint 2). */
+/**
+ * Stock movements inside an order transaction (connection `c` already holds the product row locks).
+ * Every change also lands in the `stock` history table, so the ledger explains products.stock.
+ */
+async function takeStock(c, lines, orderId, actorId) {
+  for (const l of lines) {
+    await c.query(
+      "UPDATE products SET stock = stock - ?, status = IF(stock = 0 AND status = 'APPROVED', 'SOLD_OUT', status) WHERE id = ?",
+      [l.quantity, l.productId]);                              // MySQL applies SET left to right: stock is already reduced here
+    await c.query("INSERT INTO stock (product_id, change_qty, reason, order_id, actor_id) VALUES (?, ?, 'SALE', ?, ?)",
+      [l.productId, -l.quantity, orderId, actorId]);
+  }
+}
+async function restockOrder(c, orderId, actorId, reason) {
+  const [items] = await c.query('SELECT product_id, quantity FROM order_items WHERE order_id = ? ORDER BY product_id', [orderId]);
+  for (const it of items) {
+    await c.query(
+      "UPDATE products SET stock = stock + ?, status = IF(status = 'SOLD_OUT', 'APPROVED', status) WHERE id = ?",
+      [it.quantity, it.product_id]);
+    await c.query('INSERT INTO stock (product_id, change_qty, reason, order_id, actor_id) VALUES (?, ?, ?, ?, ?)',
+      [it.product_id, it.quantity, reason, orderId, actorId]);
+  }
+}
+
 const orders = {
   async allForOps() {
     const [orderRows] = await pool.query(
@@ -543,23 +603,41 @@ const orders = {
       })),
     };
   },
+  /** Kept for callers that already validated the move; prefer transition(), which checks it under a row lock. */
   async updateStatus(id, newStatus, changedByUserId, note = '') {
-    const [prev] = await pool.query('SELECT status FROM orders WHERE id = ?', [id]);
-    if (!prev[0]) return null;
-    const fromStatus = prev[0].status;
-    await pool.query('UPDATE orders SET status = ? WHERE id = ?', [newStatus, id]);
-    await pool.query(
-      'INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, ?, ?, ?, ?)',
-      [id, fromStatus, newStatus, changedByUserId, note]
-    );
-    return this.byId(id);
+    const r = await this.transition(id, newStatus, { actorId: changedByUserId, note, allowedFrom: null });
+    return r.ok ? r.order : null;
+  },
+  /**
+   * Move an order to `toStatus` in ONE transaction with the order row locked (FOR UPDATE):
+   * checks the current status is in `allowedFrom` (null = any), writes the history row, and on CANCELLED from
+   * PAID / PACKED (goods still in the warehouse) puts the stock back. Returns { ok, order } or { ok: false, code, from }.
+   */
+  async transition(id, toStatus, { actorId = null, note = '', allowedFrom = null } = {}) {
+    const c = await pool.getConnection();
+    try {
+      await c.beginTransaction();
+      const [[ord]] = await c.query('SELECT status FROM orders WHERE id = ? FOR UPDATE', [id]);
+      if (!ord) { await c.rollback(); return { ok: false, code: 'NOT_FOUND' }; }
+      if (allowedFrom && !allowedFrom.includes(ord.status)) { await c.rollback(); return { ok: false, code: 'INVALID_TRANSITION', from: ord.status }; }
+      await c.query('UPDATE orders SET status = ? WHERE id = ?', [toStatus, id]);
+      await c.query('INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, ?, ?, ?, ?)',
+        [id, ord.status, toStatus, actorId, note]);
+      // Stock is taken at checkout, so a cancel before the parcel leaves the warehouse gives it back.
+      if (toStatus === 'CANCELLED' && ['PENDING_PAYMENT', 'PAID', 'PACKED'].includes(ord.status)) await restockOrder(c, id, actorId, 'RELEASE');
+      await c.commit();
+      return { ok: true, order: await this.byId(id) };
+    } catch (e) { await c.rollback(); throw e; } finally { c.release(); }
   },
   /** Create a PENDING_PAYMENT order with items in ascending product_id lock order. */
   async create({ customerId, items, shippingName, shippingAddress, shippingPincode, shippingPhone, shippingFee = 0 }) {
     const c = await pool.getConnection();
     try {
       await c.beginTransaction();
-      const sorted = [...items].sort((a, b) => a.productId - b.productId);
+      // Merge repeated products first, so the stock check sees the real total per product.
+      const merged = new Map();
+      items.forEach((it) => merged.set(it.productId, (merged.get(it.productId) || 0) + it.quantity));
+      const sorted = [...merged].map(([productId, quantity]) => ({ productId, quantity })).sort((a, b) => a.productId - b.productId);
       const ids = sorted.map((it) => it.productId);
       const [prodRows] = await c.query(
         'SELECT id, seller_id AS sellerId, name, price, stock, status FROM products WHERE id IN (?) ORDER BY id FOR UPDATE',
@@ -572,6 +650,13 @@ const orders = {
         if (!p) {
           const e = new Error(`Product ${it.productId} not found.`);
           e.code = 'PRODUCT_NOT_FOUND';
+          throw e;
+        }
+        // The rows are locked (FOR UPDATE, ascending id order), so this check and the decrement below cannot race.
+        if (p.status !== 'APPROVED' || p.stock < it.quantity) {
+          const e = new Error(`Only ${p.stock} of "${p.name}" left in stock.`);
+          e.code = 'OUT_OF_STOCK';
+          e.details = { productId: p.id, available: p.stock };
           throw e;
         }
         const unitPrice = Number(p.price);
@@ -594,6 +679,7 @@ const orders = {
         "INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, NULL, 'PENDING_PAYMENT', ?, 'Order created')",
         [orderId, customerId]
       );
+      await takeStock(c, lines, orderId, customerId);
       await c.commit();
       return this.byId(orderId);
     } catch (e) {
@@ -605,6 +691,11 @@ const orders = {
   },
   async byCustomer(customerId) {
     return orders.byCustomerId(customerId);
+  },
+  /** One order, only if it belongs to this customer (used by the customer cancel / refund / detail routes). */
+  async byIdForCustomer(id, customerId) {
+    const order = await orders.byId(id);
+    return order && order.customerId === customerId ? order : null;
   },
   async byCustomerId(customerId) {
     const [orderRows] = await pool.query(
@@ -808,22 +899,19 @@ const orders = {
       byProductMonth: byProductMonth.map((r) => ({ productId: r.productId, month: r.month, units: Number(r.units), revenue: Number(r.revenue) })),
     };
   },
+  /** Customer cancels before packing: one transaction (transition), row locked, stock put back. */
   async cancelByCustomer(id, customerId, note = '') {
     const [rows] = await pool.query('SELECT status FROM orders WHERE id = ? AND customer_id = ?', [id, customerId]);
     if (!rows[0]) return null;
-    const fromStatus = rows[0].status;
-    if (fromStatus !== 'PAID' && fromStatus !== 'PENDING_PAYMENT') {
+    const r = await orders.transition(id, 'CANCELLED', {
+      actorId: customerId, note: note ? `Customer cancellation: ${note}` : 'Cancelled by customer', allowedFrom: ['PENDING_PAYMENT', 'PAID'] });
+    if (!r.ok) {
       const err = new Error('Cannot cancel order that has already been packed or shipped.');
       err.status = 409;
       err.code = 'CANNOT_CANCEL';
       throw err;
     }
-    await pool.query("UPDATE orders SET status = 'CANCELLED' WHERE id = ?", [id]);
-    await pool.query(
-      'INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, ?, ?, ?, ?)',
-      [id, fromStatus, 'CANCELLED', customerId, note ? `Customer cancellation: ${note}` : 'Cancelled by customer']
-    );
-    return orders.byId(id);
+    return r.order;
   },
   async requestRefund(id, customerId, reason = '') {
     const [rows] = await pool.query('SELECT status FROM orders WHERE id = ? AND customer_id = ?', [id, customerId]);
@@ -897,15 +985,32 @@ const finance = {
               r.requested_by AS requestedBy, reqU.name AS customerName, reqU.email AS customerEmail,
               r.decided_by AS decidedBy, decU.name AS decidedByName,
               r.decided_at AS decidedAt, r.created_at AS createdAt,
-              o.status AS orderStatus, t.method AS paymentMethod, t.provider_ref AS providerRef
+              o.status AS orderStatus, t.method AS paymentMethod, t.provider_ref AS providerRef,
+              r.raised_by AS raisedBy, raU.name AS raisedByName,
+              r.escalated_to AS escalatedTo, esU.name AS escalatedToName, r.escalated_by AS escalatedBy,
+              ebU.name AS escalatedByName, r.escalated_at AS escalatedAt
          FROM refunds r
          JOIN orders o ON o.id = r.order_id
          JOIN transactions t ON t.id = r.transaction_id
          JOIN users reqU ON reqU.id = r.requested_by
          LEFT JOIN users decU ON decU.id = r.decided_by
+         LEFT JOIN users raU ON raU.id = r.raised_by
+         LEFT JOIN users esU ON esU.id = r.escalated_to
+         LEFT JOIN users ebU ON ebU.id = r.escalated_by
         ORDER BY FIELD(r.status, 'REQUESTED', 'APPROVED', 'PAID', 'REJECTED'), r.id DESC`
     );
     return rows.map((r) => ({ ...r, amount: Number(r.amount) }));
+  },
+  async refundById(id) {
+    const [[r]] = await pool.query('SELECT id, status, amount, escalated_at AS escalatedAt, escalated_to AS escalatedTo FROM refunds WHERE id = ?', [id]);
+    return r ? { ...r, amount: Number(r.amount) } : null;
+  },
+  /** Above the associate limit: hand the refund to the associate's own officer (NULL = no team, any officer). Only while REQUESTED. */
+  async escalateRefund(id, { actorId, toUserId }) {
+    const [r] = await pool.query(
+      "UPDATE refunds SET escalated_to = ?, escalated_by = ?, escalated_at = NOW() WHERE id = ? AND status = 'REQUESTED' AND escalated_at IS NULL",
+      [toUserId, actorId, id]);
+    return r.affectedRows === 1;
   },
   async myRefunds(customerId) {
     const [rows] = await pool.query(
@@ -1202,6 +1307,277 @@ const candidates = {
   },
 };
 
+/**
+ * HR -> Admin account requests (maker-checker). HR creates rows; only decide() changes accounts, and it does the
+ * account change and the request update in ONE transaction, with the request row locked (FOR UPDATE) so two admins
+ * can never both decide the same request.
+ */
+const accountRequestCols = `a.id, a.type, a.status, a.reason, a.name, a.email, a.role_id AS roleId, ro.name AS roleName,
+  a.requested_by AS requestedBy, rq.name AS requestedByName, rq.email AS requestedByEmail,
+  a.target_user_id AS targetUserId, tu.name AS targetName, tu.email AS targetEmail, tr.name AS targetRole, tu.is_active AS targetActive,
+  a.candidate_id AS candidateId, a.decided_by AS decidedBy, dc.name AS decidedByName, a.decided_at AS decidedAt,
+  a.decision_note AS decisionNote, a.created_user_id AS createdUserId, a.created_at AS createdAt`;
+const accountRequestFrom = `FROM account_requests a
+  LEFT JOIN roles ro ON ro.id = a.role_id
+  LEFT JOIN users rq ON rq.id = a.requested_by
+  LEFT JOIN users tu ON tu.id = a.target_user_id
+  LEFT JOIN roles tr ON tr.id = tu.role_id
+  LEFT JOIN users dc ON dc.id = a.decided_by`;
+const shapeRequest = (r) => r && { ...r, targetActive: r.targetActive == null ? null : !!r.targetActive };
+
+const accountRequests = {
+  async create({ type, requestedBy, targetUserId = null, candidateId = null, name = '', email = '', roleId = null, reason }) {
+    const [r] = await pool.query(
+      `INSERT INTO account_requests (type, requested_by, target_user_id, candidate_id, name, email, role_id, reason)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [type, requestedBy, targetUserId, candidateId, name, email, roleId, reason]);
+    return this.byId(r.insertId);
+  },
+  async byId(id) {
+    const [rows] = await pool.query(`SELECT ${accountRequestCols} ${accountRequestFrom} WHERE a.id = ?`, [id]);
+    return shapeRequest(rows[0]);
+  },
+  /** Newest first. status = PENDING | APPROVED | REJECTED, or null for all. */
+  async list(status = null) {
+    const [rows] = await pool.query(
+      `SELECT ${accountRequestCols} ${accountRequestFrom} ${status ? 'WHERE a.status = ?' : ''} ORDER BY a.status = 'PENDING' DESC, a.id DESC LIMIT 200`,
+      status ? [status] : []);
+    return rows.map(shapeRequest);
+  },
+  /** Is there already a PENDING request of this type for this email (CREATE) or this account (DEACTIVATE/DELETE)? */
+  async hasPending({ type, email = null, targetUserId = null }) {
+    const [[r]] = await pool.query(
+      `SELECT COUNT(*) AS n FROM account_requests WHERE status = 'PENDING' AND type = ? AND ${targetUserId ? 'target_user_id = ?' : 'email = ?'}`,
+      [type, targetUserId || email]);
+    return Number(r.n) > 0;
+  },
+  async countPending() {
+    const [[r]] = await pool.query("SELECT COUNT(*) AS n FROM account_requests WHERE status = 'PENDING'");
+    return Number(r.n);
+  },
+  /**
+   * Approve or reject. Returns { ok: true, request } or { ok: false, code } where code is
+   * NOT_FOUND | NOT_PENDING | EMAIL_TAKEN | TARGET_GONE | IN_USE. Nothing is changed unless ok.
+   */
+  async decide(id, { adminId, approve, note = '', passwordHash = null }) {
+    const c = await pool.getConnection();
+    const fail = async (code) => { await c.rollback(); return { ok: false, code }; };
+    try {
+      await c.beginTransaction();
+      const [[req]] = await c.query('SELECT * FROM account_requests WHERE id = ? FOR UPDATE', [id]);
+      if (!req) return await fail('NOT_FOUND');
+      if (req.status !== 'PENDING') return await fail('NOT_PENDING');
+      let createdUserId = null;
+      if (approve && req.type === 'CREATE') {
+        try {
+          const [u] = await c.query(
+            'INSERT INTO users (name, email, password_hash, role_id, must_change_password) VALUES (?, ?, ?, ?, 1)',
+            [req.name, req.email, passwordHash, req.role_id]);
+          createdUserId = u.insertId;
+        } catch (e) {
+          if (e.code === 'ER_DUP_ENTRY') return await fail('EMAIL_TAKEN');
+          throw e;
+        }
+      } else if (approve && req.type === 'PROMOTE') {
+        // New role; leaving the old role also means leaving the old team.
+        const [u] = await c.query('UPDATE users SET role_id = ?, manager_id = NULL WHERE id = ?', [req.role_id, req.target_user_id]);
+        if (!u.affectedRows) return await fail('TARGET_GONE');
+      } else if (approve && req.type === 'DEACTIVATE') {
+        const [u] = await c.query('UPDATE users SET is_active = 0, token_version = token_version + 1 WHERE id = ?', [req.target_user_id]);
+        if (!u.affectedRows) return await fail('TARGET_GONE');
+      } else if (approve && req.type === 'DELETE') {
+        try {
+          const [u] = await c.query('DELETE FROM users WHERE id = ?', [req.target_user_id]);
+          if (!u.affectedRows) return await fail('TARGET_GONE');
+        } catch (e) {
+          if (e.code === 'ER_ROW_IS_REFERENCED_2' || e.code === 'ER_ROW_IS_REFERENCED') return await fail('IN_USE');
+          throw e;
+        }
+      }
+      await c.query(
+        `UPDATE account_requests SET status = ?, decided_by = ?, decided_at = NOW(), decision_note = ?, created_user_id = ? WHERE id = ?`,
+        [approve ? 'APPROVED' : 'REJECTED', adminId, note, createdUserId, id]);
+      await c.commit();
+      return { ok: true, request: await this.byId(id) };
+    } catch (e) {
+      await c.rollback();
+      throw e;
+    } finally {
+      c.release();
+    }
+  },
+};
+
+/**
+ * Customer support tickets. A ticket is opened on one order; customer and support exchange messages while it is OPEN;
+ * support resolves it once with REFUND (a refund request Finance still approves), EXCHANGE (a free replacement order
+ * that goes through the warehouse) or NO_ACTION. Resolving + its refund/order happen in ONE transaction.
+ */
+const ticketCols = `t.id, t.order_id AS orderId, t.customer_id AS customerId, cu.name AS customerName, cu.email AS customerEmail,
+  t.category, t.subject, t.status, t.resolution, t.resolution_note AS resolutionNote, t.resolved_by AS resolvedBy,
+  rv.name AS resolvedByName, t.resolved_at AS resolvedAt, t.refund_id AS refundId, rf.status AS refundStatus,
+  t.exchange_order_id AS exchangeOrderId, o.status AS orderStatus, o.total AS orderTotal,
+  t.created_at AS createdAt, t.updated_at AS updatedAt`;
+const ticketFrom = `FROM support_tickets t JOIN users cu ON cu.id = t.customer_id JOIN orders o ON o.id = t.order_id
+  LEFT JOIN users rv ON rv.id = t.resolved_by LEFT JOIN refunds rf ON rf.id = t.refund_id`;
+const shapeTicket = (t) => t && { ...t, orderTotal: Number(t.orderTotal) };
+
+const tickets = {
+  async create({ orderId, customerId, category, subject, body }) {
+    const c = await pool.getConnection();
+    try {
+      await c.beginTransaction();
+      const [r] = await c.query('INSERT INTO support_tickets (order_id, customer_id, category, subject) VALUES (?, ?, ?, ?)', [orderId, customerId, category, subject]);
+      await c.query("INSERT INTO ticket_messages (ticket_id, author_id, author_role, body) VALUES (?, ?, 'CUSTOMER', ?)", [r.insertId, customerId, body]);
+      await c.commit();
+      return this.byId(r.insertId);
+    } catch (e) { await c.rollback(); throw e; } finally { c.release(); }
+  },
+  async byId(id) {
+    const [[t]] = await pool.query(`SELECT ${ticketCols} ${ticketFrom} WHERE t.id = ?`, [id]);
+    if (!t) return null;
+    const [msgs] = await pool.query(
+      `SELECT m.id, m.author_id AS authorId, u.name AS authorName, m.author_role AS authorRole, m.body, m.created_at AS createdAt
+         FROM ticket_messages m LEFT JOIN users u ON u.id = m.author_id WHERE m.ticket_id = ? ORDER BY m.id`, [id]);
+    return { ...shapeTicket(t), messages: msgs };
+  },
+  /** status = OPEN | RESOLVED | null; customerId limits to one customer's tickets. Newest first, open first. */
+  async list({ status = null, customerId = null } = {}) {
+    const where = []; const args = [];
+    if (status) { where.push('t.status = ?'); args.push(status); }
+    if (customerId) { where.push('t.customer_id = ?'); args.push(customerId); }
+    const [rows] = await pool.query(
+      `SELECT ${ticketCols}, (SELECT COUNT(*) FROM ticket_messages m WHERE m.ticket_id = t.id) AS messageCount
+         ${ticketFrom} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY t.status = 'OPEN' DESC, t.id DESC LIMIT 200`, args);
+    return rows.map((t) => ({ ...shapeTicket(t), messageCount: Number(t.messageCount) }));
+  },
+  async hasOpen(orderId) {
+    const [[r]] = await pool.query("SELECT COUNT(*) AS n FROM support_tickets WHERE order_id = ? AND status = 'OPEN'", [orderId]);
+    return Number(r.n) > 0;
+  },
+  /** Adds a message only while the ticket is OPEN (checked in the same statement). */
+  async addMessage(ticketId, { authorId, authorRole, body }) {
+    const [r] = await pool.query(
+      "INSERT INTO ticket_messages (ticket_id, author_id, author_role, body) SELECT id, ?, ?, ? FROM support_tickets WHERE id = ? AND status = 'OPEN'",
+      [authorId, authorRole, body, ticketId]);
+    return r.affectedRows === 1;
+  },
+  /**
+   * Resolve once. Returns { ok, ticket } or { ok: false, code, details? } with code NOT_FOUND | NOT_OPEN |
+   * NO_PAID_TX | DUPLICATE_REFUND | NOT_DELIVERED | NO_ITEMS | OUT_OF_STOCK. Nothing is saved unless ok.
+   */
+  async resolve(id, { agentId, agentRole, resolution, note, productIds = null }) {
+    const c = await pool.getConnection();
+    const fail = async (code, details) => { await c.rollback(); return { ok: false, code, details }; };
+    try {
+      await c.beginTransaction();
+      const [[t]] = await c.query('SELECT * FROM support_tickets WHERE id = ? FOR UPDATE', [id]);
+      if (!t) return await fail('NOT_FOUND');
+      if (t.status !== 'OPEN') return await fail('NOT_OPEN');
+      const [[ord]] = await c.query('SELECT * FROM orders WHERE id = ? FOR UPDATE', [t.order_id]);
+      let refundId = null; let exchangeOrderId = null;
+
+      if (resolution === 'REFUND') {
+        const [[active]] = await c.query("SELECT id FROM refunds WHERE order_id = ? AND status IN ('REQUESTED','APPROVED','PAID')", [t.order_id]);
+        if (active) return await fail('DUPLICATE_REFUND');
+        const [[tx]] = await c.query("SELECT id, amount FROM transactions WHERE order_id = ? AND status = 'SUCCESS' ORDER BY id DESC LIMIT 1", [t.order_id]);
+        if (!tx) return await fail('NO_PAID_TX');
+        const [rf] = await c.query(
+          "INSERT INTO refunds (order_id, transaction_id, amount, reason, status, requested_by, raised_by) VALUES (?, ?, ?, ?, 'REQUESTED', ?, ?)",
+          [t.order_id, tx.id, tx.amount, `Ticket #${t.id}: ${t.subject}. ${note}`.slice(0, 300), t.customer_id, agentId]);
+        refundId = rf.insertId;
+      } else if (resolution === 'EXCHANGE') {
+        if (ord.status !== 'DELIVERED') return await fail('NOT_DELIVERED');
+        const [all] = await c.query('SELECT product_id, seller_id, name, quantity FROM order_items WHERE order_id = ? ORDER BY product_id', [t.order_id]);
+        const picked = productIds && productIds.length ? all.filter((i) => productIds.includes(i.product_id)) : all;
+        if (!picked.length) return await fail('NO_ITEMS');
+        const [prods] = await c.query('SELECT id, name, stock, status FROM products WHERE id IN (?) ORDER BY id FOR UPDATE', [picked.map((i) => i.product_id)]);
+        const byId = new Map(prods.map((p) => [p.id, p]));
+        for (const i of picked) {
+          const p = byId.get(i.product_id);
+          if (!p || p.status === 'PENDING' || p.stock < i.quantity) return await fail('OUT_OF_STOCK', { productId: i.product_id, available: p ? p.stock : 0 });
+        }
+        const [no] = await c.query(
+          `INSERT INTO orders (customer_id, status, subtotal, shipping_fee, total, shipping_name, shipping_address, shipping_pincode, shipping_phone)
+           VALUES (?, 'PAID', 0, 0, 0, ?, ?, ?, ?)`, [ord.customer_id, ord.shipping_name, ord.shipping_address, ord.shipping_pincode, ord.shipping_phone]);
+        exchangeOrderId = no.insertId;
+        await c.query('INSERT INTO order_items (order_id, product_id, seller_id, name, unit_price, quantity, line_total) VALUES ?',
+          [picked.map((i) => [exchangeOrderId, i.product_id, i.seller_id, i.name, 0, i.quantity, 0])]);
+        await c.query("INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, NULL, 'PAID', ?, ?)",
+          [exchangeOrderId, agentId, `Free replacement for order #${t.order_id} (ticket #${t.id})`]);
+        await takeStock(c, picked.map((i) => ({ productId: i.product_id, quantity: i.quantity })), exchangeOrderId, agentId);
+      }
+
+      await c.query(
+        `UPDATE support_tickets SET status = 'RESOLVED', resolution = ?, resolution_note = ?, resolved_by = ?, resolved_at = NOW(),
+                refund_id = ?, exchange_order_id = ? WHERE id = ?`, [resolution, note, agentId, refundId, exchangeOrderId, id]);
+      const label = { REFUND: 'Refund requested (Finance will review it)', EXCHANGE: `Replacement order #${exchangeOrderId} created`, NO_ACTION: 'Closed without action' }[resolution];
+      await c.query('INSERT INTO ticket_messages (ticket_id, author_id, author_role, body) VALUES (?, ?, ?, ?)',
+        [id, agentId, agentRole, `${label}. ${note}`.slice(0, 1000)]);
+      await c.commit();
+      return { ok: true, ticket: await this.byId(id) };
+    } catch (e) { await c.rollback(); throw e; } finally { c.release(); }
+  },
+};
+
+/**
+ * Seller -> warehouse stock intake, in MySQL. products.stock only goes up when warehouse staff confirm a delivery,
+ * in the same transaction as the receipt update and a `stock` ledger row (RESTOCK).
+ * Field names match what the Logistics intake page already uses.
+ */
+const receiptSelect = `SELECT sr.id, sr.seller_id AS sellerId, s.name AS sellerName, sr.product_id AS productId, p.name AS productName,
+    sr.expected_qty AS expectedQty, sr.received_qty AS receivedQty, sr.status, sr.batch_number AS batchNumber, sr.carrier,
+    sr.tracking_number AS trackingNumber, sr.bay_location AS bayLocation, sr.notes, sr.dispatch_date AS dispatchDate,
+    sr.received_at AS receivedAt, rb.name AS receivedBy, p.stock AS currentStock, p.image AS productImage, p.status AS productStatus
+  FROM stock_receipts sr JOIN products p ON p.id = sr.product_id JOIN users s ON s.id = sr.seller_id
+  LEFT JOIN users rb ON rb.id = sr.received_by`;
+
+const intake = {
+  async list() {
+    const [rows] = await pool.query(`${receiptSelect} ORDER BY sr.status = 'PENDING_INSPECTION' DESC, sr.id DESC LIMIT 300`);
+    return rows;
+  },
+  async byId(id) {
+    const [[row]] = await pool.query(`${receiptSelect} WHERE sr.id = ?`, [id]);
+    return row || null;
+  },
+  /** Returns { item, updatedProduct } | null (not found) | { error: 'ALREADY_DECIDED', status }. */
+  async confirm(id, { receivedQty, bayLocation = '', notes = '', staffUserId }) {
+    const c = await pool.getConnection();
+    try {
+      await c.beginTransaction();
+      const [[sr]] = await c.query('SELECT * FROM stock_receipts WHERE id = ? FOR UPDATE', [id]);
+      if (!sr) { await c.rollback(); return null; }
+      if (sr.status !== 'PENDING_INSPECTION') { await c.rollback(); return { error: 'ALREADY_DECIDED', status: sr.status }; }
+      await c.query("UPDATE products SET stock = stock + ?, status = IF(status = 'SOLD_OUT', 'APPROVED', status) WHERE id = ?", [receivedQty, sr.product_id]);
+      await c.query("INSERT INTO stock (product_id, change_qty, reason, actor_id) VALUES (?, ?, 'RESTOCK', ?)", [sr.product_id, receivedQty, staffUserId]);
+      await c.query(
+        `UPDATE stock_receipts SET status = 'RECEIVED', received_qty = ?, bay_location = IF(? = '', bay_location, ?),
+           notes = IF(? = '', notes, LEFT(CONCAT(notes, IF(notes = '', '', ' | '), ?), 500)), received_by = ?, received_at = NOW() WHERE id = ?`,
+        [receivedQty, bayLocation, bayLocation, notes, notes, staffUserId, id]);
+      await c.commit();
+      return { item: await this.byId(id), updatedProduct: await catalog.byId(sr.product_id) };
+    } catch (e) { await c.rollback(); throw e; } finally { c.release(); }
+  },
+  async reject(id, { reason, staffUserId }) {
+    const [r] = await pool.query(
+      `UPDATE stock_receipts SET status = 'REJECTED', notes = LEFT(CONCAT('Rejected at dock: ', ?), 500), received_by = ?, received_at = NOW()
+        WHERE id = ? AND status = 'PENDING_INSPECTION'`, [reason, staffUserId, id]);
+    if (r.affectedRows === 1) return this.byId(id);
+    const existing = await this.byId(id);
+    return existing ? { error: 'ALREADY_DECIDED', status: existing.status } : null;
+  },
+  /** Declared by the seller (own product) or registered at the dock by warehouse staff. The seller is always the product's owner. */
+  async create({ productId, expectedQty, batchNumber = '', carrier = '', trackingNumber = '', notes = '', declaredBy = null }) {
+    const [[p]] = await pool.query('SELECT id, seller_id AS sellerId FROM products WHERE id = ?', [productId]);
+    if (!p) return null;
+    const [r] = await pool.query(
+      `INSERT INTO stock_receipts (product_id, seller_id, expected_qty, batch_number, carrier, tracking_number, notes, declared_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [p.id, p.sellerId, expectedQty, batchNumber || `LOT-${Date.now().toString().slice(-6)}`, carrier || 'Direct seller delivery', trackingNumber, notes, declaredBy]);
+    return this.byId(r.insertId);
+  },
+};
+
 const fallback = config.allowMemoryFallback ? require('./fallback') : null;
 
 function wrapWithFallback(target, entityName) {
@@ -1228,21 +1604,6 @@ function wrapWithFallback(target, entityName) {
   return handler;
 }
 
-const intake = {
-  async list() {
-    return fallback.intake.list();
-  },
-  async confirm(id, opts) {
-    return fallback.intake.confirm(id, opts);
-  },
-  async reject(id, opts) {
-    return fallback.intake.reject(id, opts);
-  },
-  async create(data) {
-    return fallback.intake.create(data);
-  },
-};
-
 module.exports = {
   users: wrapWithFallback(users, 'users'),
   sellers: wrapWithFallback(sellers, 'sellers'),
@@ -1257,6 +1618,8 @@ module.exports = {
   finance: wrapWithFallback(finance, 'finance'),
   payments: wrapWithFallback(payments, 'payments'),
   candidates: wrapWithFallback(candidates, 'candidates'),
-  intake: wrapWithFallback(intake, 'intake'),
+  accountRequests,                                   // no memory fallback on purpose: account changes must hit MySQL
+  tickets,
+  intake: wrapWithFallback(intake, 'intake'),        // now MySQL (stock_receipts); the memory copy is only used if the fallback is switched on
   ping: () => (config.allowMemoryFallback ? pool.query('SELECT 1').catch(() => true) : pool.query('SELECT 1')),
 };

@@ -130,6 +130,9 @@ class PaymentSimulator {
       if (err.code === 'PRODUCT_NOT_FOUND') {
         throw new HttpError(404, 'NOT_FOUND', err.message);
       }
+      if (err.code === 'OUT_OF_STOCK') {
+        throw new HttpError(409, 'OUT_OF_STOCK', err.message, err.details);
+      }
       throw err;
     }
   }

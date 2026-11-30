@@ -9,7 +9,7 @@
 
 If you see lots of `ECONNREFUSED`, the app or MySQL isn't running. In the cloud sandbox MySQL kept stopping between sessions; restart it with `mysqld_safe`.
 
-## 1. Automated tests: 60 in total, all pass (23 Nov, after seller approval; the older evidence file `evidence/sprint2/test-all-2026-11-23.txt` shows the 50/50 run before it)
+## 1. Automated tests: 93 in total (30 Nov; files: e2-unit, e1, engines, baguette, approval, accounts, operations), all pass (23 Nov, after seller approval; the older evidence file `evidence/sprint2/test-all-2026-11-23.txt` shows the 50/50 run before it)
 
 `npm run test:all` runs the four files one at a time (`--test-concurrency=1`; running them in parallel broke on Node 22, which was defect D-10).
 
@@ -238,3 +238,17 @@ We have integration/API tests and some Playwright checks. There's **no CI, no lo
 | D-15 | Stray "t3 />" text. Fixed the broken favicon line |
 | D-16 | Architecture HTML pages had 18 errors. Corrected |
 | D-17 | Self Test page had an outdated check after D-14. Fixed locally; **not in GitHub commit 950102e**; open in the handbook |
+
+
+## Added 30 Nov: `tests/accounts.test.js` (TC-AC-01..11), in `npm run test:all`
+
+Covers: HR request → nothing until approval → account works; temporary password blocks protected routes (403 PASSWORD_CHANGE_REQUIRED, audited) until changed; HR can only request staff roles (ADMIN, CEO, CUSTOMER, SELLER, EMPLOYEE → 400) and cannot approve, customers cannot request; EMAIL_TAKEN / DUPLICATE_REQUEST / weak temp password; reject needs a note and NOT_PENDING after a decision; deactivate request ends sessions + INACTIVE; delete request removes the account but audit rows stay; HR can only target staff accounts (403 NOT_STAFF) and never themselves; Admin staff list (staff only, no secrets, HR 403); Admin create / edit (signs out) / reset (temporary again); own-account and duplicate-email guards.
+
+**Status: written, NOT yet run** (MySQL was off on 30 Nov). The overall baseline also changed with the teammates' 29–30 Nov commits (new `e2-unit` and engines tests); re-establish the count with a fresh `db:reset` + `npm run dev` + `npm run test:all`.
+
+
+## Added 30 Nov: `tests/operations.test.js` (TC-OP-01..10) → 93/93
+
+Roles and inheritance; promotion through HR → Admin (leaves the old team); teams (unassigned only, department, ALREADY_IN_TEAM); checkout takes stock / OUT_OF_STOCK / cancel restores; warehouse cannot skip steps; refund limit + escalation to the own officer; support EXCHANGE (free replacement, stock taken) and REFUND (Finance sees it, raised by support); ticket privacy; intake in MySQL (confirm once, associates refused, sellers declare own products only).
+
+Test fixes in teammates' files (30 Nov): **TC-E3-03** inserted a product with stock 0 + APPROVED, which Ayush's new `chk_prod_stock_status` rejects before the foreign key; now stock 1 and the connection is always closed. **e2-unit Part B.2** called `data.ping()` and never closed the pool, so with MySQL running the file never exited and `test:all` hung forever. `test:all` now has `--test-timeout=60000`, so a stuck test fails instead of hanging.

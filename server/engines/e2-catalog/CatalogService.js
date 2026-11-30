@@ -4,7 +4,7 @@ const defaultData = require('../e3-data');
 const typo = require('../e1-search/typo');
 const config = require('../../config');
 const { HttpError, validator, toInt } = require('../../core/http');
-const { ORDER_STATUS, PRODUCT_STATUS, SHOP_STATUS } = require('../e2-common/statuses');
+const { ORDER_STATUS, PRODUCT_STATUS, SHOP_STATUS, ORDER_TRANSITIONS } = require('../e2-common/statuses');
 const { ProductEntity } = require('./ProductEntity');
 
 const LOW_STOCK = 15;
@@ -280,38 +280,40 @@ class CatalogService {
     return this.store.catalog.byId(id);
   }
 
-  async resetOpsOrders() {
-    if (this.store.orders.reset) await this.store.orders.reset();
+  getOpsOrders() {
     return this.store.orders.allForOps();
   }
 
-  getOpsOrders() {
-    return this.store.orders.allForOps();
+  /**
+   * Warehouse moves an order one legal step (ORDER_TRANSITIONS): PAID -> PACKED -> SHIPPED -> DELIVERED, or CANCELLED.
+   * PAID is set only by the payment simulator. The check runs under a row lock in E3 (orders.transition), so two staff
+   * clicking at once cannot skip a step. Cancelling before the parcel leaves (PAID / PACKED) puts the stock back.
+   */
+  async moveOrder(id, status, userId, note) {
+    const allowedFrom = Object.entries(ORDER_TRANSITIONS).filter(([, next]) => next.includes(status)).map(([from]) => from);
+    const r = await this.store.orders.transition(id, status, { actorId: userId, note, allowedFrom });
+    if (!r.ok && r.code === 'NOT_FOUND') throw new HttpError(404, 'NOT_FOUND', 'Order not found.');
+    if (!r.ok) {
+      const next = ORDER_TRANSITIONS[r.from] || [];
+      throw new HttpError(409, 'INVALID_TRANSITION', `An order that is ${r.from} cannot become ${status}.${next.length ? ` Next allowed: ${next.join(' or ')}.` : ' It is final.'}`, { from: r.from, allowed: next });
+    }
+    return r.order;
   }
 
   async updateOpsOrderStatus(rawId, rawStatus, rawNote, userId) {
     const id = toInt(rawId);
     const status = String(rawStatus || '').trim().toUpperCase();
     const note = String(rawNote || '').trim();
-    const allowed = [ORDER_STATUS.PAID, ORDER_STATUS.PACKED, ORDER_STATUS.SHIPPED, ORDER_STATUS.DELIVERED, ORDER_STATUS.CANCELLED];
+    const allowed = [ORDER_STATUS.PACKED, ORDER_STATUS.SHIPPED, ORDER_STATUS.DELIVERED, ORDER_STATUS.CANCELLED];
     validator().check(allowed.includes(status), 'status', `Status must be one of: ${allowed.join(', ')}`).throwIfAny();
-    const updated = await this.store.orders.updateStatus(id, status, userId, note);
-    if (!updated) throw new HttpError(404, 'NOT_FOUND', 'Order not found.');
-    return updated;
+    return this.moveOrder(id, status, userId, note);
   }
 
   async reportOpsOrderIssue(rawId, rawReason, rawNote, userId) {
     const id = toInt(rawId);
     const reason = String(rawReason || 'Fulfillment exception').trim();
     const note = String(rawNote || '').trim();
-    const updated = await this.store.orders.updateStatus(
-      id,
-      ORDER_STATUS.CANCELLED,
-      userId,
-      `Fulfillment Failure (UC-08): ${reason}. ${note}`
-    );
-    if (!updated) throw new HttpError(404, 'NOT_FOUND', 'Order not found.');
-    return updated;
+    return this.moveOrder(id, ORDER_STATUS.CANCELLED, userId, `Fulfillment Failure (UC-08): ${reason}. ${note}`);
   }
 
   getPendingProducts() {

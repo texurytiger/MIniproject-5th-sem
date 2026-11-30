@@ -74,8 +74,12 @@ test('TC-E3-02 UNIQUE email refuses a duplicate account at database level', asyn
 
 test('TC-E3-03 foreign key refuses a product for a seller that does not exist', async () => {
   const c = await db();
-  await assert.rejects(c.query("INSERT INTO products (seller_id, name, price, mrp, image) VALUES (9999, 'Ghost', 1, 1, 'book')"), /foreign key/i);
-  await c.end();
+  try {
+    // stock 1: since chk_prod_stock_status (stock 0 cannot be APPROVED) only the foreign key may refuse this row.
+    await assert.rejects(c.query("INSERT INTO products (seller_id, name, price, mrp, stock, image) VALUES (9999, 'Ghost', 1, 1, 1, 'book')"), /foreign key/i);
+  } finally {
+    await c.end();                                   // always close, or a failure here keeps the whole test run open
+  }
 });
 
 test('TC-E3-04 grant + revoke run in one transaction: a bad id rolls back the whole change', async () => {

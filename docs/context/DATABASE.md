@@ -151,3 +151,23 @@ There's no rename feature in the API or UI.
 - We don't index every column: each index costs space and slows writes. Index what is filtered or sorted on often.
 - The planned indexes, together with paging: `(status, price)` and `(status, rating)`.
 - At scale, a search engine (Elasticsearch, Meilisearch) or caching would come later.
+
+
+## Added 30 Nov: account requests and temporary passwords (migration 004, D-ACC)
+
+- `users.must_change_password TINYINT(1) DEFAULT 0`: 1 = the password was set by an admin and must be changed before anything else.
+- `account_requests`: PK id · type ENUM(CREATE, DEACTIVATE, DELETE) · status ENUM(PENDING, APPROVED, REJECTED) · requested_by, target_user_id, decided_by, created_user_id (FK → users **SET NULL**) · candidate_id (FK → candidates SET NULL) · role_id (FK → roles SET NULL) · name, email (the new account, or a snapshot of the target so the record stays readable after a delete) · reason · decided_at · decision_note · created_at · KEY (status, id).
+- Deleting an account never deletes history: every FK to users here is SET NULL, and `audit_log` has no FK at all.
+- New permissions (appended, older ids unchanged): `user:create`, `user:update` (ADMIN through its `user` rule), `account_request:create` (HR), `account_request:read` (HR, ADMIN), `account_request:decide` (ADMIN).
+- Migration `db/migrations/004_account_requests.sql` is idempotent and uses `ADD COLUMN IF NOT EXISTS` (MariaDB, as shipped with XAMPP). `schema.sql` + `seed.sql` contain the same, so `db:reset` and `db:migrate` agree.
+
+
+## Added 30 Nov: migration 005 (D-ROLES, D-SUP, D-WH)
+
+- Roles (staff_login 1): **FINANCE_ASSOCIATE** and **WAREHOUSE_ASSOCIATE** (parent EMPLOYEE); **FINANCE** now has parent FINANCE_ASSOCIATE, **WAREHOUSE_STAFF** (manager) parent WAREHOUSE_ASSOCIATE; **CUSTOMER_SUPPORT** (parent EMPLOYEE). Duplicate direct grants on FINANCE/WAREHOUSE_STAFF removed (they inherit them now).
+- Permissions: `refund:approve_any` (FINANCE, ADMIN), `team:manage` (FINANCE, WAREHOUSE_STAFF), `ticket:create_own`, `ticket:read_own` (CUSTOMER), `ticket:read` (CUSTOMER_SUPPORT, ADMIN), `ticket:resolve` (CUSTOMER_SUPPORT).
+- `users.manager_id` (FK → users SET NULL): the team (a new self-relation). `account_requests.type` + PROMOTE.
+- `refunds`: raised_by, escalated_to, escalated_by (FK → users SET NULL), escalated_at.
+- New tables: `support_tickets`, `ticket_messages`, `stock_receipts` (4 sample rows).
+- Demo accounts (Password@123): finance.associate@team3.test (team of finance@), warehouse.associate@team3.test (team of warehouse@), warehouse.associate2@team3.test (no team), support@team3.test.
+- Seed data for 005 lives only in the migration (db:reset runs it after seed.sql).

@@ -75,9 +75,11 @@ test('FR-01 register always creates a CUSTOMER', async () => {
 
 test('FR-07/08 role tree and effective permissions', async () => {
   const me = (await call('GET', '/auth/me', { token: await login('finance@team3.test', 'FINANCE') })).data;
-  assert.deepEqual(me.roleChain, ['FINANCE', 'EMPLOYEE']);
+  // 30 Nov: junior -> senior tree. The officer inherits from FINANCE_ASSOCIATE, which inherits from EMPLOYEE.
+  assert.deepEqual(me.roleChain, ['FINANCE', 'FINANCE_ASSOCIATE', 'EMPLOYEE']);
   assert.equal(me.grantedBy['product:read'], 'EMPLOYEE');
-  assert.equal(me.grantedBy['refund:approve'], 'FINANCE');
+  assert.equal(me.grantedBy['refund:approve'], 'FINANCE_ASSOCIATE');
+  assert.equal(me.grantedBy['refund:approve_any'], 'FINANCE');
 });
 
 test('FR-09 deny by default', async () => {

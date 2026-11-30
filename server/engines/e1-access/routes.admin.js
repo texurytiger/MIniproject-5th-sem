@@ -3,10 +3,13 @@
  * FR-06 deactivate · FR-07 roles & assignment · FR-11 audit log · FR-12 permission report
  */
 const express = require('express');
+const bcrypt = require('bcryptjs');
 const data = require('../e3-data');
 const cache = require('./permissionCache');
 const { guard } = require('./session');
-const { HttpError, wrap, validator, NAME, toInt } = require('../../core/http');
+const config = require('../../config');
+const { checkTempPassword } = require('./routes.accounts');
+const { HttpError, wrap, validator, NAME, EMAIL, toInt } = require('../../core/http');
 
 const r = express.Router();
 
@@ -71,8 +74,80 @@ r.delete('/users/:id', guard('user', 'delete'), wrap(async (req, res) => {
   if (u.products || u.orders) {
     throw new HttpError(409, 'IN_USE', `This account still owns ${u.products} product(s) and ${u.orders} order(s). Deactivate it instead.`, u);
   }
-  await data.users.remove(id);
+  try {
+    await data.users.remove(id);
+  } catch (e) {
+    // e.g. a Finance user who decided refunds: those rows must keep their reference. audit_log is never affected.
+    if (e.code === 'ER_ROW_IS_REFERENCED_2' || e.code === 'ER_ROW_IS_REFERENCED') {
+      throw new HttpError(409, 'IN_USE', 'This account is still linked to orders, refunds or other records. Deactivate it instead.');
+    }
+    throw e;
+  }
   res.status(204).end();
+}));
+
+/* ---------- staff accounts (everyone who is not a customer or seller) ---------- */
+const NON_STAFF_ROLES = ['CUSTOMER', 'SELLER'];
+
+r.get('/staff', guard('user', 'read'), wrap(async (_req, res) => {
+  const users = (await data.users.list()).filter((u) => !NON_STAFF_ROLES.includes(u.role));
+  res.json({ users: users.map(({ tokenVersion, failedLogins, isLocked, lockedUntil, ...u }) => ({ ...u, locked: isLocked })) });
+}));
+
+function readIdentity(body) {
+  const name = String(body.name || '').trim();
+  const email = String(body.email || '').trim().toLowerCase();
+  return { name, email, v: validator()
+    .check(name.length >= 2 && name.length <= 80, 'name', 'must be 2–80 characters')
+    .check(EMAIL.test(email), 'email', 'is not a valid address') };
+}
+
+/** Admin creates an account directly. The password is temporary: the person must change it at first sign-in. */
+r.post('/users', guard('user', 'create'), wrap(async (req, res) => {
+  const { name, email, v } = readIdentity(req.body);
+  const roleId = toInt(req.body.roleId);
+  const tempPassword = String(req.body.tempPassword || '');
+  checkTempPassword(v.check(cache.state.roles.has(roleId), 'roleId', 'pick a role that exists'), tempPassword).throwIfAny();
+  if (await data.users.byEmailWithHash(email)) throw new HttpError(409, 'EMAIL_TAKEN', 'An account with this email already exists.', { email: 'is already registered' });
+  let id;
+  try {
+    id = await data.users.createWithTempPassword({ name, email, roleId, passwordHash: await bcrypt.hash(tempPassword, config.bcryptCost) });
+  } catch (e) {
+    if (e.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'EMAIL_TAKEN', 'An account with this email already exists.', { email: 'is already registered' });
+    throw e;
+  }
+  res.status(201).json({ user: await data.users.byId(id) });
+}));
+
+/** Correct name / email. Signs the person out everywhere. Your own name is changed on your account page instead. */
+r.put('/users/:id', guard('user', 'update'), wrap(async (req, res) => {
+  const id = toInt(req.params.id);
+  if (id === req.user.id) throw new HttpError(403, 'SELF_CHANGE', 'Change your own details on your account page.');
+  const user = await data.users.byId(id);
+  if (!user) throw new HttpError(404, 'NOT_FOUND', 'User not found.');
+  const { name, email, v } = readIdentity(req.body);
+  v.throwIfAny();
+  const other = await data.users.byEmailWithHash(email);
+  if (other && other.id !== id) throw new HttpError(409, 'EMAIL_TAKEN', 'Another account already uses this email.', { email: 'is already registered' });
+  try {
+    await data.users.updateIdentity(id, { name, email });
+  } catch (e) {
+    if (e.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'EMAIL_TAKEN', 'Another account already uses this email.', { email: 'is already registered' });
+    throw e;
+  }
+  res.json({ user: await data.users.byId(id) });
+}));
+
+/** Reset someone's password to a temporary one (must be changed at next sign-in). Also clears a lockout. */
+r.put('/users/:id/password', guard('user', 'update'), wrap(async (req, res) => {
+  const id = toInt(req.params.id);
+  if (id === req.user.id) throw new HttpError(403, 'SELF_CHANGE', 'Change your own password on your account page.');
+  const user = await data.users.byId(id);
+  if (!user) throw new HttpError(404, 'NOT_FOUND', 'User not found.');
+  const tempPassword = String(req.body.tempPassword || '');
+  checkTempPassword(validator(), tempPassword).throwIfAny();
+  await data.users.resetPassword(id, await bcrypt.hash(tempPassword, config.bcryptCost));
+  res.json({ user: await data.users.byId(id) });
 }));
 
 /* ---------- seller approval (user:approve) ---------- */

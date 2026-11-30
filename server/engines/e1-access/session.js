@@ -52,6 +52,12 @@ function guard(resource, action, ownerOf) {
         await authorize(null, resource, action, { ip: req.ip });
         throw new HttpError(401, 'NO_TOKEN', 'Please sign in first.');
       }
+      // Temporary password (set by an admin): every protected action is refused until the user picks their own.
+      // Only their own profile/password (user:update_own) is allowed. The refusal is audited like any DENY.
+      if (req.user.mustChangePassword && !(resource === 'user' && action === 'update_own')) {
+        await data.audit.insert({ userId: req.user.id, email: req.user.email, resource, action, decision: 'DENY', reason: 'PASSWORD_CHANGE_REQUIRED', ip: req.ip });
+        throw new HttpError(403, 'PASSWORD_CHANGE_REQUIRED', 'Your password was set by an administrator. Choose a new password on your account page first.');
+      }
       const ownerId = ownerOf ? await ownerOf(req) : null;
       const r = await authorize(req.user, resource, action, { ownerId, ip: req.ip });
       req.decision = r;

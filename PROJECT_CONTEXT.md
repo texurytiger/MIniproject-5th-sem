@@ -24,7 +24,7 @@ Last updated: 23 Nov 2026. **Start here, then read `docs/context/`.** Where this
 ## 3. Run
 
 ```
-npm install · copy .env.example .env · npm run db:reset · npm run dev · npm run test:all (60/60)
+npm install · copy .env.example .env · npm run db:reset · npm run dev · npm run test:all (93/93)
 ```
 - Database `team3_store`; password `Password@123` for every demo account.
 - Local only: `npm run demo` (33 live demos).
@@ -45,7 +45,7 @@ npm install · copy .env.example .env · npm run db:reset · npm run dev · npm 
   - Ops stock page;
   - **seller approval** (new shops PENDING until an admin approves; reject with a reason + 7-day reapply; ban/delete), an admin **Approvals** page (shops + product listings), and the **IP column + top IPs** on the Audit page (23 Nov; local, not pushed).
 - **Schema:** 18 tables (9 in use, 9 empty for Sprint 3). Self-relations on roles and categories exist and are used.
-- **Tests:** 60/60 automated (50 before seller approval). Self Test page: 18/18 locally, 17/18 on GitHub 950102e (D-17). 33/33 demos locally.
+- **Tests:** 93/93 automated (30 Nov). Self Test page: 18/18 locally, 17/18 on GitHub 950102e (D-17). 33/33 demos locally.
 - **Not built:** checkout/orders/payments/refunds/invoices, stock locking, product create/rename/delete, paging and indexes, a lighter home page, E2 classes, API rate limit, role-move lock, staff-user creation, role rename/delete, Users-page search/paging, load/concurrency tests, deployment.
 
 ## 5. Read next

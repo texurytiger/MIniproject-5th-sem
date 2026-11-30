@@ -40,6 +40,42 @@
   - **S4.3:** `PUT /admin/roles/:id/parent`, the parentRoleId/parentId inputs, the CYCLE error, and the roleChain, grantedBy, depth, parentId and children fields in the recorded responses.
 - If an examiner opens phpMyAdmin, they'll see the two columns. Answer: "The role and category trees are documented separately and come back in the next version."
 
+## D-ROLES (stated, 30 Nov): junior -> senior roles, teams, promotions, refund limit
+
+- Manthan: keep EMPLOYEE as the parent; give associates powers that their seniors inherit; HR can give promotions; associates may refund up to a limit and pass bigger ones to their senior; an officer can take associates into their team and only sees people not in a team.
+- **In this RBAC a child inherits from its parent, so each senior role sits BELOW its junior role** (Claude explained, Manthan agreed):
+  EMPLOYEE → FINANCE_ASSOCIATE → FINANCE (officer); EMPLOYEE → WAREHOUSE_ASSOCIATE → WAREHOUSE_STAFF (manager); EMPLOYEE → CUSTOMER_SUPPORT; HR and EMPLOYEE unchanged.
+- Answers Manthan picked: promotion = **HR requests (PROMOTE), Admin approves**; associate refund limit **₹5,000** (`REFUND_ASSOCIATE_LIMIT`); officers pick only **unassigned** associates (one team each); above the limit the refund is **escalated to the associate's own officer**.
+- Claude chose: a team's associate role = the officer's parent role (so it works for any future pair); a role change/promotion takes the person out of their old team; with no team, an escalation goes to any officer; associates can neither approve nor reject above the limit (403 ABOVE_LIMIT) and must escalate.
+
+## D-SUP (stated, 30 Nov): customer support tickets
+
+- Manthan picked: **support tickets** (customer opens one on an order); a support refund still needs **Finance approval**; an **exchange creates a free replacement order** that goes through the warehouse.
+- Claude chose: one open ticket per order; categories DAMAGED, WRONG_ITEM, MISSING_ITEM, NOT_DELIVERED, QUALITY, OTHER; refund = the full paid amount; exchange only once DELIVERED and only items from that order; resolving needs a note the customer sees.
+
+## D-WH (30 Nov): warehouse fixes Manthan asked for ("fix the warehouse manager")
+
+- Stock is now taken at checkout (rows locked in id order, checked, reduced, `stock` ledger row) and given back when an order is cancelled before it leaves the warehouse. Before, stock was **never** reduced and refunds added stock back.
+- Warehouse moves follow `ORDER_TRANSITIONS` under a row lock (409 INVALID_TRANSITION); status + history saved in one transaction; "Mark delivered" button added (until delivery drivers exist); the dead "Reset demo orders" button and route were removed.
+- Logistics intake moved from the in-memory fallback to MySQL (`stock_receipts`); stock rises only on confirm, once; sellers can declare shipments of their own products (`POST /seller/intake`).
+- Also fixed in teammates' code: the customer refund button now creates a real refund row (it only wrote a note before); `orders.byIdForCustomer` was missing, so customer view/cancel/refund always returned 500; TC-E3-03 and e2-unit Part B.2 test bugs (see TESTING.md).
+
+## D-ACC (stated, 30 Nov): HR requests accounts, Admin decides
+
+- Manthan: HR can request **creation, deactivation and deletion** of accounts; a fired employee's audit stays intact; Admin has a list of every staff account with its role and can provide/modify their credentials.
+- Answers to the spec questions (Manthan picked):
+  - **Temporary password**: Admin sets it; the person must change it at first sign-in (`must_change_password`).
+  - **Credentials** = reset password + edit name/email (role changes stay on the Users page). Each change signs the person out.
+  - **HR deals with staff accounts only** (Manthan corrected Claude's first reading on 30 Nov): roles marked `staff_login = 1`, except CEO. Today: FINANCE, WAREHOUSE_STAFF, HR. Never ADMIN, CEO, CUSTOMER, SELLER or the abstract EMPLOYEE. The same rule decides which accounts HR may ask to deactivate or delete. A future role (e.g. DELIVERY_DRIVER) marked staff_login = 1 is included automatically.
+  - **Both paths**: Admin can also create/deactivate/delete directly; every action is audited.
+- Claude chose (change if needed): reason 3–300 chars; Admin must give HR a note when rejecting; an applicant can be linked only if OFFERED; HR cannot target non-staff accounts (403 NOT_STAFF) or themselves; an admin cannot decide a request they raised (SELF_APPROVAL); delete is refused (409 IN_USE) while the account owns products/orders or is referenced, so deactivate instead; "staff" on the Admin page = every role except CUSTOMER and SELLER.
+
+## D-SHIP (stated, 29 Nov): the warehouse ships orders
+
+- Manthan: "warehouse ships the order". Sellers do not ship; Warehouse packs, dispatches and (with the planned Delivery Driver role) delivers.
+- Follow-on (not decided): if stock physically sits in our warehouse, the warehouse should confirm stock received from sellers (see O-2 note).
+- The team will divide the Sprint 3 task list among themselves.
+
 ## D-SA (stated, 23 Nov): seller accounts need admin approval
 
 - Manthan: "seller WILL require approval from the admin".

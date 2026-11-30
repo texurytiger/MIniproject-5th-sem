@@ -6,9 +6,11 @@ import Icon from '../../../app/Icons';
 import { PasswordInput } from '../auth/shared';
 import { Decision, fmtTime } from './shared';
 import CustomerOrders from '../../../storefront/portals/CustomerOrders';
+import CustomerTickets from '../../../storefront/portals/CustomerTickets';
 
 const TILES = [
   { id: 'orders', icon: 'box', title: 'Your orders', sub: 'Track, return or buy things again' },
+  { id: 'help', icon: 'info', title: 'Help with an order', sub: 'Report a problem, talk to support' },
   { id: 'security', icon: 'lock', title: 'Login & security', sub: 'Edit name, change password, sign out' },
   { id: 'access', icon: 'shield', title: 'Your access', sub: 'Your role and exactly what it allows' },
 ];
@@ -37,7 +39,12 @@ function Security() {
   return (
     <section className="acc-sec" id="security">
       <h2>Login &amp; security</h2>
-      {msg && <div className={`alert ${msg.ok ? 'ok' : 'error'}`}><Icon name={msg.ok ? 'check' : 'alert'} />{msg.text}</div>}
+      {me?.user?.mustChangePassword && (
+        <div className="alert warn" role="status"><Icon name="lock" />
+          <span><b>Choose your own password to continue.</b> Your current password was set by an administrator. Type it as the current password, then pick a new one. Nothing else in your workspace opens until you do.</span>
+        </div>
+      )}
+      {msg &&<div className={`alert ${msg.ok ? 'ok' : 'error'}`}><Icon name={msg.ok ? 'check' : 'alert'} />{msg.text}</div>}
       <div className="sec-list">
         <form className="sec-row" onSubmit={saveName}>
           <div><b>Name</b><span>{me?.user?.name}</span></div>
@@ -124,7 +131,7 @@ export default function AccountPage() {
   const { me, can } = useAuth();
   const { hash } = useLocation();
   const isCustomer = me?.user?.role === 'CUSTOMER';
-  const tiles = isCustomer ? TILES.filter((t) => t.id !== 'access') : TILES;
+  const tiles = (isCustomer ? TILES.filter((t) => t.id !== 'access') : TILES).filter((t) => t.id !== 'help' || can('ticket:read_own'));
 
   useEffect(() => {
     if (!hash) return;
@@ -133,6 +140,16 @@ export default function AccountPage() {
   }, [hash]);
 
   if (!me?.user) return <Navigate to="/login?next=/account" replace />;
+
+  // Temporary password: only the password form (and sign out) is shown until they choose their own.
+  if (me.user.mustChangePassword) {
+    return (
+      <div className="store-page account">
+        <h1>Set your password</h1>
+        <Security />
+      </div>
+    );
+  }
 
   return (
     <div className="store-page account">
@@ -158,6 +175,14 @@ export default function AccountPage() {
           </div>
         )}
       </section>
+
+      {can('ticket:read_own') && (
+        <section className="acc-sec" id="help">
+          <h2>Help with an order</h2>
+          <p className="muted small">Something wrong with a delivery? Tell us and our support team will sort it out: a refund, a replacement, or an answer.</p>
+          <CustomerTickets />
+        </section>
+      )}
 
       <Security />
       {isCustomer ? (
