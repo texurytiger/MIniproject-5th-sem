@@ -18,7 +18,6 @@ Last updated: 23 Nov 2026. **Start here, then read `docs/context/`.** Where this
 | E3 | DBMS | Ayush Ojha (01FE24BCS211) | Schema, constraints, transactions, the data-access layer (the only SQL) |
 | E4 | WT | Kushvendra Singh Rathore (01FE24BCS104) | HTTP pipeline, errors, validation, headers, uploads, React frontend |
 
-- Manthan writes almost all the code with Claude.
 - **Open:** does JWT belong to E1 or E4? (DECISIONS O-1)
 
 ## 3. Run
@@ -53,7 +52,6 @@ npm install · copy .env.example .env · npm run db:reset · npm run dev · npm 
 
 | File | For |
 | --- | --- |
-| `CLAUDE.md` | Rules and preferences (auto-loaded by Claude Code) |
 | `docs/context/ARCHITECTURE.md` | Pipeline, engines, sign-in, sessions, permission cache, search, catalog rules, OOP present |
 | `docs/context/SECURITY.md` | Every mechanism, the audit query, what's not protected |
 | `docs/context/DATABASE.md` | All 18 tables, seed data (ids, accounts, products), normalization, self-relations, indexes |

@@ -27,3 +27,8 @@ test/
 .semgrep*
 semgrep-results.*
 semgrep/
+
+# Local-only files: never commit or push
+CLAUDE.md
+.claude/
+docs/context/WORKING_WITH_MANTHAN.md
