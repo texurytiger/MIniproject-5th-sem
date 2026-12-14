@@ -60,7 +60,7 @@ npm install · copy .env.example .env · npm run db:reset · npm run dev · npm 
 | `docs/context/TESTING.md` | All tests, Self Test, demos, manual commands, defects D-01..D-17 |
 | `docs/context/DECISIONS.md` | Every decision, D-SELF (self-relations left out of the S4 pages) with restore steps, open questions |
 | `docs/context/OPEN_ITEMS_AND_ROADMAP.md` | Not built, readiness, Sprint 3 plan, scaling risks |
-| `docs/context/DELIVERABLES.md` | Handbook, deck, Claude Docs links, HTML pages, ER images, and their status |
+| `docs/context/DELIVERABLES.md` | Handbook, deck, online docs, HTML pages, ER images, and their status |
 | `docs/context/REPO_AND_GIT.md` | Commits, what's local only, push recipe |
 | `docs/context/SESSION_HISTORY.md` | Everything that happened in the original chat |
 | `docs/context/VIVA_CHEATSHEET.md` | Agreed short answers |

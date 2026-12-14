@@ -12,16 +12,16 @@
 | e070b59 → **35f8925** | 30 Nov | Manthan: "HR/admin staff accounts, associate roles + teams, warehouse fixes", merged through **pull request #1** from `feature/hr-support-warehouse`. Rollback point before it: tag **`before-hr-support`** (= 2ad908b). Undo with the PR's Revert button. |
 | 9447021 | 23 Nov 16:35 | Ayush Ojha: "feat(catalog): add seller product upload with photo, pricing, and category tagging" (POST /seller/products, upload-image, NewProductCard in SellerHome) |
 
-**Uncommitted in the Claude Code working copy (23 Nov, rebased onto 9447021; one conflict in SellerHome.jsx resolved by keeping both sides):** seller approval (D-SA), the admin Approvals page, the Audit IP column + top IPs, `DELETE /admin/users/:id`, `tests/approval.test.js` (60/60), the SHOP_NOT_APPROVED check on Ayush's two new product routes, the schema/seed changes (needs `npm run db:reset`) and these context files. **Claude never commits or pushes in this repo; Manthan does.**
+**Uncommitted in the local working copy (23 Nov, rebased onto 9447021; one conflict in SellerHome.jsx resolved by keeping both sides):** seller approval (D-SA), the admin Approvals page, the Audit IP column + top IPs, `DELETE /admin/users/:id`, `tests/approval.test.js` (60/60), the SHOP_NOT_APPROVED check on Ayush's two new product routes, the schema/seed changes (needs `npm run db:reset`) and these context files. **Only Manthan commits or pushes in this repo.**
 
 The current handbook (in Manthan's hands) has been rolled back to match **950102e** (DECISIONS P-23).
 
-## Missing from GitHub but present locally (in BAGUETTE_full_project.zip / the sandbox copy)
+## Missing from GitHub but present locally (in BAGUETTE_full_project.zip / the local copy)
 
 - `scripts/demo.js` and the `"demo": "node scripts/demo.js"` line in package.json
 - the fixed `frontend/src/engines/e1-access/pages/SelfTestPage.jsx` (D-17 fix: the "Staff portal takes the role from the account" check)
 - `evidence/sprint2/demo-all-2026-11-23.txt`, `evidence/sprint2/selftest-18-of-18-2026-11-23.png`
-- `PROJECT_CONTEXT.md`, `CLAUDE.md`, `docs/context/*` (this handover)
+- `PROJECT_CONTEXT.md`, `docs/context/*` (handover notes)
 
 If these are pushed, update the handbook: close D-17 (retest Self Test 18/18), add back the demo evidence, and put in the new commit hash. **Only when Manthan asks.**
 

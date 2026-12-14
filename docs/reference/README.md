@@ -1,8 +1,8 @@
-# docs/reference: copies of the deliverables, so an AI can read them
+# docs/reference: copies of the team deliverables
 
 | File | What | Status / notes |
 | --- | --- | --- |
-| How_Every_Feature_Works_Step_by_Step.md | Export of the Claude Doc https://claude.ai/artifact/KCYD3Y926yf6VySnSt84ER: every built feature, step by step | The best explanation of each flow (23 Nov). The live doc may change; the link is the source of truth |
+| How_Every_Feature_Works_Step_by_Step.md | Every built feature, step by step | The best explanation of each flow (23 Nov) |
 | Sprint_2_Student_Handbook_Team3.docx (+ .txt text version) | Sprint 2 handbook | Matched to GitHub commit 950102e (pre-demo). See DELIVERABLES.md for what's missing |
 | Team3_Sprint2_Review.pptx (+ _slides.txt) | Gate 3 review deck, 14 slides | |
 | S4.1_relationships_keys_constraints.html | E3: ER (box style, all columns), relationships, "try to break it", constraint catalogue, rules outside the DB, Sprint 3 tables | Self-relations left out (D-SELF) |

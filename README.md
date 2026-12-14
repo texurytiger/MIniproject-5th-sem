@@ -24,7 +24,7 @@ Every demo account uses the password `Password@123`.
 | Staff sign-in | `/staff/login` | finance@ (Finance), warehouse@ (Warehouse), ceo@ (Leadership) |
 | Admin console | `/admin/login` | admin@team3.test |
 
-To run the E1 tests, keep `npm run dev` (or `npm start`) running and run `npm test` in a second terminal. There are 11 test groups covering every authorization rule.
+To run the tests, keep `npm run dev` (or `npm start`) running and run `npm run test:all` in a second terminal. It runs 108 tests across 10 files (E1 authorization, search, route planning, delivery, checkout, approvals and more). Restart the API before running them again: the sign-in lockout tests trip the per-IP limit. `npm test` runs only the E1 file.
 
 ## Folders
 
@@ -33,10 +33,15 @@ db/schema.sql, db/seed.sql        E3 tables + demo data
 server/engines/e3-data            the ONLY code that runs SQL
 server/engines/e1-access          authorization engine (cache, authorize, sessions, routes)
 server/engines/e1-search          typo-tolerant search (edit distance + trigram index)
-server/engines/catalog            store API + guarded seller/ops/admin writes
+server/engines/e1-routing         delivery route planning (haversine, nearest neighbour, 2-opt)
+server/engines/e2-catalog         store API + guarded seller/ops/admin writes (catalog/ re-exports it)
+server/engines/e2-payments        checkout: orders, addresses, simulated payments, shipping
+server/engines/e2-hr              HR: job candidates
+server/engines/e2-support         customer support tickets
+server/engines/e2-common          order and payment status lists
 frontend/src/engines/e1-access    sign-in pages, account, admin console pages
 frontend/src/storefront           homepage, search, product, cart, Seller Central, Ops
-tests/e1.test.js                  end-to-end tests for E1
+tests/                            108 tests in 10 files (npm run test:all)
 ```
 
 ## Settings and secrets

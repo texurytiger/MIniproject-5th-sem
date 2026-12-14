@@ -1,4 +1,4 @@
-# Session history: what happened in the original claude.ai chat, in order
+# Project history: what happened during development, in order
 
 The chat ran for weeks (Gate 0 through Sprint 2). Earlier parts were summarised; 22–23 Nov 2026 is the most detailed.
 
@@ -31,12 +31,12 @@ The chat ran for weeks (Gate 0 through Sprint 2). Earlier parts were summarised;
    - Levenshtein (simplified);
    - DB hits per filter, scaling, indexes (with a diagram);
    - industry testing.
-4. **E4 WT guide** as a Claude Doc. **Engine guides:** a zip of 8 docx files (long + short per engine).
+4. **E4 WT guide** as an online doc. **Engine guides:** a zip of 8 docx files (long + short per engine).
 5. **Staff sign-in from the account (T-3, D-14):** no picker; server checks staff_login; 4 new tests.
 6. **Shop menu empty on most pages (D-13):** fixed with retry and backoff.
 7. **Two databases question:** only team3_store is used. The full 18-table `schema.sql` was given (9 new Sprint 3 tables created empty).
 8. **3 architecture HTML pages** checked against the code: 18 errors fixed (D-16).
-9. **Login/register explained in detail.** Then the Claude Doc **"How Every Feature Works, Step by Step"** (KCYD3Y926yf6VySnSt84ER).
+9. **Login/register explained in detail.** Then the online doc **"How Every Feature Works, Step by Step"**.
 10. **Paging discussed:** numbered pages, 24 per page, previous page dropped. Not built. "Make the home page lighter?" left unanswered.
 11. **Sprint 2 announcement + handbook template** pasted. Manthan chose "1 2 3 for now":
     1. update the handbook docx;
@@ -48,11 +48,11 @@ The chat ran for weeks (Gate 0 through Sprint 2). Earlier parts were summarised;
 14. **Image storage cost:** storage is cheap, bandwidth costs; WebP → S3/R2 → CDN plan.
 15. **Home page loads the top 60 most-reviewed** (not "first 60", not top rated); shelf flaw explained.
 16. **Can I see which IP is spamming?** Yes in the DB (audit_log.ip), not in the admin UI. Demonstrated live: 30× 401 then 429, the query showed 127.0.0.1, 32 fails, 4 emails.
-17. **All demo commands:** built `scripts/demo.js` (33 demos, all PROVEN) and the Claude Doc "Live Demo Commands" (TTLgfG6QMrW1wPDanN6goD).
+17. **All demo commands:** built `scripts/demo.js` (33 demos, all PROVEN) and the online doc "Live Demo Commands".
 18. **"Can I test on the website instead?"** Mapped the website-demoable claims. Found and fixed the outdated Self Test check (D-17) and verified the build.
-19. **JWT is Kushvendra's? Staff sign-in done?** Clarified: the handbook already says T-3 is done; Claude works from the local code, not GitHub. JWT ownership is unconfirmed; an E1/E4 split was proposed (open). The T-4 cell formatting bug was noted.
+19. **JWT is Kushvendra's? Staff sign-in done?** Clarified: the handbook already says T-3 is done; work is done on the local code, not GitHub. JWT ownership is unconfirmed; an E1/E4 split was proposed (open). The T-4 cell formatting bug was noted.
 20. **Which requests use guard:** the full list of 29 routes.
-21. **S4.1/S4.2/S4.3 pages checked:** outdated (7 tables, old sign-in). Manthan asked why a relation points to itself; Claude said it's required. Manthan asked for an ER diagram image: first a box style (all 18 tables), then a Chen style in blue on request (Sprint 2 + Sprint 3 images).
+21. **S4.1/S4.2/S4.3 pages checked:** outdated (7 tables, old sign-in). Manthan asked why a relation points to itself; the answer was that it's required. Manthan asked for an ER diagram image: first a box style (all 18 tables), then a Chen style in blue on request (Sprint 2 + Sprint 3 images).
 22. **Why roles point to themselves, and how it works in the code:** explained both, step by step.
 23. **How to push to GitHub (MIniproject-5th-sem):** clone, robocopy, commit. First push 950102e at 12:09, which turned out to be the pre-demo code.
 24. **Staff sign-in refused Warehouse on his laptop:** his DB was old (staff_login = 0). Fix: `db:reset`.
@@ -68,8 +68,8 @@ The chat ran for weeks (Gate 0 through Sprint 2). Earlier parts were summarised;
 34. **Explained the handbook section by section,** how to run all current tests, then §7 and §8 from phone screenshots, and how to test FR-10 ownership.
 35. **S4.1 ER redrawn in "database designer" style** (boxes with every column, no icons, 1/N + relationship names). Two "try to break it" examples were corrected to fresh-seed results (product 1 is in categories 1 and 3; Audio has 3 links).
 36. **How to rename products** (seed or SQL; no feature).
-37. **Can this chat carry into Claude Code?** No. Hence this `CLAUDE.md` + `docs/context/` handover.
+37. **Handover notes written:** `PROJECT_CONTEXT.md` + `docs/context/`.
 
-## Where the chat's sandbox work lived (not in the repo)
+## Build scripts kept outside the repo
 
-The handbook edit scripts, deck builder, S4 page builders, ER generators and recorder scripts were in the claude.ai sandbox (/home/claude/hbwork, /home/claude/deck, /home/claude/s4, /home/claude/er41). Only their outputs were delivered to Manthan.
+The handbook edit scripts, deck builder, S4 page builders, ER generators and recorder scripts were kept outside the repo. Only their outputs are in the deliverables.

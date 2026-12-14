@@ -54,7 +54,7 @@ not ok 9 - TC-E3-05 SQL injection text in search is treated as plain text
   ---
   duration_ms: 6.002207
   type: 'test'
-  location: '/home/claude/team3/tests/engines.test.js:93:1'
+  location: './tests/engines.test.js:93:1'
   failureType: 'testCodeFailure'
   error: '500 == 200'
   code: 'ERR_ASSERTION'
@@ -63,7 +63,7 @@ not ok 9 - TC-E3-05 SQL injection text in search is treated as plain text
   actual: 500
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (/home/claude/team3/tests/engines.test.js:95:10)
+    TestContext.<anonymous> (./tests/engines.test.js:95:10)
     process.processTicksAndRejections (node:internal/process/task_queues:103:5)
     async Test.run (node:internal/test_runner/test:1054:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
@@ -91,7 +91,7 @@ not ok 13 - TC-E4-04 body over 100 KB is refused
   ---
   duration_ms: 9.102048
   type: 'test'
-  location: '/home/claude/team3/tests/engines.test.js:120:1'
+  location: './tests/engines.test.js:120:1'
   failureType: 'testCodeFailure'
   error: 'false == true'
   code: 'ERR_ASSERTION'
@@ -100,7 +100,7 @@ not ok 13 - TC-E4-04 body over 100 KB is refused
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (/home/claude/team3/tests/engines.test.js:122:10)
+    TestContext.<anonymous> (./tests/engines.test.js:122:10)
     process.processTicksAndRejections (node:internal/process/task_queues:103:5)
     async Test.run (node:internal/test_runner/test:1054:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)

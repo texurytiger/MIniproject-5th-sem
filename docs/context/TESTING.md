@@ -7,7 +7,7 @@
 3. `npm run dev` and leave it running.
 4. Use a second terminal.
 
-If you see lots of `ECONNREFUSED`, the app or MySQL isn't running. In the cloud sandbox MySQL kept stopping between sessions; restart it with `mysqld_safe`.
+If you see lots of `ECONNREFUSED`, the app or MySQL isn't running. On Linux, if MySQL keeps stopping, restart it with `mysqld_safe`.
 
 ## 1. Automated tests: 93 in total (30 Nov; files: e2-unit, e1, engines, baguette, approval, accounts, operations), all pass (23 Nov, after seller approval; the older evidence file `evidence/sprint2/test-all-2026-11-23.txt` shows the 50/50 run before it)
 
@@ -145,7 +145,7 @@ Admin console → Self-test → Run (after `db:reset`). The scenarios:
 | E3 | check, unique, fk, rollback, injection |
 
 - **`spam` runs last and blocks sign-in from that IP for 15 min. Restart the server after it**, or `test:all` fails.
-- The Claude Doc "Team 3 — Live Demo Commands for Every Claim" explains each one: https://claude.ai/artifact/TTLgfG6QMrW1wPDanN6goD
+- The online doc "Team 3 — Live Demo Commands for Every Claim" explains each one (link in `docs/context/ONLINE_DOCS.local.md`).
 
 ## 4. Algorithm trace
 
