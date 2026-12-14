@@ -1,61 +1,80 @@
 # Team 3 Store
 
-RBAC e-commerce mini-project (KLE Tech, Team 3). One Node/Express backend, one React + Vite frontend, one MySQL database. The backend is a modular monolith with one module per engine.
+Our 5th sem mini project at KLE Tech. It's an online store with role based access control (RBAC), so customers, sellers, staff and admin each see and do different things.
 
-## Run it (Windows + XAMPP)
+Backend is Node + Express, frontend is React with Vite, and the database is MySQL. Each engine has its own folder in the backend.
 
-1. Start **MySQL** in the XAMPP control panel. Every time, before anything else.
-2. `npm install` (first time only).
-3. `npm run db:reset` creates the `team3_store` database and loads the demo data. Rerun it whenever you want fresh demo data.
-4. `npm run dev` starts **both** the API (port 4000) and the website (port 5173) in one terminal. Open http://localhost:5173.
+## How to run
 
-Press Ctrl+C to stop both. If the site says "It's not you, it's us", look at the `[api]` lines in that terminal: they say exactly what is wrong (MySQL down, port in use, and so on).
+We use XAMPP on Windows.
 
-For production, run `npm run build` and then `npm start`. Everything is then served on http://localhost:4000.
+1. Open XAMPP and start MySQL. Do this first every time.
+2. Run `npm install` (only the first time)
+3. Run `npm run db:reset` to create the team3_store database with demo data. You can run it again whenever you want the data reset.
+4. Run `npm run dev`. This starts the API on port 4000 and the website on port 5173 together.
+5. Open http://localhost:5173
 
-To rebrand the store (this is an open-source project), edit `frontend/src/config.js`.
+Ctrl+C stops both. If the site shows "It's not you, it's us" check the lines starting with [api] in the terminal, they tell you what went wrong (usually MySQL is not running or the port is busy).
 
-Every demo account uses the password `Password@123`.
+For a production build run `npm run build` and then `npm start`, then everything runs on http://localhost:4000
+
+The store name and tagline can be changed in frontend/src/config.js
+
+## Demo accounts
+
+Password for all of them is `Password@123`
 
 | Page | URL | Accounts |
 |---|---|---|
-| Store / customer sign-in | `/`, `/login` | customer@team3.test, inactive@team3.test |
-| Seller Central | `/seller/login` | seller1@team3.test, seller2@team3.test |
-| Staff sign-in | `/staff/login` | finance@ (Finance), warehouse@ (Warehouse), ceo@ (Leadership) |
-| Admin console | `/admin/login` | admin@team3.test |
+| Store / customer login | / and /login | customer@team3.test, inactive@team3.test |
+| Seller login | /seller/login | seller1@team3.test, seller2@team3.test |
+| Staff login | /staff/login | finance@team3.test, warehouse@team3.test, ceo@team3.test |
+| Admin | /admin/login | admin@team3.test |
 
-To run the tests, keep `npm run dev` (or `npm start`) running and run `npm run test:all` in a second terminal. It runs 108 tests across 10 files (E1 authorization, search, route planning, delivery, checkout, approvals and more). Restart the API before running them again: the sign-in lockout tests trip the per-IP limit. `npm test` runs only the E1 file.
+## Tests
+
+Keep `npm run dev` running and in another terminal run `npm run test:all`. There are 108 tests in 10 files (access control, search, delivery routes, checkout, approvals etc).
+
+Restart the API before running them a second time, otherwise the login lockout tests block your IP and things fail. `npm test` only runs the E1 tests.
 
 ## Folders
 
 ```
-db/schema.sql, db/seed.sql        E3 tables + demo data
-server/engines/e3-data            the ONLY code that runs SQL
-server/engines/e1-access          authorization engine (cache, authorize, sessions, routes)
-server/engines/e1-search          typo-tolerant search (edit distance + trigram index)
-server/engines/e1-routing         delivery route planning (haversine, nearest neighbour, 2-opt)
-server/engines/e2-catalog         store API + guarded seller/ops/admin writes (catalog/ re-exports it)
-server/engines/e2-payments        checkout: orders, addresses, simulated payments, shipping
-server/engines/e2-hr              HR: job candidates
-server/engines/e2-support         customer support tickets
+db/schema.sql, db/seed.sql        tables and demo data (E3)
+server/engines/e3-data            all the SQL is here, nowhere else
+server/engines/e1-access          login, sessions, permission checks
+server/engines/e1-search          search that handles typos
+server/engines/e1-routing         delivery route planning
+server/engines/e2-catalog         products, seller and staff actions
+server/engines/e2-payments        orders, addresses, payments, shipping
+server/engines/e2-hr              HR candidates
+server/engines/e2-support         support tickets
 server/engines/e2-common          order and payment status lists
-frontend/src/engines/e1-access    sign-in pages, account, admin console pages
-frontend/src/storefront           homepage, search, product, cart, Seller Central, Ops
-tests/                            108 tests in 10 files (npm run test:all)
+frontend/src/engines/e1-access    login pages, account page, admin pages
+frontend/src/storefront           store pages, seller pages, staff pages
+tests/                            all tests
 ```
 
-## Settings and secrets
+## Settings
 
-All settings come from environment variables, listed in `.env.example`.
+Settings are read from environment variables. The list is in .env.example
 
-- **Locally:** run `copy .env.example .env` (PowerShell) and edit `.env`. The `.gitignore` keeps `.env` off GitHub; only `.env.example` is committed.
-- **On the host:** enter the same variables in the host's dashboard.
-- **Production:** with `NODE_ENV=production`, the server refuses to start if `JWT_SECRET` is missing, too short or the development value, or if `DB_PASSWORD` is empty. To generate a secret: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
-- **HTTPS-ready:** production also adds HSTS and a Content-Security-Policy header, and marks cookies `Secure` (only sent over HTTPS). Locally everything runs on plain HTTP; nothing in the code needs to change between the two.
+On your laptop run `copy .env.example .env` and change what you need in .env. The .env file is in .gitignore so it never goes to GitHub.
 
-## Sign-in protection
+On a hosting site put the same variables in its dashboard.
 
-Two layers stop password guessing without letting an attacker lock real users out:
+If NODE_ENV is production the server won't start when JWT_SECRET is missing or weak, or when DB_PASSWORD is empty. You can make a secret with:
 
-1. **Per-IP limit:** after 30 wrong passwords from one IP address in 15 minutes, that IP is blocked. Nobody's account is locked.
-2. **Account lock for new devices only:** after 5 wrong passwords from browsers that have never signed in to an account, that account is locked for 15 minutes on new devices. A browser that signed in successfully before carries a signed, httpOnly "trusted device" cookie, so the real owner can still sign in. The password is still required every time.
+```
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+In production the server also turns on the HTTPS security headers (HSTS and CSP) and secure cookies. Locally it all runs on normal http, no code change needed.
+
+## Login protection
+
+We have two checks against password guessing.
+
+First, an IP address gets blocked after 30 wrong passwords in 15 minutes. No account gets locked because of this.
+
+Second, if someone gets the password wrong 5 times from a browser that has never logged in to that account, the account is locked for 15 minutes but only for new browsers. A browser that logged in before has a signed cookie, so the real user can still get in (they still need the password).
