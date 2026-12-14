@@ -1,5 +1,5 @@
 /**
- * E2 · Customer support tickets.
+ * Customer support tickets.
  *   Customer (ticket:create_own, ticket:read_own): opens a ticket on their own order, reads and replies.
  *   CUSTOMER_SUPPORT (ticket:read, ticket:resolve): sees the queue, replies, resolves once with
  *     REFUND    -> a refund request (Finance still approves the money: maker-checker),

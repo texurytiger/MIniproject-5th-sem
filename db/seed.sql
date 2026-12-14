@@ -164,7 +164,7 @@ INSERT INTO refunds (id, order_id, transaction_id, amount, reason, status, reque
 INSERT INTO product_reviews (id, product_id, user_id, rating, title, comment, helpful_count, created_at) VALUES
  (1,  1, 2, 5, 'Snug fit and great camera lip', 'The matte tan silicone feels grippy without picking up pocket lint, and the raised lip keeps the lenses safe.', 14, '2026-10-12 10:15:00.000'),
  (2,  1, 5, 4, 'Clean minimal look', 'Really nice texture and color. Slightly pricey for a case, but the stitching detail looks premium.', 6, '2026-10-18 14:30:00.000'),
- (3,  1, 6, 5, 'Survived two drops already', 'Dropped my phone on tile twice this week—zero scuffs on the frame or screen.', 9, '2026-11-02 09:20:00.000'),
+ (3,  1, 6, 5, 'Survived two drops already', 'Dropped my phone on tile twice this week, zero scuffs on the frame or screen.', 9, '2026-11-02 09:20:00.000'),
  (4,  1, 9, 4, 'Good everyday case', 'Buttons are clicky and wireless charging works right through it.', 3, '2026-11-10 18:45:00.000'),
  (5,  2, 2, 5, 'Best ANC I have owned', 'Blocks out office chatter and metro noise effortlessly. 30-hour battery easily lasts my work week.', 28, '2026-10-05 11:00:00.000'),
  (6,  2, 5, 5, 'Warm sound and super light', 'Clamping force is gentle enough for 4-hour flights without ear fatigue.', 11, '2026-10-22 16:10:00.000'),
@@ -177,7 +177,7 @@ INSERT INTO product_reviews (id, product_id, user_id, rating, title, comment, he
  (13, 4, 6, 4, 'Heavy build, clear mids', 'Very solid cabinet with zero rattle at high volume.', 4, '2026-11-08 17:30:00.000'),
  (14, 5, 7, 5, 'Statement piece for our reading corner', 'Walnut legs and rust-brown fabric look even warmer in person. Firm supportive cushion.', 8, '2026-10-25 11:50:00.000'),
  (15, 5, 9, 4, 'Easy 10-minute assembly', 'Just screw in the four legs and you are done. Very comfortable.', 3, '2026-11-09 10:05:00.000'),
- (16, 6, 2, 5, 'Boucle fabric feels luxurious', 'Ordered two for our living room—the curved back is surprisingly ergonomic and sturdy.', 15, '2026-10-08 14:15:00.000'),
+ (16, 6, 2, 5, 'Boucle fabric feels luxurious', 'Ordered two for our living room. The curved back is surprisingly ergonomic and sturdy.', 15, '2026-10-08 14:15:00.000'),
  (17, 6, 5, 4, 'Cozy and well-proportioned', 'Fits neatly in a smaller apartment without feeling cramped.', 5, '2026-11-01 16:40:00.000'),
  (18, 7, 7, 5, 'Worth every rupee', 'Deep linen cushions and the included throw ties the whole room together.', 10, '2026-10-30 12:00:00.000'),
  (19, 8, 9, 4, 'Lovely matte stoneware glaze', 'Looks sculptural even without flowers. Has a nice weighty base.', 6, '2026-11-06 09:30:00.000'),

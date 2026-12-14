@@ -3,7 +3,7 @@ const config = require('../../config');
 const { haversineKm } = require('../e1-routing/route');
 
 /**
- * E2 · shipping fee (decided 30 Nov): computed on the SERVER only, never taken from the browser.
+ * shipping fee (decided 30 Nov): computed on the SERVER only, never taken from the browser.
  *   Inside our delivery zones (own drivers):  base + perKm × straight-line km from the warehouse
  *   Outside them (courier):                   flat outstation fee
  *   Subtotal at or above freeAbove:           free

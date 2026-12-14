@@ -7,6 +7,6 @@
  */
 import e1 from './e1-access';
 import storefront from '../storefront';
-// import e2 from './e2-oops';   // E2 · orders, payments, state machines   — Sprint 2
+// import e2 from './e2-oops';   // E2, orders, payments, state machines   - Sprint 2
 
 export default [e1, storefront];

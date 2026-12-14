@@ -1,7 +1,7 @@
 /**
- * E1 · /api/auth — sign-up, sign-in, session, and "what may I do".
- * FR-01 register · FR-02 sign in · FR-06 deactivated accounts · FR-08 effective permissions
- * FR-09 deny by default · FR-10 ownership · FR-11 audit
+ * /api/auth - sign-up, sign-in, session, and "what may I do".
+ * FR-01 register, FR-02 sign in, FR-06 deactivated accounts, FR-08 effective permissions
+ * FR-09 deny by default, FR-10 ownership, FR-11 audit
  */
 const express = require('express');
 const bcrypt = require('bcryptjs');

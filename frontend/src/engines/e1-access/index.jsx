@@ -18,7 +18,7 @@ import ApprovalsPage from './pages/ApprovalsPage';
 import StaffPage from './pages/StaffPage';
 
 /**
- * E1 · Access control (FR numbers = the team FR list).
+ * Access control (FR numbers = the team FR list).
  * layout: bare (sign-in pages) | store (customer site) | console (admin sidebar).
  * permission = the same "resource:action" string the API guard checks. The UI only hides things; the server decides.
  */

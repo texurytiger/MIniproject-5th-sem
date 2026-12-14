@@ -1,5 +1,5 @@
 /**
- * E1 · sign-in protection (OS: sliding-window counters; crypto: HMAC-signed device tokens).
+ * sign-in protection (OS: sliding-window counters; crypto: HMAC-signed device tokens).
  *
  * Two layers, so an attacker can't lock real users out:
  *  1. Per-IP limit: too many wrong passwords from one IP address in the window -> that IP gets 429.

@@ -1,9 +1,9 @@
 /**
- * E1 · typo-tolerant search (DAA). Not part of authorization, but owned by E1.
+ * typo-tolerant search (DAA). Not part of authorization, but owned by E1.
  *
  * vocabulary: every word in APPROVED product names/descriptions, rebuilt at most once a minute.
  * candidates: trigram index (word -> set of 3-letter chunks) narrows the vocabulary to words that share chunks.
- * distance:   Damerau-Levenshtein (insert, delete, substitute, swap neighbours), O(m·n) per pair.
+ * distance:   Damerau-Levenshtein (insert, delete, substitute, swap neighbours), O(m,n) per pair.
  * A word is corrected only if the best match is within 1 edit (words ≤ 5 letters) or 2 edits (longer words).
  */
 const data = require('../e3-data');

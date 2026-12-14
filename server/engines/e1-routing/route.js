@@ -1,10 +1,10 @@
 /**
- * E1 · DAA — delivery route planning (pure functions, no database, unit-tested in tests/route.test.js).
+ * DAA - delivery route planning (pure functions, no database, unit-tested in tests/route.test.js).
  *
  * Problem: a driver leaves the warehouse, visits N stops and comes back. Finding the shortest such tour is the
  * Travelling Salesman Problem (NP-hard: N! orders). We use the classic two-step heuristic:
- *   1. Nearest neighbour   O(N^2)   — always drive to the closest unvisited stop. Fast, usually within ~25% of optimal.
- *   2. 2-opt improvement   O(N^2) per pass — if reversing a segment of the tour makes it shorter, do it; repeat until
+ *   1. Nearest neighbour   O(N^2)   - always drive to the closest unvisited stop. Fast, usually within ~25% of optimal.
+ *   2. 2-opt improvement   O(N^2) per pass - if reversing a segment of the tour makes it shorter, do it; repeat until
  *      no reversal helps. This removes the "crossing" paths nearest neighbour leaves behind.
  * Distances are great-circle (haversine) kilometres between pincode centres: no map API is needed, so planning works
  * offline. Real road distance is longer; the driver's navigation app (Google Maps link) handles turn-by-turn.

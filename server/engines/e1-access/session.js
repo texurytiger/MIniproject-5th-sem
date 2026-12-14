@@ -1,5 +1,5 @@
 /**
- * E1 · sessions: JWT (HS256) carrying only { sub: userId, tv: tokenVersion }, valid 2 hours.
+ * sessions: JWT (HS256) carrying only { sub: userId, tv: tokenVersion }, valid 2 hours.
  *
  * The role is NOT in the token. authenticate() re-reads the user on every request, so:
  *   - a role change applies on the user's very next request

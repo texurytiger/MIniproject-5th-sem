@@ -1,5 +1,5 @@
 /**
- * E3 · DBMS — the only module that runs SQL.
+ * DBMS - the only module that runs SQL.
  * Other engines call these functions; they never import the pool or write queries themselves.
  */
 const pool = require('../../core/db');

@@ -1,5 +1,5 @@
 /**
- * E1 · authorize() — the single decision point every protected route goes through.
+ * authorize() - the single decision point every protected route goes through.
  *
  *   ALLOW  GRANTED       the role (or an ancestor) holds resource:action
  *   ALLOW  GRANTED_OWN   only resource:action_own is held, and the row belongs to the caller

@@ -143,7 +143,7 @@ export default function StoreLayout() {
 
   /*
    * Categories for the Shop menu. If the request fails (for example the page opened while the API was still
-   * starting), try again after 3 s, 6 s, 12 s… instead of leaving the menu empty until a full reload.
+   * starting), try again after 3 s, 6 s, 12 s... instead of leaving the menu empty until a full reload.
    * Also re-check on every page change while the list is still empty.
    */
   useEffect(() => {

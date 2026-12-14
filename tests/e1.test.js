@@ -1,5 +1,5 @@
 /**
- * E1 authorization engine · end-to-end tests against the running API.
+ * E1 authorization engine, end-to-end tests against the running API.
  *   npm run db:reset && npm start      (in one terminal)
  *   npm test                            (in another)
  */

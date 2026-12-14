@@ -1,5 +1,5 @@
 /**
- * E1 · Permission cache (DAA).
+ * Permission cache (DAA).
  *
  * build():  one depth-first walk down the role tree. Each role's effective permission set =
  *           its own grants ∪ its parent's effective set. Stored as Map<roleId, Map<perm, grantingRole>>,

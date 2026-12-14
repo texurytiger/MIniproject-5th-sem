@@ -1,5 +1,5 @@
 /**
- * E2 · Catalog, Shop, Seller Portal, and Warehouse Operations API routes.
+ * Catalog, Shop, Seller Portal, and Warehouse Operations API routes.
  * Business logic lives in CatalogService + ProductEntity; E1 guard() protects every non-public route.
  */
 const express = require('express');

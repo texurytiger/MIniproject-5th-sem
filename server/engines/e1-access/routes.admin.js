@@ -1,6 +1,6 @@
 /**
- * E1 · /api/admin — users, roles, permissions, audit, permission report.
- * FR-06 deactivate · FR-07 roles & assignment · FR-11 audit log · FR-12 permission report
+ * /api/admin - users, roles, permissions, audit, permission report.
+ * FR-06 deactivate, FR-07 roles & assignment, FR-11 audit log, FR-12 permission report
  */
 const express = require('express');
 const bcrypt = require('bcryptjs');

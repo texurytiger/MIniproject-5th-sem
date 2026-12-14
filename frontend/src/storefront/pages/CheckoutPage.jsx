@@ -58,7 +58,7 @@ function PaymentForm({ method, setMethod, details, setDetails }) {
   );
 }
 
-/** Checkout: cart → delivery address → live quote (server-side prices and shipping) → pay → confirmation. */
+/** Checkout: cart -> delivery address -> live quote (server-side prices and shipping) -> pay -> confirmation. */
 export default function CheckoutPage() {
   const { items } = useCart();
   const lines = useMemo(() => items.map((i) => ({ productId: i.id, quantity: i.qty })), [items]);

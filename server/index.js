@@ -1,5 +1,5 @@
 /**
- * Team 3 Store · API server (modular monolith: one backend, one module per engine, one MySQL database).
+ * Team 3 Store, API server (modular monolith: one backend, one module per engine, one MySQL database).
  *   npm start          -> API on http://localhost:4000 (and the built frontend, if frontend/dist exists)
  *   npm run dev        -> Vite dev server on http://localhost:5173, proxying /api to :4000
  */

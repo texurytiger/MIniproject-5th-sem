@@ -1,5 +1,5 @@
 /**
- * E1 · /api/accounts — HR -> Admin account requests (maker-checker / separation of duties).
+ * /api/accounts - HR -> Admin account requests (maker-checker / separation of duties).
  *   HR    (account_request:create, :read)   asks for an account to be CREATED, DEACTIVATED or DELETED.
  *   Admin (account_request:read, :decide)   approves or rejects. Only an approval changes an account.
  * Every route is guarded, so every call is audited. Deleting an account never touches audit_log (no FK there).

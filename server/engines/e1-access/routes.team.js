@@ -1,5 +1,5 @@
 /**
- * E1 · /api/team — an officer/manager (team:manage) builds their own team of associates.
+ * /api/team - an officer/manager (team:manage) builds their own team of associates.
  * The associate role of a team is the officer's PARENT role in the role tree (junior -> senior):
  *   FINANCE (officer)          -> team of FINANCE_ASSOCIATE
  *   WAREHOUSE_STAFF (manager)  -> team of WAREHOUSE_ASSOCIATE

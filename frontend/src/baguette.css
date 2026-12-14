@@ -411,7 +411,7 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 }
 .inv-actions, td:last-child .row-actions { flex-wrap: nowrap; }
 
-/* ---------- hero: tablets and phones — photo on top (laptop in view), panel underneath ---------- */
+/* ---------- hero: tablets and phones - photo on top (laptop in view), panel underneath ---------- */
 @media (max-width: 1179px) {
   .bg-hero { height: auto; display: block; overflow: visible; background: #2B2522; }
   .bg-hero-media { position: relative; inset: auto; --mh: clamp(300px, 54vw, 540px); height: var(--mh); }
