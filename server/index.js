@@ -42,13 +42,13 @@ app.use('/api/uploads', express.static(path.join(__dirname, 'uploads'), { index:
 app.use('/api', authenticate);                                  // E1: who is calling (sets req.user)
 app.use('/api/auth', require('./engines/e1-access/routes.auth'));
 app.use('/api/admin', require('./engines/e1-access/routes.admin'));
-app.use('/api/accounts', require('./engines/e1-access/routes.accounts'));   // HR -> Admin account requests
-app.use('/api/team', require('./engines/e1-access/routes.team'));           // officers build their team of associates
+app.use('/api/accounts', require('./engines/e1-access/routes.accounts'));
+app.use('/api/team', require('./engines/e1-access/routes.team'));
 app.use('/api', require('./engines/e2-catalog/routes'));
 app.use('/api', require('./engines/e2-payments/routes'));
 app.use('/api', require('./engines/e2-hr/routes'));
-app.use('/api', require('./engines/e2-support/routes'));                     // customer support tickets
-app.use('/api', require('./engines/e1-routing/routes'));                     // own-fleet delivery runs + route planning
+app.use('/api', require('./engines/e2-support/routes'));
+app.use('/api', require('./engines/e1-routing/routes'));
 app.use('/api', (_req, _res, next) => next(new HttpError(404, 'NOT_FOUND', 'No such API route.')));
 
 // Serve the built React app (npm run build) from the same port.
@@ -71,9 +71,24 @@ app.use((err, _req, res, _next) => {
 });
 
 const PORT = config.port;
+const RETRY_MS = 5000;
+const cacheReadyMsg = (s) => `[E1] permission cache ready: ${s.roles.size} roles in ${s.buildMs.toFixed(2)} ms${s.cycles.length ? ` · CYCLE: ${s.cycles.join(', ')}` : ''}`;
+
+// If MySQL starts after the API, keep trying. Requests stay refused (fail closed) until a build works.
+function retryCache() {
+  setTimeout(() => {
+    cache.build()
+      .then((s) => console.log(cacheReadyMsg(s)))
+      .catch(() => { console.log(`[E1] still waiting for MySQL, retrying in ${RETRY_MS / 1000} s`); retryCache(); });
+  }, RETRY_MS);
+}
+
 cache.build()
-  .then((s) => console.log(`[E1] permission cache ready: ${s.roles.size} roles in ${s.buildMs.toFixed(2)} ms${s.cycles.length ? ` · CYCLE: ${s.cycles.join(', ')}` : ''}`))
-  .catch((e) => console.error(`[E1] permission cache NOT built: ${/ECONNREFUSED/.test(e.code) ? 'MySQL is not running. Start it in XAMPP, run npm run db:reset, then restart.' : e.message}\n     Until then every protected request is refused (fail closed).`))
+  .then((s) => console.log(cacheReadyMsg(s)))
+  .catch((e) => {
+    console.error(`[E1] permission cache NOT built: ${/ECONNREFUSED/.test(e.code) ? 'MySQL is not running. Start it in XAMPP.' : e.message}\n     Every protected request is refused until it is built. Retrying every ${RETRY_MS / 1000} s.`);
+    retryCache();
+  })
   .finally(() => {
     const server = app.listen(PORT, () => console.log(`Team 3 Store API on http://localhost:${PORT}`));
     // Checkout: every minute, cancel unpaid orders past their 10-minute window and give their stock back.

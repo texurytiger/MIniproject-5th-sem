@@ -14,7 +14,7 @@ Use the exact numbers here. They come from `server/config.js` and `.env.example`
 | One account per browser | Signing in revokes the existing token first; tabs sync through the `storage` event; every sign-in page has an "already signed in" gate | E1-14 browser check (Playwright) |
 | Deny by default | No grant anywhere in the role chain → 403 NO_PERMISSION. CEO has no permissions on purpose. | FR-09 tests |
 | Ownership | `_own` permissions are checked against the row's owner → NOT_OWNER | FR-10 tests |
-| Fail closed | Cache not built, or audit write failed → 503 FAIL_CLOSED. DB down → 503 before any permission decision. | `authorize.js` |
+| Fail closed | Cache not built, or audit write failed → 503 FAIL_CLOSED. DB down → 503 before any permission decision. If MySQL starts after the API, the server retries the cache build every 5 s and recovers without a restart (14 Dec); until then everything stays refused. Check `/api/health` → `cacheReady: true` before a demo. | `authorize.js`, `server/index.js` |
 | Audit log | Every ALLOW and DENY and every sign-in attempt, with the IP. Insert-only (E3 exposes `insert` and `page` only). | FR-11 test, TC-AP-09; admin Audit page shows the IP column and a Top IPs card |
 | Admin safety | An admin can't change or deactivate themselves (403 SELF_CHANGE). ADMIN can't lose `role:manage` or `user:assign_role` (403 LOCKOUT). | admin route tests |
 | Loops | Role or category moves that would create a loop → 409 CYCLE (DFS check). A role caught in a loop gets no permissions. | FR-07 test, TC-BG-04 |
