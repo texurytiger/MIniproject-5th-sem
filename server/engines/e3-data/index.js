@@ -200,7 +200,7 @@ const audit = {
 };
 
 const productCols = `p.id, p.seller_id AS sellerId, s.name AS sellerName, sh.slug AS shopSlug, sh.name AS shopName, sh.status AS shopStatus,
-  p.name, p.description, p.price, p.mrp, p.rating, p.reviews, p.stock, p.image, p.image_url AS imageUrl, p.featured, p.status,
+  p.name, p.description, p.details, p.price, p.mrp, p.rating, p.reviews, p.stock, p.image, p.image_url AS imageUrl, p.featured, p.status,
   p.listing_status AS listingStatus, p.verified_stock_qty AS verifiedStockQty, p.reviewed_by AS reviewedBy,
   rv.name AS reviewedByName, p.reviewed_at AS reviewedAt, p.rejection_reason AS rejectionReason,
   p.created_at AS createdAt,
@@ -213,12 +213,18 @@ const productFrom = 'FROM products p JOIN users s ON s.id = p.seller_id LEFT JOI
 const SHOP_VISIBLE = "NOT EXISTS (SELECT 1 FROM shops vs WHERE vs.seller_id = p.seller_id AND vs.status <> 'APPROVED')";
 
 /** Turn the GROUP_CONCAT strings into arrays; keep `category`/`categoryName` (first one) for older pages. */
+function parseDetails(raw) {
+  if (!raw) return null;
+  if (typeof raw === 'object') return raw;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
 function shapeProduct(r) {
   if (!r) return r;
   const categories = r.categorySlugs ? r.categorySlugs.split(',') : [];
   const categoryNames = r.categoryNames ? r.categoryNames.split('|') : [];
-  const { categorySlugs, ...rest } = r;
-  return { ...rest, featured: !!r.featured, categories, categoryNames, category: categories[0] || null, categoryName: categoryNames[0] || null };
+  const { categorySlugs, details, ...rest } = r;
+  return { ...rest, details: parseDetails(details), featured: !!r.featured, categories, categoryNames, category: categories[0] || null, categoryName: categoryNames[0] || null };
 }
 const shapeAll = (rows) => rows.map(shapeProduct);
 

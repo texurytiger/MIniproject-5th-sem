@@ -89,6 +89,7 @@ CREATE TABLE products (
   seller_id   INT NOT NULL,                          -- owner, used by FR-10 ownership checks
   name        VARCHAR(120) NOT NULL,
   description VARCHAR(400) NOT NULL DEFAULT '',
+  details     TEXT NULL,                             -- structured JSON: highlights, specs, inTheBox, care, warranty
   price       DECIMAL(10,2) NOT NULL CHECK (price >= 0),
   mrp         DECIMAL(10,2) NOT NULL CHECK (mrp >= 0),
   rating      DECIMAL(2,1)  NOT NULL DEFAULT 4.0,

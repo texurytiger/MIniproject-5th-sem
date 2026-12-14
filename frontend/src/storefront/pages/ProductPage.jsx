@@ -22,6 +22,25 @@ const EMPTY_SUMMARY = {
   reviews: [],
 };
 
+function resolveProductDetails(p) {
+  const raw = p.details && typeof p.details === 'object' ? p.details : {};
+  const highlights = Array.isArray(raw.highlights) && raw.highlights.length
+    ? raw.highlights
+    : [
+        p.description || `${p.name} crafted for everyday durability and clean design.`,
+        `Curated and fulfilled via ${BRAND.name} with quality-checked packaging.`,
+        'Eligible for 7-day easy returns on unused items in original packaging.',
+      ];
+  const specs = raw.specs && typeof raw.specs === 'object' ? raw.specs : {};
+  return {
+    highlights,
+    specs,
+    inTheBox: raw.inTheBox || `1 × ${p.name}, Care & Product Leaflet`,
+    care: raw.care || 'Keep clean and dry; follow any material care instructions included in the box.',
+    warranty: raw.warranty || '7-day replacement window for transit damage or defects.',
+  };
+}
+
 function formatDate(iso) {
   if (!iso) return '';
   const d = new Date(iso);
@@ -33,6 +52,7 @@ export default function ProductPage() {
   const { me } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
+  const detailsRef = useRef(null);
   const reviewsRef = useRef(null);
   const [p, setP] = useState(null);
   const [related, setRelated] = useState([]);
@@ -107,6 +127,11 @@ export default function ProductPage() {
     loadReviews(starFilter, sortBy);
   }, [p, starFilter, sortBy, loadReviews]);
 
+  const scrollToDetails = (e) => {
+    e.preventDefault();
+    detailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const scrollToReviews = (e) => {
     e.preventDefault();
     reviewsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -178,6 +203,8 @@ export default function ProductPage() {
   const maxQty = Math.min(MAX_QTY, p.stock);
   const displayRating = reviewData.totalCount > 0 ? reviewData.averageRating : p.rating;
   const displayCount = reviewData.totalCount > 0 ? reviewData.totalCount : p.reviews;
+  const details = resolveProductDetails(p);
+  const specEntries = Object.entries(details.specs);
 
   return (
     <div className="store-page">
@@ -200,6 +227,14 @@ export default function ProductPage() {
           <hr />
           <h4>About this item</h4>
           <p>{p.description}</p>
+          {details.highlights.length > 0 && (
+            <ul className="pdp-highlights">
+              {details.highlights.map((item, idx) => <li key={idx}>{item}</li>)}
+            </ul>
+          )}
+          <a href="#product-details" className="pdp-details-jump" onClick={scrollToDetails}>
+            See full product details &amp; specifications
+          </a>
         </div>
         <aside className="buybox">
           <Price p={p} />
@@ -232,6 +267,70 @@ export default function ProductPage() {
           <dl className="buy-meta"><dt>Ships from</dt><dd>{BRAND.name}</dd><dt>Sold by</dt><dd>{p.shopSlug ? <Link to={`/shop/${p.shopSlug}`}>{p.shopName || p.sellerName}</Link> : p.sellerName}</dd><dt>Returns</dt><dd>7-day return window</dd></dl>
         </aside>
       </div>
+
+      <section id="product-details" ref={detailsRef} className="pdp-details-section" aria-label="Product details">
+        <div className="pdp-details-head">
+          <h2>Product details</h2>
+          <p className="muted small">Specifications, materials &amp; care for {p.name}</p>
+        </div>
+        <div className="pdp-details-grid">
+          <div className="pdp-details-col">
+            <div className="pdp-detail-block">
+              <h3>Key highlights</h3>
+              <ul className="pdp-detail-list">
+                {details.highlights.map((item, idx) => (
+                  <li key={idx}><Icon name="check" /><span>{item}</span></li>
+                ))}
+              </ul>
+            </div>
+            <div className="pdp-detail-block">
+              <h3>What&apos;s in the box</h3>
+              <p className="pdp-detail-copy">{details.inTheBox}</p>
+            </div>
+            <div className="pdp-detail-cards">
+              <div className="pdp-detail-mini">
+                <span className="pdp-mini-label">Care instructions</span>
+                <p>{details.care}</p>
+              </div>
+              <div className="pdp-detail-mini">
+                <span className="pdp-mini-label">Warranty &amp; returns</span>
+                <p>{details.warranty}</p>
+              </div>
+            </div>
+          </div>
+          <div className="pdp-details-col">
+            <div className="pdp-detail-block">
+              <h3>Specifications &amp; item information</h3>
+              <dl className="pdp-specs">
+                {specEntries.map(([label, value]) => (
+                  <div key={label} className="pdp-spec-row">
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+                <div className="pdp-spec-row">
+                  <dt>Brand / Seller</dt>
+                  <dd>{p.shopSlug ? <Link to={`/shop/${p.shopSlug}`}>{p.shopName || p.sellerName}</Link> : p.sellerName}</dd>
+                </div>
+                {p.categoryNames.length > 0 && (
+                  <div className="pdp-spec-row">
+                    <dt>Category</dt>
+                    <dd>{p.categoryNames.join(' · ')}</dd>
+                  </div>
+                )}
+                <div className="pdp-spec-row">
+                  <dt>Availability</dt>
+                  <dd>{sold ? 'Currently unavailable' : p.stock <= 15 ? `In stock (${p.stock} left)` : 'In stock'}</dd>
+                </div>
+                <div className="pdp-spec-row">
+                  <dt>Item SKU</dt>
+                  <dd>BG-{String(p.id).padStart(4, '0')}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section id="customer-reviews" ref={reviewsRef} className="rev-section" aria-label="Customer Reviews">
         <div className="rev-summary">
