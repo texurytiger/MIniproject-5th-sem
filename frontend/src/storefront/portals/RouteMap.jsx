@@ -1,7 +1,16 @@
-/**
- * Offline route sketch: warehouse + stops plotted from their coordinates, joined in visiting order.
- * No map tiles or API key, so it works without internet; the "Open in Google Maps" link gives real roads.
- */
+// Route map for delivery runs, using Leaflet with OpenStreetMap tiles (free, no key needed).
+// Lines go straight from stop to stop because that is what the route planner measures.
+// If the tiles can't load (no internet) we show the simple SVG sketch instead.
+import { useEffect, useRef, useState } from 'react';
+import { MapContainer, TileLayer, Marker, Polyline, Tooltip, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+
+const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const LINE = '#5B4636';
+
+// Simple sketch, works offline
 const W = 520; const H = 300; const PAD = 28;
 /** White outline behind labels so a route line under them never hides the words. */
 const HALO = { stroke: '#FAF7F3', strokeWidth: 4, paintOrder: 'stroke', strokeLinejoin: 'round' };
@@ -17,7 +26,7 @@ export function googleMapsLink(warehouse, stops) {
   return `https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${ll(warehouse)}&destination=${ll(dest)}${way ? `&waypoints=${encodeURIComponent(way)}` : ''}`;
 }
 
-export default function RouteMap({ warehouse, stops }) {
+function RouteSketch({ warehouse, stops }) {
   const pts = [warehouse, ...stops.filter((s) => s.lat != null)];
   if (pts.length < 2) return <div className="route-map empty muted small">Pick orders to see the route.</div>;
   const lats = pts.map((p) => p.lat); const lngs = pts.map((p) => p.lng);
@@ -59,5 +68,77 @@ export default function RouteMap({ warehouse, stops }) {
         );
       })}
     </svg>
+  );
+}
+
+const stopIcon = (n, status) => L.divIcon({
+  className: 'route-pin',
+  html: `<span style="background:${COLOR[status] || COLOR.PENDING}">${Number(n) || ''}</span>`,
+  iconSize: [26, 26],
+  iconAnchor: [13, 13],
+});
+const depotIcon = L.divIcon({ className: 'route-depot', html: '<span></span>', iconSize: [22, 22], iconAnchor: [11, 11] });
+
+function FitToRoute({ points }) {
+  const map = useMap();
+  const key = points.map((p) => `${p.lat},${p.lng}`).join(';');
+  useEffect(() => {
+    map.fitBounds(points.map((p) => [p.lat, p.lng]), { padding: [36, 36], maxZoom: 15 });
+  }, [map, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
+function StreetMap({ warehouse, stops, onTilesFailed }) {
+  const errors = useRef(0);
+  const loaded = useRef(false);
+  const pts = [warehouse, ...stops];
+  const last = pts[pts.length - 1];
+  // on phones the labels overlap, so there you tap a pin to see its label
+  const roomy = typeof window !== 'undefined' && window.matchMedia('(min-width: 600px)').matches;
+  const tileEvents = {
+    tileload: () => { loaded.current = true; },
+    tileerror: () => {
+      errors.current += 1;
+      if (errors.current >= 3 && !loaded.current) onTilesFailed();
+    },
+  };
+  return (
+    <MapContainer className="route-map route-map-live" center={[warehouse.lat, warehouse.lng]} zoom={13} scrollWheelZoom={false}>
+      <TileLayer url={TILES} attribution={CREDIT} maxZoom={19} referrerPolicy="strict-origin-when-cross-origin" eventHandlers={tileEvents} />
+      <FitToRoute points={pts} />
+      <Polyline positions={pts.map((p) => [p.lat, p.lng])} pathOptions={{ color: LINE, weight: 4, opacity: 0.85 }} />
+      <Polyline positions={[[last.lat, last.lng], [warehouse.lat, warehouse.lng]]} pathOptions={{ color: LINE, weight: 3, opacity: 0.6, dashArray: '6 8' }} />
+      <Marker position={[warehouse.lat, warehouse.lng]} icon={depotIcon}>
+        <Tooltip direction="top" offset={[0, -10]} permanent>Warehouse</Tooltip>
+      </Marker>
+      {stops.map((s, i) => (
+        <Marker key={s.orderId || s.id} position={[s.lat, s.lng]} icon={stopIcon(s.stopNo || i + 1, s.stopStatus)}>
+          <Tooltip direction="auto" offset={[14, 0]} permanent={roomy && stops.length <= 6}>
+            {s.stopNo || i + 1}. {s.area}{s.shippingName ? ` - ${s.shippingName}` : ''}
+          </Tooltip>
+        </Marker>
+      ))}
+    </MapContainer>
+  );
+}
+
+export default function RouteMap({ warehouse, stops }) {
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const [view, setView] = useState(offline ? 'sketch' : 'map');
+  const [failed, setFailed] = useState(offline);
+  const located = stops.filter((s) => s.lat != null);
+  if (!located.length) return <div className="route-map empty muted small">Pick orders to see the route.</div>;
+  const showMap = view === 'map' && !failed;
+  return (
+    <div className="route-view">
+      <div className="route-switch" role="group" aria-label="Map style">
+        <button type="button" className={`btn small${showMap ? ' primary' : ''}`} disabled={failed} onClick={() => setView('map')}>Street map</button>
+        <button type="button" className={`btn small${showMap ? '' : ' primary'}`} onClick={() => setView('sketch')}>Simple sketch</button>
+      </div>
+      {failed && <p className="small muted route-note">Street map unavailable (no internet). Showing the offline sketch.</p>}
+      {showMap
+        ? <StreetMap warehouse={warehouse} stops={located} onTilesFailed={() => setFailed(true)} />
+        : <RouteSketch warehouse={warehouse} stops={located} />}
+    </div>
   );
 }

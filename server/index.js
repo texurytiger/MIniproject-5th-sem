@@ -26,7 +26,7 @@ app.use((_req, res, next) => {
       "script-src 'self'",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' data:",
+      "img-src 'self' data: https://tile.openstreetmap.org", // map tiles
       "connect-src 'self'",
       "frame-ancestors 'none'",
       "base-uri 'self'",

@@ -56,6 +56,7 @@
 - **Own drivers only inside the warehouse city**: pincodes in `delivery_zones` (14 Bengaluru areas). Other pincodes keep the courier Dispatch (SHIPPED) flow.
 - **Manual assignment** by the warehouse manager (WAREHOUSE_STAFF) or Admin; the **server plans the visiting order** with nearest neighbour + 2-opt on haversine distances (E1 DAA, `server/engines/e1-routing/route.js`). No paid map API.
 - **Navigation**: "Open in Google Maps" directions links (no key; at most 9 waypoints per link) + an offline SVG route sketch.
+- **Street map (14 Dec 2026)**: runs also show on an OpenStreetMap map (Leaflet, free, no key). Lines are straight between stops, same as the planner. Falls back to the sketch with no internet. OSM tiles are fine for light use; heavy traffic would need a paid tile service.
 - **DELIVERY_DRIVER** role under EMPLOYEE (staff_login 1, so HR can request driver accounts). No driver manager/associate split yet.
 - **Statuses**: PACKED → OUT_FOR_DELIVERY (driver confirms pickup) → DELIVERED; a failed attempt sends it back to PACKED for another run. The warehouse cannot move OUT_FOR_DELIVERY orders by hand.
 - One open run per driver; max 15 stops per run (`MAX_STOPS_PER_RUN`); a planned run can be cancelled, a started one cannot. Orders cancelled or sent by courier after planning are dropped from the run when it starts.

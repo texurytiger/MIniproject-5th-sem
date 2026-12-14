@@ -77,7 +77,7 @@ Routes are data. The guard in `App.jsx` checks `public`, `roles` or `permission`
 ## Delivery (D-DEL)
 
 - Staff portal tabs: **Delivery runs** (`delivery:read`, `DeliveryBoard.jsx`: ready orders, live route preview, assign driver + pickup time, runs list with cancel) and **My deliveries** (`delivery:read_own`, `DriverRuns.jsx`: pickup time, X of Y stops left, route, Navigate / Delivered / Could not deliver).
-- `RouteMap.jsx`: offline SVG sketch + `googleMapsLink()` directions URL.
+- `RouteMap.jsx`: street map (Leaflet + OpenStreetMap tiles) with numbered stops and a Street map / Simple sketch switch. If tiles fail to load it shows the offline SVG sketch. On phones the stop labels show when you tap a pin. Also has `googleMapsLink()` for directions.
 - Customer timeline shows "Out for delivery" and the real latest event; the invented "BlueDart / AWB TRK-T3-99214" text was removed.
 
 

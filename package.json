@@ -19,7 +19,9 @@
     "bcryptjs": "^3.0.3",
     "express": "^4.22.3",
     "jsonwebtoken": "^9.0.3",
-    "mysql2": "^3.24.6"
+    "leaflet": "^1.9.4",
+    "mysql2": "^3.24.6",
+    "react-leaflet": "^4.2.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.7.0",

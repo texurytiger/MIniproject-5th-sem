@@ -912,3 +912,12 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
   .shop-id > div { min-width: 0; }
   .shop-id h1 { font-size: 30px; overflow-wrap: anywhere; }
 }
+
+/* delivery map */
+.route-view { width: 100%; max-width: 720px; margin-inline: auto; }
+.route-switch { display: flex; gap: 6px; justify-content: flex-end; margin: 4px 0; }
+.route-note { margin: 2px 0 4px; }
+.route-map-live { height: 340px; max-height: none; isolation: isolate; z-index: 0; background: #EDE7DF; }
+.route-pin span { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font: 700 12px/1 system-ui, sans-serif; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); box-sizing: border-box; }
+.route-depot span { display: block; width: 22px; height: 22px; border-radius: 5px; background: #312219; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); box-sizing: border-box; }
+@media (max-width: 600px) { .route-map-live { height: 280px; } .route-switch { justify-content: flex-start; } }

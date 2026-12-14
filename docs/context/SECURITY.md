@@ -22,7 +22,7 @@ Use the exact numbers here. They come from `server/config.js` and `.env.example`
 | Input validation | Server side; all field errors returned together in `details` | TC-E2-03, register test |
 | Body size | 100 KB JSON limit (413); uploads 2 MB | TC-E4-04 |
 | Uploads | Sellers only; the magic bytes must be PNG, JPG or WebP; server-chosen file name; no directory listing; stored in `server/uploads/` | TC-BG-10 |
-| Headers | nosniff, X-Frame-Options DENY, Referrer-Policy same-origin, X-Powered-By removed. HSTS and CSP **in production only** (they need HTTPS). | TC-E4-03 |
+| Headers | nosniff, X-Frame-Options DENY, Referrer-Policy same-origin, X-Powered-By removed. HSTS and CSP **in production only** (they need HTTPS). CSP img-src also allows https://tile.openstreetmap.org for the delivery map. | TC-E4-03 |
 | HTTPS-ready | HTTP on localhost, HTTPS from the host when deployed. Production refuses a weak `JWT_SECRET` or an empty `DB_PASSWORD`. `TRUST_PROXY` must be set behind the host's proxy, or every IP shows as the proxy's. | demo `weaksecret` |
 | Secrets | `.env` is git-ignored; only `.env.example` is committed | `.gitignore` |
 
