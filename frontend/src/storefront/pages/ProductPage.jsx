@@ -27,16 +27,16 @@ function resolveProductDetails(p) {
   const highlights = Array.isArray(raw.highlights) && raw.highlights.length
     ? raw.highlights
     : [
-        p.description || `${p.name} crafted for everyday durability and clean design.`,
-        `Curated and fulfilled via ${BRAND.name} with quality-checked packaging.`,
-        'Eligible for 7-day easy returns on unused items in original packaging.',
+        p.description || `${p.name} built for everyday use.`,
+        `Sold and fulfilled through ${BRAND.name}.`,
+        'Eligible for 7-day returns on unused items in original packaging.',
       ];
   const specs = raw.specs && typeof raw.specs === 'object' ? raw.specs : {};
   return {
     highlights,
     specs,
-    inTheBox: raw.inTheBox || `1 × ${p.name}, Care & Product Leaflet`,
-    care: raw.care || 'Keep clean and dry; follow any material care instructions included in the box.',
+    inTheBox: raw.inTheBox || `1 x ${p.name}, Care Leaflet`,
+    care: raw.care || 'Keep clean and dry; follow any care instructions included in the box.',
     warranty: raw.warranty || '7-day replacement window for transit damage or defects.',
   };
 }
@@ -315,7 +315,7 @@ export default function ProductPage() {
                 {p.categoryNames.length > 0 && (
                   <div className="pdp-spec-row">
                     <dt>Category</dt>
-                    <dd>{p.categoryNames.join(' · ')}</dd>
+                    <dd>{p.categoryNames.join(', ')}</dd>
                   </div>
                 )}
                 <div className="pdp-spec-row">

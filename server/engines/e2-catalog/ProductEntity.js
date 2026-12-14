@@ -15,9 +15,51 @@ class ProductEntity {
     return this.sellerId === userId;
   }
 
+  static normalizeDetails(raw) {
+    if (raw === undefined || raw === null || raw === '') return null;
+    if (typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new HttpError(400, 'VALIDATION', 'Product details must be an object.', {
+        details: 'must be an object',
+      });
+    }
+
+    const rawHighlights = Array.isArray(raw.highlights) ? raw.highlights : [];
+    const highlights = rawHighlights
+      .map((item) => String(item || '').trim())
+      .filter(Boolean)
+      .slice(0, 10);
+
+    const specs = {};
+    if (raw.specs && typeof raw.specs === 'object' && !Array.isArray(raw.specs)) {
+      const entries = Object.entries(raw.specs).slice(0, 15);
+      for (const [k, v] of entries) {
+        const key = String(k || '').trim();
+        const val = String(v || '').trim();
+        if (key && val) {
+          specs[key.slice(0, 60)] = val.slice(0, 160);
+        }
+      }
+    }
+
+    const inTheBox = String(raw.inTheBox || '').trim().slice(0, 300);
+    const care = String(raw.care || '').trim().slice(0, 300);
+    const warranty = String(raw.warranty || '').trim().slice(0, 300);
+
+    validator()
+      .check(highlights.every((h) => h.length <= 200), 'details', 'each highlight must be 200 characters or fewer')
+      .throwIfAny();
+
+    if (!highlights.length && !Object.keys(specs).length && !inTheBox && !care && !warranty) {
+      return null;
+    }
+
+    return { highlights, specs, inTheBox, care, warranty };
+  }
+
   static validateCreate(body = {}, knownCategoryIds = new Set()) {
     const name = String(body.name || '').trim();
     const description = String(body.description || '').trim();
+    const details = ProductEntity.normalizeDetails(body.details);
     const price = Number(body.price);
     const mrp = body.mrp !== undefined && body.mrp !== '' ? Number(body.mrp) : price;
     const stock = body.stock !== undefined && body.stock !== '' ? toInt(body.stock) : 0;
@@ -35,23 +77,25 @@ class ProductEntity {
       .check(categoryIds.every((i) => knownCategoryIds.has(i)), 'categoryIds', 'contains an unknown category')
       .throwIfAny();
 
-    return { name, description, price, mrp, stock, image, imageUrl, categoryIds };
+    return { name, description, details, price, mrp, stock, image, imageUrl, categoryIds };
   }
 
   static validatePatch(body = {}) {
     const hasName = body.name !== undefined;
     const hasDesc = body.description !== undefined;
+    const hasDetails = body.details !== undefined;
     const hasPrice = body.price !== undefined;
     const hasStock = body.stock !== undefined;
 
-    if (!hasName && !hasDesc && !hasPrice && !hasStock) {
+    if (!hasName && !hasDesc && !hasDetails && !hasPrice && !hasStock) {
       throw new HttpError(400, 'VALIDATION', 'Provide at least one field to update.', {
-        body: 'include name, description, price, or stock',
+        body: 'include name, description, details, price, or stock',
       });
     }
 
     const name = hasName ? String(body.name ?? '').trim() : null;
     const description = hasDesc ? String(body.description ?? '').trim() : null;
+    const details = hasDetails ? ProductEntity.normalizeDetails(body.details) : undefined;
     const price = hasPrice ? (body.price === null || body.price === '' ? NaN : Number(body.price)) : null;
     const stock = hasStock ? (body.stock === null || body.stock === '' ? NaN : toInt(body.stock)) : null;
 
@@ -62,7 +106,7 @@ class ProductEntity {
       .check(!hasStock || (Number.isInteger(stock) && stock >= 0 && stock <= 100000), 'stock', 'must be a whole number, 0 or more')
       .throwIfAny();
 
-    return { name, description, price, stock };
+    return { name, description, hasDetails, details, price, stock };
   }
 }
 

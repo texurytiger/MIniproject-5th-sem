@@ -277,12 +277,150 @@ function CategoryPicker({ tree, value, onChange }) {
   );
 }
 
+function emptyDetailsState(raw) {
+  const d = raw && typeof raw === 'object' ? raw : {};
+  const highlights = Array.isArray(d.highlights) ? d.highlights : [];
+  const entries = d.specs && typeof d.specs === 'object' ? Object.entries(d.specs) : [];
+  const specsRows = entries.length
+    ? entries.map(([label, value]) => ({ label, value: String(value) }))
+    : [{ label: '', value: '' }];
+  return {
+    highlightsText: highlights.join('\n'),
+    specsRows,
+    inTheBox: d.inTheBox || '',
+    care: d.care || '',
+    warranty: d.warranty || '',
+  };
+}
+
+function serializeDetailsState(form) {
+  const highlights = String(form.highlightsText || '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const specs = {};
+  for (const row of form.specsRows || []) {
+    const k = String(row.label || '').trim();
+    const v = String(row.value || '').trim();
+    if (k && v) {
+      specs[k] = v;
+    }
+  }
+  const inTheBox = String(form.inTheBox || '').trim();
+  const care = String(form.care || '').trim();
+  const warranty = String(form.warranty || '').trim();
+  if (!highlights.length && !Object.keys(specs).length && !inTheBox && !care && !warranty) {
+    return null;
+  }
+  return { highlights, specs, inTheBox, care, warranty };
+}
+
+function ProductDetailsFields({ value, onChange, idPrefix }) {
+  const updateField = (key, val) => {
+    onChange({ ...value, [key]: val });
+  };
+  const updateSpec = (idx, key, val) => {
+    const next = value.specsRows.map((row, i) => (i === idx ? { ...row, [key]: val } : row));
+    updateField('specsRows', next);
+  };
+  const addSpec = () => {
+    if (value.specsRows.length >= 15) return;
+    updateField('specsRows', [...value.specsRows, { label: '', value: '' }]);
+  };
+  const removeSpec = (idx) => {
+    const next = value.specsRows.filter((_, i) => i !== idx);
+    updateField('specsRows', next.length ? next : [{ label: '', value: '' }]);
+  };
+
+  return (
+    <div className="pdp-form-details">
+      <div className="pdp-form-details-head">
+        <strong>Product details (shown on the product page)</strong>
+        <span className="muted small">Optional highlights, specifications, box contents, care, and warranty.</span>
+      </div>
+      <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginTop: '10px' }}>
+        <div>
+          <label className="field-label" htmlFor={`${idPrefix}-highlights`}>Key highlights (one per line)</label>
+          <textarea
+            id={`${idPrefix}-highlights`}
+            value={value.highlightsText}
+            onChange={(e) => updateField('highlightsText', e.target.value)}
+            placeholder={'Soft-touch silicone finish\nRaised camera lip protection\nSupports wireless charging'}
+            style={{ minHeight: '96px' }}
+          />
+          <label className="field-label" htmlFor={`${idPrefix}-box`} style={{ marginTop: '10px' }}>What is in the box</label>
+          <input
+            id={`${idPrefix}-box`}
+            type="text"
+            maxLength={300}
+            value={value.inTheBox}
+            onChange={(e) => updateField('inTheBox', e.target.value)}
+            placeholder="e.g. 1 x Ceramic Mug, Care Leaflet"
+          />
+          <label className="field-label" htmlFor={`${idPrefix}-care`} style={{ marginTop: '10px' }}>Care instructions</label>
+          <input
+            id={`${idPrefix}-care`}
+            type="text"
+            maxLength={300}
+            value={value.care}
+            onChange={(e) => updateField('care', e.target.value)}
+            placeholder="e.g. Hand wash with mild soap"
+          />
+          <label className="field-label" htmlFor={`${idPrefix}-warranty`} style={{ marginTop: '10px' }}>Warranty and returns</label>
+          <input
+            id={`${idPrefix}-warranty`}
+            type="text"
+            maxLength={300}
+            value={value.warranty}
+            onChange={(e) => updateField('warranty', e.target.value)}
+            placeholder="e.g. 6-month replacement warranty"
+          />
+        </div>
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+            <label className="field-label" style={{ margin: 0 }}>Specifications</label>
+            <button type="button" className="btn small" onClick={addSpec} disabled={value.specsRows.length >= 15}>
+              <Icon name="plus" />Add spec
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {value.specsRows.map((row, idx) => (
+              <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr auto', gap: '6px', alignItems: 'center' }}>
+                <input
+                  type="text"
+                  maxLength={60}
+                  value={row.label}
+                  onChange={(e) => updateSpec(idx, 'label', e.target.value)}
+                  placeholder="Label (e.g. Material)"
+                  aria-label={`Specification label ${idx + 1}`}
+                />
+                <input
+                  type="text"
+                  maxLength={160}
+                  value={row.value}
+                  onChange={(e) => updateSpec(idx, 'value', e.target.value)}
+                  placeholder="Value (e.g. Stoneware)"
+                  aria-label={`Specification value ${idx + 1}`}
+                />
+                <button type="button" className="btn small" onClick={() => removeSpec(idx)} aria-label={`Remove specification ${idx + 1}`}>
+                  <Icon name="x" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Row({ p, cats, tree, onSaved, onDeleted, locked }) {
   const [price, setPrice] = useState(String(p.price));
   const [stock, setStock] = useState(String(p.stock));
   const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState(p.name);
   const [editDesc, setEditDesc] = useState(p.description || '');
+  const [editDetails, setEditDetails] = useState(() => emptyDetailsState(p.details));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [state, setState] = useState(null);
   const [open, setOpen] = useState(false);
@@ -292,9 +430,14 @@ function Row({ p, cats, tree, onSaved, onDeleted, locked }) {
     setCatIds(idsOf(p));
     setEditName(p.name);
     setEditDesc(p.description || '');
+    setEditDetails(emptyDetailsState(p.details));
   }, [p, cats]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = Number(price) !== p.price || Number(stock) !== p.stock;
-  const detailsDirty = editName.trim() !== p.name || editDesc.trim() !== (p.description || '');
+  const serializedEditDetails = serializeDetailsState(editDetails);
+  const detailsDirty =
+    editName.trim() !== p.name ||
+    editDesc.trim() !== (p.description || '') ||
+    JSON.stringify(serializedEditDetails) !== JSON.stringify(p.details || null);
   const catDirty = [...catIds].sort().join() !== idsOf(p).sort().join();
 
   async function run(fn, ok) {
@@ -306,8 +449,20 @@ function Row({ p, cats, tree, onSaved, onDeleted, locked }) {
   }
   const save = () => run(() => api(`/catalog/products/${p.id}`, { method: 'PATCH', body: { price: Number(price), stock: Number(stock) } }), 'Saved');
   const saveDetails = async () => {
-    const ok = await run(() => api(`/catalog/products/${p.id}`, { method: 'PATCH', body: { name: editName.trim(), description: editDesc.trim() } }), 'Renamed');
+    const ok = await run(
+      () => api(`/catalog/products/${p.id}`, {
+        method: 'PATCH',
+        body: { name: editName.trim(), description: editDesc.trim(), details: serializedEditDetails },
+      }),
+      'Details saved'
+    );
     if (ok) setEditOpen(false);
+  };
+  const cancelEdit = () => {
+    setEditOpen(false);
+    setEditName(p.name);
+    setEditDesc(p.description || '');
+    setEditDetails(emptyDetailsState(p.details));
   };
   const removeProduct = async () => {
     setState({ busy: true });
@@ -343,7 +498,7 @@ function Row({ p, cats, tree, onSaved, onDeleted, locked }) {
         <td className="right">
           <div className="row-actions" style={{ justifyContent: 'flex-end' }}>
             <button className={`btn small ${p.featured ? 'primary' : ''}`} disabled={locked} onClick={feature} title="Show first on your shop page">{p.featured ? '★ Featured' : '☆ Feature'}</button>
-            <button className="btn small" disabled={locked} onClick={() => setEditOpen(!editOpen)} aria-expanded={editOpen}><Icon name="edit" />Rename</button>
+            <button className="btn small" disabled={locked} onClick={() => setEditOpen(!editOpen)} aria-expanded={editOpen}><Icon name="edit" />Edit details</button>
             <button className="btn small" disabled={locked} onClick={() => setOpen(!open)} aria-expanded={open}>Categories</button>
             <button className="btn small primary" disabled={locked || !dirty || (state && state.busy)} onClick={save}>Save</button>
             {!confirmDelete ? (
@@ -372,9 +527,12 @@ function Row({ p, cats, tree, onSaved, onDeleted, locked }) {
                 <input type="text" value={editDesc} maxLength={400} onChange={(e) => setEditDesc(e.target.value)} aria-label={`Description of ${p.name}`} />
               </label>
             </div>
+            <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid var(--line)' }}>
+              <ProductDetailsFields value={editDetails} onChange={setEditDetails} idPrefix={`edit-${p.id}`} />
+            </div>
             <div className="row-actions" style={{ marginTop: 10 }}>
               <button className="btn small primary" disabled={!detailsDirty || editName.trim().length < 2 || (state && state.busy)} onClick={saveDetails}>Save details</button>
-              <button className="btn small" onClick={() => { setEditOpen(false); setEditName(p.name); setEditDesc(p.description || ''); }}>Cancel</button>
+              <button className="btn small" onClick={cancelEdit}>Cancel</button>
               {editName.trim().length < 2 && <span className="small" style={{ color: 'var(--deny)' }}>Name must be at least 2 characters.</span>}
             </div>
           </td>
@@ -430,6 +588,7 @@ function OwnershipCheck({ myId }) {
 function NewProductCard({ cats, tree, onCreated, onCancel }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [details, setDetails] = useState(() => emptyDetailsState(null));
   const [price, setPrice] = useState('');
   const [mrp, setMrp] = useState('');
   const [stock, setStock] = useState('10');
@@ -502,6 +661,7 @@ function NewProductCard({ cats, tree, onCreated, onCancel }) {
         body: {
           name: name.trim(),
           description: description.trim(),
+          details: serializeDetailsState(details),
           price: numPrice,
           mrp: numMrp,
           stock: Math.floor(numStock),
@@ -664,6 +824,10 @@ function NewProductCard({ cats, tree, onCreated, onCancel }) {
               </select>
             </div>
           </div>
+        </div>
+
+        <div style={{ marginTop: '18px', paddingTop: '16px', borderTop: '1px solid var(--line)' }}>
+          <ProductDetailsFields value={details} onChange={setDetails} idPrefix="np" />
         </div>
 
         <div className="row-actions" style={{ marginTop: '20px', justifyContent: 'flex-end', borderTop: '1px solid var(--line)', paddingTop: '16px' }}>

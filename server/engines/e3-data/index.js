@@ -216,7 +216,11 @@ const SHOP_VISIBLE = "NOT EXISTS (SELECT 1 FROM shops vs WHERE vs.seller_id = p.
 function parseDetails(raw) {
   if (!raw) return null;
   if (typeof raw === 'object') return raw;
-  try { return JSON.parse(raw); } catch { return null; }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
 }
 
 function shapeProduct(r) {
@@ -300,11 +304,13 @@ const catalog = {
        WHERE id = ?`, [price, stock, stock, id]);
   },
   /** Update name, description, price, and/or stock. Null fields keep their existing values. */
-  async updateDetails(id, { name = null, description = null, price = null, stock = null }) {
+  async updateDetails(id, { name = null, description = null, hasDetails = false, details = null, price = null, stock = null }) {
+    const detailsJson = hasDetails ? (details ? JSON.stringify(details) : null) : null;
     await pool.query(
       `UPDATE products
           SET name = COALESCE(?, name),
               description = COALESCE(?, description),
+              details = CASE WHEN ? = 1 THEN ? ELSE details END,
               price = COALESCE(?, price),
               stock = COALESCE(?, stock),
               status = CASE
@@ -313,7 +319,7 @@ const catalog = {
                 ELSE 'APPROVED'
               END
         WHERE id = ?`,
-      [name, description, price, stock, stock, id]
+      [name, description, hasDetails ? 1 : 0, detailsJson, price, stock, stock, id]
     );
   },
   async usage(id) {
@@ -323,16 +329,17 @@ const catalog = {
   remove: (id) => pool.query('DELETE FROM products WHERE id = ?', [id]),
   approve: (id) => pool.query("UPDATE products SET status = IF(stock = 0, 'SOLD_OUT', 'APPROVED') WHERE id = ? AND status = 'PENDING'", [id]),
   /** Create a new catalog item with its categories in ONE transaction. */
-  async create({ sellerId, name, description, price, mrp, stock, image, imageUrl, categoryIds }) {
+  async create({ sellerId, name, description, details = null, price, mrp, stock, image, imageUrl, categoryIds }) {
     const c = await pool.getConnection();
     try {
       await c.beginTransaction();
       const initialStock = Number(stock || 0);
       const initialStatus = initialStock === 0 ? 'SOLD_OUT' : 'APPROVED';
+      const detailsJson = details ? JSON.stringify(details) : null;
       const [res] = await c.query(
-        `INSERT INTO products (seller_id, name, description, price, mrp, stock, image, image_url, status, listing_status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_WAREHOUSE')`,
-        [sellerId, name, description || '', price, mrp != null ? mrp : price, initialStock, image || 'book', imageUrl || null, initialStatus]
+        `INSERT INTO products (seller_id, name, description, details, price, mrp, stock, image, image_url, status, listing_status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_WAREHOUSE')`,
+        [sellerId, name, description || '', detailsJson, price, mrp != null ? mrp : price, initialStock, image || 'book', imageUrl || null, initialStatus]
       );
       const productId = res.insertId;
       if (categoryIds && categoryIds.length) {
