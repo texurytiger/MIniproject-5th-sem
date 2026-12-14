@@ -338,7 +338,7 @@ function ProductDetailsFields({ value, onChange, idPrefix }) {
         <strong>Product details (shown on the product page)</strong>
         <span className="muted small">Optional highlights, specifications, box contents, care, and warranty.</span>
       </div>
-      <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginTop: '10px' }}>
+      <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '16px', marginTop: '10px' }}>
         <div>
           <label className="field-label" htmlFor={`${idPrefix}-highlights`}>Key highlights (one per line)</label>
           <textarea
@@ -385,7 +385,7 @@ function ProductDetailsFields({ value, onChange, idPrefix }) {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {value.specsRows.map((row, idx) => (
-              <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr auto', gap: '6px', alignItems: 'center' }}>
+              <div key={idx} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.2fr) auto', gap: '8px', alignItems: 'center' }}>
                 <input
                   type="text"
                   maxLength={60}
@@ -517,9 +517,9 @@ function Row({ p, cats, tree, onSaved, onDeleted, locked }) {
       {editOpen && (
         <tr className="inv-cats">
           <td colSpan="5">
-            <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12, alignItems: 'start' }}>
+            <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2fr)', gap: 12, alignItems: 'start' }}>
               <label className="field">
-                <span>Product name (2–120 chars)</span>
+                <span>Product name (2-120 chars)</span>
                 <input type="text" value={editName} maxLength={120} onChange={(e) => setEditName(e.target.value)} aria-label={`Name of ${p.name}`} />
               </label>
               <label className="field">
@@ -719,7 +719,7 @@ function NewProductCard({ cats, tree, onCreated, onCancel }) {
             />
             <small className="muted" style={{ display: 'block', fontSize: '11px', textAlign: 'right' }}>{description.length}/400</small>
 
-            <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginTop: '12px' }}>
+            <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))', gap: '12px', marginTop: '12px' }}>
               <div>
                 <label className="field-label" htmlFor="np-price">Selling Price (₹) *</label>
                 <input

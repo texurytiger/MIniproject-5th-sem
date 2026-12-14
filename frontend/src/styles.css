@@ -30,26 +30,29 @@
   --radius: 10px;
   --shadow: 0 1px 2px rgba(49, 34, 25, .05);
   --shadow-lg: 0 24px 48px -20px rgba(49, 34, 25, .28);
-  /* Headings: Glacial Indifference (free; drop GlacialIndifference-Bold.otf into public/fonts), Montserrat as fallback.
-     Body: Helvetica Now if installed on the device, otherwise Helvetica Neue / Arial. No paid font file is shipped. */
-  --display: "Glacial Indifference", "Montserrat", "Century Gothic", system-ui, sans-serif;
+  --display: "Montserrat", "Plus Jakarta Sans", system-ui, sans-serif;
   --serif: var(--display);
-  --sans: "Helvetica Now Text", "Helvetica Now Display", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
   /* type scale, ratio 1.2 */
-  --t-12: 12px; --t-14: 14.4px; --t-17: 17.3px; --t-21: 20.7px; --t-25: 24.8px; --t-30: 29.8px; --t-36: 35.8px; --t-43: 42.9px; --t-52: 51.5px; --t-62: 61.9px;
+  --t-12: 12px; --t-14: 14.5px; --t-17: 17.3px; --t-21: 20.7px; --t-25: 24.8px; --t-30: 29.8px; --t-36: 35.8px; --t-43: 42.9px; --t-52: 51.5px; --t-62: 61.9px;
   font-family: var(--sans);
   color: var(--ink);
   background: var(--bg);
   font-size: var(--t-14);
-  line-height: 1.55;
+  line-height: 1.6;
 }
-@font-face { font-family: "Glacial Indifference"; font-weight: 700; font-display: swap;
-  src: local("Glacial Indifference Bold"), local("GlacialIndifference-Bold"), url("/fonts/GlacialIndifference-Bold.otf") format("opentype"); }
-@font-face { font-family: "Glacial Indifference"; font-weight: 400; font-display: swap;
-  src: local("Glacial Indifference"), local("GlacialIndifference-Regular"), url("/fonts/GlacialIndifference-Regular.otf") format("opentype"); }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); }
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 h1, h2, h3 { margin: 0; letter-spacing: -.01em; }
 h1 { font-family: var(--serif); font-size: var(--t-30); font-weight: 600; }
 h2 { font-family: var(--serif); font-size: var(--t-21); font-weight: 600; }
@@ -69,7 +72,7 @@ code { background: var(--surface-2); border: 1px solid var(--line); padding: 1px
 .center { display: grid; place-items: center; min-height: 60vh; }
 
 /* ---------- app shell ---------- */
-.shell { display: grid; grid-template-columns: 252px 1fr; min-height: 100vh; }
+.shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
 .sidebar { background: var(--side); color: var(--side-ink); display: flex; flex-direction: column; padding: 20px 14px; position: sticky; top: 0; height: 100vh; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 22px; color: #FEFCF8; font-family: var(--serif); font-weight: 600; font-size: 19px; }
 .brand-mark { width: 34px; height: 34px; border-radius: 10px; background: #FEFCF8; color: #312219; display: grid; place-items: center; }
@@ -91,7 +94,7 @@ code { background: var(--surface-2); border: 1px solid var(--line); padding: 1px
 .topbar { height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 32px; border-bottom: 1px solid var(--line); background: rgba(253, 252, 248, .88); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 5; }
 .crumb { color: var(--muted); font-size: 14px; }
 .crumb b { color: var(--ink); }
-.page { padding: 28px 32px 48px; max-width: 1280px; }
+.page { padding: 28px clamp(16px, 3vw, 32px) 48px; max-width: 1280px; min-width: 0; }
 .page-head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 .page-head .lead { color: var(--muted); margin-top: 4px; max-width: 760px; }
 .fr { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--accent-2); background: var(--accent-soft); border-radius: 999px; padding: 2px 9px; vertical-align: middle; margin-left: 8px; }
@@ -103,11 +106,12 @@ code { background: var(--surface-2); border: 1px solid var(--line); padding: 1px
 .card-head p { font-size: 13px; color: var(--muted); }
 .card-body { padding: 20px; }
 .grid { display: grid; gap: 20px; }
-.grid.two { grid-template-columns: 1fr 1fr; }
-.grid.three { grid-template-columns: repeat(3, 1fr); }
-.grid.four { grid-template-columns: repeat(4, 1fr); }
-.grid.lab { grid-template-columns: 420px 1fr; align-items: start; }
-.grid.roles { grid-template-columns: 300px 1fr; align-items: start; }
+.grid > * { min-width: 0; }
+.grid.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grid.lab { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: start; }
+.grid.roles { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; }
 @media (max-width: 1100px) { .grid.two, .grid.three, .grid.lab, .grid.roles { grid-template-columns: 1fr; } .grid.four { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .shell { grid-template-columns: 1fr; } .sidebar { position: static; height: auto; } .page { padding: 20px 16px; } .topbar { padding: 0 16px; } }
 
@@ -143,8 +147,20 @@ code { background: var(--surface-2); border: 1px solid var(--line); padding: 1px
 .btn.block { width: 100%; padding: 12px 16px; }
 .btn svg { width: 16px; height: 16px; }
 label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
-input, select { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 10px 12px; outline: none; transition: border-color .15s, box-shadow .15s; }
-input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(49, 34, 25, .10); }
+input, select, textarea {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  outline: none;
+  min-width: 0;
+  max-width: 100%;
+  transition: border-color .15s, box-shadow .15s;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(49, 34, 25, .10); }
 select.compact, input.compact { padding: 6px 10px; border-radius: 8px; font-size: 13px; }
 .hint { font-weight: 400; color: var(--muted); font-size: 12px; }
 .field-error { font-weight: 500; color: var(--deny); font-size: 12px; }
