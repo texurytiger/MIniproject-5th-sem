@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S8.2 · Hypotheses and diagnostic work · Team 3 Store</title>
+<style>
+  :root { --bg:#F3EEE6; --card:#FDFBF7; --line:#E6DCD0; --text:#2A1E17; --muted:#6B5D52; --brown:#5A3A22; --soft:#EFE6DA; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; padding: 24px 16px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .tag { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--brown); font-weight: 700; }
+  h1 { font-size: 26px; margin: 4px 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 18px; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 760px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); font-size: 13px; color: var(--brown); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { font-weight: 700; color: var(--brown); }
+  td:nth-child(2) { font-weight: 600; }
+  code { font-family: Consolas, ui-monospace, monospace; font-size: 13px; background: var(--soft); border-radius: 5px; padding: 1px 6px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tag">S8.2</div>
+  <h1>Hypotheses and diagnostic work</h1>
+  <p class="lead">For each problem from S8.1: what we thought the cause was, how we checked it, and what we saw.</p>
+
+  <div class="box">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Problem</th><th>What we thought</th><th>How we checked</th><th>What we saw</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>Price filter accepted min &gt; max</td>
+          <td>The server checked each price alone but never compared the two.</td>
+          <td>Wrote test <code>TC-BG-03</code>: send a minimum price bigger than the maximum.</td>
+          <td>The test failed: the server answered with results instead of an error.</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>Server crashed on big requests and odd search text</td>
+          <td>Special symbols in search broke the database search, and nothing limited the request size.</td>
+          <td>Tests <code>TC-E3-05</code> (search with <code>' OR 1=1 --</code>) and <code>TC-E4-04</code> (a 120 KB request).</td>
+          <td>Both caused error 500 instead of a clear answer.</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>Attacker could lock the real user out</td>
+          <td>The lock counted wrong passwords from anyone, so anyone could trigger it.</td>
+          <td>Lockout tests in <code>e1.test.js</code>: 5 wrong passwords from someone else, then the real owner tries to sign in.</td>
+          <td>The real owner was blocked too, not just the attacker.</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>Cancel and refund gave error 500</td>
+          <td>Something in the server crashed when these buttons were used.</td>
+          <td>Ran <code>TC-OP-04</code> and <code>TC-OP-06</code>, then read the server's error log.</td>
+          <td>The log said <code>byIdForCustomer is not a function</code>: the code called a function that did not exist.</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>Full test run never finished</td>
+          <td>First idea: the database was stuck. Second idea: one test never ends.</td>
+          <td>Checked the database while it was stuck. Then ran each test file alone, timing each one.</td>
+          <td>Database was idle, so not stuck. <code>TC-E3-03</code> failed and left a connection open; <code>e2-unit</code> never closed its connection pool (Part B.2).</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Problems 4 and 5 were checked step by step on 30 Nov 2026. Problems 1 to 3 were found by the tests named above.</p>
+</div>
+</body>
+</html>

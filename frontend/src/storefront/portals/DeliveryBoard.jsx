@@ -90,7 +90,7 @@ export default function DeliveryBoard() {
       {msg && msg.ok && <div className="alert ok"><Icon name="check" />{msg.ok}</div>}
       {msg && msg.err && <div className="alert error"><Icon name="alert" />{msg.err}</div>}
 
-      <div className="tk-layout" style={{ gridTemplateColumns: 'minmax(300px, 1fr) minmax(320px, 1.2fr)' }}>
+      <div className="rgrid tk-layout" style={{ gridTemplateColumns: 'minmax(300px, 1fr) minmax(320px, 1.2fr)' }}>
         <section className="pt-card">
           <h3 style={{ margin: '0 0 6px' }}>Packed and ready ({board.ready.local.length})</h3>
           {!board.ready.local.length && <p className="muted small">Nothing packed for our zones. Pack orders on the Orders tab first.</p>}

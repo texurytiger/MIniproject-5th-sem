@@ -1,0 +1,21 @@
+S8.6 Learning and remaining questions
+
+What we learned:
+
+1. Price filter (TC-BG-03): checking each field alone is not enough. Fields that depend on each other must be checked together.
+
+2. Big requests and odd search text (TC-E4-04, TC-E3-05): never trust what the user types or sends. Clean it and limit its size before using it.
+
+3. Account lockout (e1.test.js lockout tests): a security rule can hurt real users. We now always ask, "can an attacker use this against someone else?"
+
+4. Cancel and refund (TC-OP-04, TC-OP-06): a button can look fine and still be broken behind it. Every feature needs a test that really uses it.
+
+5. Full test run (TC-E3-03, e2-unit Part B.2): one teammate's correct change can break another teammate's test. We run the full test set after every pull, and tests must clean up after themselves.
+
+Still open:
+
+1. Tests not re-run yet: teammates have since added product reviews and warehouse approval for new products. The full test set must be run again to confirm that 108 out of 108 still pass.
+
+2. No automatic testing: tests only run when someone starts them on a laptop. Running them automatically on GitHub for every change would catch problems earlier.
+
+3. Wrong-password counter resets on restart: the per-network limit is kept in the server's memory, so restarting the server clears it.

@@ -39,13 +39,11 @@ export default function ProductPage() {
   const [error, setError] = useState('');
   const { items } = useCart();
 
-  // Reviews state
   const [reviewData, setReviewData] = useState(EMPTY_SUMMARY);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [starFilter, setStarFilter] = useState(null);
   const [sortBy, setSortBy] = useState('recent');
 
-  // Review form state
   const [formOpen, setFormOpen] = useState(false);
   const [myRating, setMyRating] = useState(5);
   const [hoverRating, setHoverRating] = useState(0);
@@ -143,7 +141,6 @@ export default function ProductPage() {
       setFormOpen(false);
       setHasExistingReview(true);
       await loadReviews(starFilter, sortBy);
-      // Refresh product rating/review count badge
       const { product } = await api(`/catalog/products/${id}`, { auth: false });
       setP(product);
     } catch (err) {
@@ -236,7 +233,6 @@ export default function ProductPage() {
         </aside>
       </div>
 
-      {/* Amazon-style two-column Customer Reviews & Ratings */}
       <section id="customer-reviews" ref={reviewsRef} className="rev-section" aria-label="Customer Reviews">
         <div className="rev-summary">
           <h2>Customer Reviews</h2>

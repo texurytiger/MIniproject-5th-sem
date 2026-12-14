@@ -40,7 +40,7 @@ async function build() {
   const stack = roots.map((id) => [id, new Map()]);
   while (stack.length) {
     const [id, inherited] = stack.pop();
-    const mine = new Map(inherited);                       // copy parent's set
+    const mine = new Map(inherited);
     direct.get(id).forEach((p) => mine.set(p, roles.get(id).name)); // own grants win the "granted by" label
     effective.set(id, mine);
     children.get(id).forEach((c) => stack.push([c, mine]));

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link, Outlet, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../app/AuthContext';
 import Icon from '../../app/Icons';
@@ -33,6 +34,12 @@ export default function PortalLayout({ kind }) {
   const { me, can, logout } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const side = useRef(null);
+  // On phones the side menu is a swipeable row: keep the active tab in view.
+  useEffect(() => {
+    const box = side.current; const on = box && box.querySelector('nav a.on');
+    if (box && on && box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
+  }, [params, me]);
   if (!me) return <Outlet />;
   const tabs = TABS[kind].filter((t) => can(t.permission));
   const base = kind === 'seller' ? '/seller' : '/ops';
@@ -55,7 +62,7 @@ export default function PortalLayout({ kind }) {
         </div>
       </header>
       <div className="ws-body">
-        <aside className="ws-side">
+        <aside className="ws-side" ref={side}>
           <h2>{kind === 'seller' ? 'Seller Central' : 'Operations'}</h2>
           <nav>
             {tabs.map((t) => <Link key={t.id} to={`${base}?tab=${t.id}`} className={current === t.id ? 'on' : ''}><Icon name={t.icon} />{t.label}</Link>)}

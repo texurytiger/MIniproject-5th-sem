@@ -57,3 +57,9 @@ The files were produced in the claude.ai chat and downloaded by Manthan. They ar
 - File: `docs/reference/Team3_Workflow_Explorer.html` · published: https://claude.ai/artifact/MEE16m4UmTfvgZV7rmAFMX (private until shared).
 - Same look and player as the team's `Team3_Architecture_Explorer.html`, rebuilt for what is built now: 31 components (pages, authenticate/guard/error handler, 6 E1, 6 E2, expiry sweep + Google Maps link, 8 data groups) and 13 animated workflows, each with its failure case: sign in, typo search, checkout, pay (expired window), last unit race, cancel, sign out, seller edit (NOT_OWNER), seller restock + warehouse accept, pack → route plan → driver, ticket → refund → Finance (ABOVE_LIMIT), HR request → Admin approve, role tree cycle.
 - Example ids and amounts (order #27, run #2, refund #9) are illustrations; the route numbers (37.08 → 33.47 km) come from a real preview on the test database.
+
+## S8.1 page (12 Dec 2026)
+
+- `docs/reference/S8.1_discrepancy_and_test_ids.html`: one simple table (cream/brown) of the 5 key discrepancies with test IDs: TC-BG-03 (min > max price, D-11), TC-E4-04 + TC-E3-05 (large body / odd search text gave 500, D-05/D-06), e1 lockout tests (D-04), TC-OP-04/06 (missing `orders.byIdForCustomer`), TC-E3-03 + e2-unit Part B.2 (test run hang).
+- `docs/reference/S8.1_descriptive_record.txt`: the same in plain words for the portal's text box.
+- Manthan asked for S8.1 only, in simple words; the earlier long S8.1–S8.6 page was removed. Not committed.

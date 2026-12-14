@@ -83,7 +83,6 @@ export function ProductCard({ p }) {
   );
 }
 
-/** Horizontal product shelf with scroll buttons. */
 export function Shelf({ title, link, linkText = 'See all', products }) {
   const ref = useRef(null);
   const scroll = (d) => ref.current && ref.current.scrollBy({ left: d * ref.current.clientWidth * 0.8, behavior: 'smooth' });
@@ -105,7 +104,6 @@ export function Shelf({ title, link, linkText = 'See all', products }) {
   );
 }
 
-/** Builds the category tree from the flat list the API returns. */
 export function buildTree(cats) {
   const by = new Map(cats.map((c) => [c.id, { ...c, children: [] }]));
   const roots = [];

@@ -9,9 +9,6 @@ const VALID_TRANSITIONS = Object.freeze({
   [CANDIDATE_STATUS.REJECTED]: [],
 });
 
-/**
- * Domain entity & state machine for HR job applicants (E2 OOPS).
- */
 class Candidate {
   constructor(row) {
     if (!row || !Object.values(CANDIDATE_STATUS).includes(row.status)) {

@@ -16,12 +16,11 @@ async function call(method, path, { body, token, raw } = {}) {
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(BASE + path, { method, headers, body: raw !== undefined ? raw : body ? JSON.stringify(body) : undefined });
   let data = {};
-  try { data = await res.json(); } catch { /* empty */ }
+  try { data = await res.json(); } catch { }
   return { status: res.status, data, headers: res.headers };
 }
 const login = async (email, role) => (await call('POST', '/auth/login', { body: { email, password: PW, portal: 'staff', role } })).data.token;
 
-/* ---------------- E2 · catalog rules ---------------- */
 test('TC-E2-01 storefront shows only APPROVED products', async () => {
   const { data } = await call('GET', '/catalog/products?limit=60');
   assert.ok(data.products.length > 0);
@@ -57,7 +56,6 @@ test('TC-E2-04 warehouse can correct stock but cannot change price', async () =>
   assert.equal(price.status, 403);
 });
 
-/* ---------------- E3 · database ---------------- */
 async function db() { return mysql.createConnection(config.db); }
 
 test('TC-E3-01 CHECK constraint refuses negative stock even if code is bypassed', async () => {
@@ -100,7 +98,6 @@ test('TC-E3-05 SQL injection text in search is treated as plain text', async () 
   assert.equal(r.data.products.length, 0);
 });
 
-/* ---------------- E4 · web layer ---------------- */
 test('TC-E4-01 broken JSON body -> 400 BAD_JSON in the standard error format', async () => {
   const r = await call('POST', '/auth/login', { raw: '{"email": ' });
   assert.equal(r.status, 400);
@@ -126,7 +123,6 @@ test('TC-E4-04 body over 100 KB is refused', async () => {
   assert.equal(r.status >= 400 && r.status < 500, true);
 });
 
-/* ---------------- E2 · PaymentSimulator (Strategy Pattern) ---------------- */
 test('TC-E2-05 PaymentStrategy UPI, Card & NetBanking: success, simulated failure, and 403 unauthorized', async () => {
   const cust1 = await login('customer@team3.test', 'CUSTOMER');
   const seller = await login('seller1@team3.test', 'SELLER');
@@ -138,18 +134,15 @@ test('TC-E2-05 PaymentStrategy UPI, Card & NetBanking: success, simulated failur
     shippingPhone: '9876543210',
   };
 
-  // Create order #A -> simulate failure then UPI success
   const ordA = (await call('POST', '/orders', { token: cust1, body: orderBody })).data.order;
   assert.equal(ordA.status, 'PENDING_PAYMENT');
 
-  // Seller cannot call payment:create -> 403
   const unauth = await call('POST', `/orders/${ordA.id}/pay`, {
     token: seller,
     body: { method: 'UPI', details: { upiId: 'seller@upi' } },
   });
   assert.equal(unauth.status, 403);
 
-  // Another customer cannot pay for cust1's order -> 403 NOT_OWNER
   const cust2Email = `othercust${Date.now()}@team3.test`;
   await call('POST', '/auth/register', { body: { name: 'Other Buyer', email: cust2Email, password: 'Password@123' } });
   const cust2 = await login(cust2Email, 'CUSTOMER');
@@ -160,7 +153,6 @@ test('TC-E2-05 PaymentStrategy UPI, Card & NetBanking: success, simulated failur
   assert.equal(wrongOwner.status, 403);
   assert.equal(wrongOwner.data.error, 'NOT_OWNER');
 
-  // Simulated UPI failure leaves order PENDING_PAYMENT
   const upiFail = await call('POST', '/payments/simulate', {
     token: cust1,
     body: { orderId: ordA.id, method: 'UPI', details: { upiId: 'fail@okaxis' } },
@@ -169,7 +161,6 @@ test('TC-E2-05 PaymentStrategy UPI, Card & NetBanking: success, simulated failur
   assert.equal(upiFail.data.transaction.status, 'FAILED');
   assert.equal(upiFail.data.order.status, 'PENDING_PAYMENT');
 
-  // UPI success moves order to PAID
   const upiOk = await call('POST', `/orders/${ordA.id}/pay`, {
     token: cust1,
     body: { method: 'UPI', details: { upiId: 'arjun@okaxis' } },
@@ -178,7 +169,6 @@ test('TC-E2-05 PaymentStrategy UPI, Card & NetBanking: success, simulated failur
   assert.equal(upiOk.data.transaction.status, 'SUCCESS');
   assert.equal(upiOk.data.order.status, 'PAID');
 
-  // Card & NetBanking success + failure paths
   const ordB = (await call('POST', '/orders', { token: cust1, body: orderBody })).data.order;
   const cardFail = await call('POST', '/payments/simulate', {
     token: cust1,
@@ -210,7 +200,6 @@ test('TC-E2-05 PaymentStrategy UPI, Card & NetBanking: success, simulated failur
   assert.ok(mine.data.payments.length >= 6);
 });
 
-/* ---------------- E2 · Seller Product Rename & Safe Delete ---------------- */
 test('TC-E2-06 seller rename & delete: own succeeds, other seller returns 403 NOT_OWNER, referenced returns 409', async () => {
   const seller1 = await login('seller1@team3.test', 'SELLER');
   const seller2 = await login('seller2@team3.test', 'SELLER');
@@ -222,7 +211,6 @@ test('TC-E2-06 seller rename & delete: own succeeds, other seller returns 403 NO
   assert.equal(created.status, 201);
   const pid = created.data.product.id;
 
-  // Rename own product
   const renamed = await call('PATCH', `/catalog/products/${pid}`, {
     token: seller1,
     body: { name: 'Hammered Brass Lamp', description: 'Updated description' },
@@ -231,7 +219,6 @@ test('TC-E2-06 seller rename & delete: own succeeds, other seller returns 403 NO
   assert.equal(renamed.data.product.name, 'Hammered Brass Lamp');
   assert.equal(renamed.data.product.description, 'Updated description');
 
-  // Another seller cannot rename or delete -> 403 NOT_OWNER
   const stealPatch = await call('PATCH', `/catalog/products/${pid}`, {
     token: seller2,
     body: { name: 'Hijacked' },
@@ -243,17 +230,14 @@ test('TC-E2-06 seller rename & delete: own succeeds, other seller returns 403 NO
   assert.equal(stealDel.status, 403);
   assert.equal(stealDel.data.error, 'NOT_OWNER');
 
-  // Product referenced by order_items (#1 belongs to seller1) cannot be deleted -> 409 IN_USE
   const inUse = await call('DELETE', '/catalog/products/1', { token: seller1 });
   assert.equal(inUse.status, 409);
   assert.equal(inUse.data.error, 'IN_USE');
 
-  // Unreferenced own product deletes cleanly -> 204
   const delOk = await call('DELETE', `/catalog/products/${pid}`, { token: seller1 });
   assert.equal(delOk.status, 204);
 });
 
-/* ---------------- E2 · Seller Orders, Payments & Analytics Scoping ---------------- */
 test('TC-E2-07 seller orders, payments, and analytics are strictly scoped to own seller_id', async () => {
   const seller1 = await login('seller1@team3.test', 'SELLER'); // id 3
   const cust = await login('customer@team3.test', 'CUSTOMER');
@@ -280,7 +264,6 @@ test('TC-E2-07 seller orders, payments, and analytics are strictly scoped to own
   assert.equal(analyticsRes.data.byProduct.some((p) => p.productId === 3), false);
 });
 
-/* ---------------- E2 · HR Candidate State Machine ---------------- */
 test('TC-E2-08 HR candidate pipeline: valid transitions succeed, invalid fail 400, unauthorized get 403', async () => {
   const hr = await login('hr@team3.test', 'HR');
   const wh = await login('warehouse@team3.test', 'WAREHOUSE_STAFF');
@@ -294,7 +277,6 @@ test('TC-E2-08 HR candidate pipeline: valid transitions succeed, invalid fail 40
   const applied = list.data.candidates.find((c) => c.status === 'APPLIED');
   assert.ok(applied);
 
-  // Invalid jump APPLIED -> OFFERED -> 400 INVALID_TRANSITION
   const badJump = await call('PATCH', `/hr/candidates/${applied.id}/status`, {
     token: hr,
     body: { status: 'OFFERED' },
@@ -302,7 +284,6 @@ test('TC-E2-08 HR candidate pipeline: valid transitions succeed, invalid fail 40
   assert.equal(badJump.status, 400);
   assert.equal(badJump.data.error, 'INVALID_TRANSITION');
 
-  // Valid transitions: APPLIED -> SHORTLISTED -> INTERVIEWED -> OFFERED
   const s1 = await call('PATCH', `/hr/candidates/${applied.id}/status`, { token: hr, body: { status: 'SHORTLISTED' } });
   assert.equal(s1.status, 200);
   assert.equal(s1.data.candidate.status, 'SHORTLISTED');
@@ -315,7 +296,6 @@ test('TC-E2-08 HR candidate pipeline: valid transitions succeed, invalid fail 40
   assert.equal(s3.status, 200);
   assert.equal(s3.data.candidate.status, 'OFFERED');
 
-  // Terminal REJECTED -> OFFERED -> 400 INVALID_TRANSITION
   const rejected = list.data.candidates.find((c) => c.status === 'REJECTED');
   assert.ok(rejected);
   const badRejected = await call('PATCH', `/hr/candidates/${rejected.id}/status`, {

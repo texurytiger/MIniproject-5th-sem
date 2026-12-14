@@ -54,7 +54,6 @@ function Node({ c, cats, onChanged, depth }) {
   );
 }
 
-/** Admin category manager: create, rename, move (any depth, no loops) and delete empty categories. */
 export default function CategoriesPage() {
   const [cats, setCats] = useState(null);
   const [form, setForm] = useState({ name: '', parentId: '' });

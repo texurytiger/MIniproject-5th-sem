@@ -13,7 +13,6 @@ class PaymentStrategy {
     }
   }
 
-  /** @returns {string} Canonical payment method name */
   get method() {
     throw new Error('Subclasses must implement get method().');
   }

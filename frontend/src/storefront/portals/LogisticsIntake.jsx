@@ -17,9 +17,6 @@ function fmtDate(d) {
   }
 }
 
-/* =========================================================================
-   Modal: Confirm and Accept Stock from Seller
-   ========================================================================= */
 function ConfirmIntakeModal({ shipment, onClose, onConfirmed }) {
   const [receivedQty, setReceivedQty] = useState(shipment.expectedQty);
   const [bay, setBay] = useState(shipment.bayLocation || 'Bay B-04');
@@ -66,9 +63,8 @@ function ConfirmIntakeModal({ shipment, onClose, onConfirmed }) {
           <button className="btn small outline" onClick={onClose}>Close</button>
         </div>
 
-        {/* Consignment summary box */}
         <div style={{ background: '#FAF7F3', border: '1px solid #EAE2D8', borderRadius: 8, padding: '12px 16px', marginBottom: 16, fontSize: 12.5 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div>
               <span style={{ color: '#888', textTransform: 'uppercase', fontSize: 10, fontWeight: 700 }}>Product</span>
               <div style={{ fontWeight: 700, color: '#1D1916', marginTop: 2 }}>{shipment.productName}</div>
@@ -84,7 +80,7 @@ function ConfirmIntakeModal({ shipment, onClose, onConfirmed }) {
         {err && <div className="alert error" style={{ marginBottom: 14 }}><Icon name="alert" />{err}</div>}
 
         <form onSubmit={submit}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+          <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Actual Units Received</label>
               <input
@@ -110,7 +106,6 @@ function ConfirmIntakeModal({ shipment, onClose, onConfirmed }) {
             </div>
           </div>
 
-          {/* Quality checklist */}
           <div style={{ background: '#F8F5F0', border: '1px solid #E6DED4', borderRadius: 8, padding: '12px 14px', marginBottom: 16 }}>
             <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8, color: '#1D1916' }}>Loading Dock Physical Verification:</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -148,9 +143,6 @@ function ConfirmIntakeModal({ shipment, onClose, onConfirmed }) {
   );
 }
 
-/* =========================================================================
-   Modal: Reject Shipment at Dock
-   ========================================================================= */
 function RejectShipmentModal({ shipment, onClose, onRejected }) {
   const [reason, setReason] = useState('Packaging damaged during carrier transit');
   const [custom, setCustom] = useState('');
@@ -221,9 +213,6 @@ function RejectShipmentModal({ shipment, onClose, onRejected }) {
   );
 }
 
-/* =========================================================================
-   Modal: Register Unscheduled Walk-in Delivery from Seller
-   ========================================================================= */
 function NewDeliveryModal({ products, onClose, onCreated }) {
   const [productId, setProductId] = useState(products[0]?.id || 1);
   // The seller is always the product's owner (the server ignores any typed name), so it is shown, not typed.
@@ -277,7 +266,7 @@ function NewDeliveryModal({ products, onClose, onCreated }) {
             </select>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+          <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Seller (product owner)</label>
               <div style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #E5DFD7', background: '#FAF8F5', fontSize: 13 }}>{sellerName}</div>
@@ -288,7 +277,7 @@ function NewDeliveryModal({ products, onClose, onCreated }) {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 18 }}>
+          <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 18 }}>
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Lot / Batch Number</label>
               <input type="text" value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #D4CBBD', fontSize: 13 }} />
@@ -309,9 +298,6 @@ function NewDeliveryModal({ products, onClose, onCreated }) {
   );
 }
 
-/* =========================================================================
-   Main Logistics Intake Component (Task 4)
-   ========================================================================= */
 export default function LogisticsIntake() {
   const [shipments, setShipments] = useState([]);
   const [products, setProducts] = useState([]);
@@ -342,7 +328,6 @@ export default function LogisticsIntake() {
       setPendingProducts(pend);
       setStockDrafts(Object.fromEntries(pend.map((p) => [p.id, String(p.stock || 1)])));
     } catch {
-      // Fallback
     } finally {
       setLoading(false);
     }
@@ -446,7 +431,6 @@ export default function LogisticsIntake() {
 
   return (
     <div className="pt-stack">
-      {/* Page Header */}
       <div className="pt-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 14 }}>
         <div>
           <h1 style={{ fontSize: 24, margin: 0, fontWeight: 800, fontFamily: 'var(--serif)' }}>Warehouse Logistics Dock</h1>
@@ -466,8 +450,7 @@ export default function LogisticsIntake() {
         </div>
       )}
 
-      {/* KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14, marginBottom: 18 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: 14, marginBottom: 18 }}>
         <div style={{ background: '#FFF9E6', border: '1px solid #F5E2A8', borderRadius: 10, padding: '14px 18px' }}>
           <div style={{ color: '#8F5A00', fontSize: 11, textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Pending Inbound Consignments</div>
           <div style={{ fontSize: 24, fontWeight: 800, color: '#1D1916', marginTop: 4 }}>{pendingCount}</div>
@@ -487,7 +470,6 @@ export default function LogisticsIntake() {
         </div>
       </div>
 
-      {/* Section Switcher: Product Stock Approvals vs Inbound Consignments */}
       <div style={{ display: 'flex', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
         <button
           type="button"
@@ -610,7 +592,6 @@ export default function LogisticsIntake() {
         </section>
       ) : (
         <>
-          {/* Filter Tabs */}
       <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid #EAE2D8', paddingBottom: 10, flexWrap: 'wrap' }}>
         {[
           { key: 'ALL', label: `All Consignments (${shipments.length})` },
@@ -659,7 +640,6 @@ export default function LogisticsIntake() {
                   boxShadow: '0 2px 6px rgba(18,16,14,0.02)',
                 }}
               >
-                {/* Consignment Header */}
                 <div
                   style={{
                     background: isPending ? '#FFF8EE' : '#F9F5F0',
@@ -687,7 +667,6 @@ export default function LogisticsIntake() {
                     </div>
                   </div>
 
-                  {/* Status Badge */}
                   <div>
                     {isPending && (
                       <span style={{ background: '#FFF7EB', border: '1px solid #F3DCAC', color: '#B4561F', padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700, textTransform: 'uppercase' }}>
@@ -707,8 +686,7 @@ export default function LogisticsIntake() {
                   </div>
                 </div>
 
-                {/* Consignment Body */}
-                <div style={{ padding: '16px 18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, alignItems: 'center' }}>
+                <div style={{ padding: '16px 18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 16, alignItems: 'center' }}>
                   <div>
                     <div style={{ fontSize: 10, textTransform: 'uppercase', color: '#888', fontWeight: 700 }}>Item &amp; Current Catalog Stock</div>
                     <div style={{ fontWeight: 700, fontSize: 14, color: '#1D1916', marginTop: 2 }}>{item.productName}</div>
@@ -736,7 +714,6 @@ export default function LogisticsIntake() {
                   </div>
                 </div>
 
-                {/* Notes Strip */}
                 <div style={{ background: '#FAF8F5', borderTop: '1px solid #EAE2D8', padding: '10px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                   <div style={{ fontSize: 12, color: '#666' }}>
                     <span style={{ fontWeight: 600 }}>Notes:</span> {item.notes} {item.receivedAt && <>· <span style={{ color: '#888' }}>Shelved {fmtDate(item.receivedAt)} by {item.receivedBy}</span></>}
@@ -769,7 +746,6 @@ export default function LogisticsIntake() {
         </>
       )}
 
-      {/* Modals */}
       {confirmModal && (
         <ConfirmIntakeModal
           shipment={confirmModal}

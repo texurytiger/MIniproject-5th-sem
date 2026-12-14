@@ -1,0 +1,13 @@
+S8.2 Hypotheses and diagnostic work
+
+For each problem from S8.1, we first guessed the cause, then used a test or a check to confirm it.
+
+1. Price filter (TC-BG-03): we thought the server checked each price on its own but never compared the minimum with the maximum. The test sent a minimum bigger than the maximum, and the server gave results instead of an error. This confirmed it.
+
+2. Big requests and odd search text (TC-E3-05, TC-E4-04): we thought special symbols in the search box broke the database search, and that nothing limited the size of a request. Searching for ' OR 1=1 -- and sending a 120 KB request both caused error 500. This confirmed it.
+
+3. Account lockout (e1.test.js lockout tests): we thought the lock counted wrong passwords from anyone, so an attacker could trigger it. After someone else entered 5 wrong passwords, the real owner was blocked too. This confirmed it.
+
+4. Cancel and refund (TC-OP-04, TC-OP-06): we thought something in the server crashed when these buttons were used. We ran the two tests and read the server's error log. It said "byIdForCustomer is not a function", which means the code was calling a function that did not exist.
+
+5. Full test run (TC-E3-03, e2-unit Part B.2): our first idea was that the database was stuck, but when we checked it, it was idle. Our second idea was that one test never ends. We ran each test file alone and timed it. TC-E3-03 failed and left a database connection open, and the e2-unit file never closed its connection pool.

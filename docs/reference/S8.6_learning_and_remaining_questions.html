@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S8.6 · Learning and remaining questions · Team 3 Store</title>
+<style>
+  :root { --bg:#F3EEE6; --card:#FDFBF7; --line:#E6DCD0; --text:#2A1E17; --muted:#6B5D52; --brown:#5A3A22; --soft:#EFE6DA; --amber:#8A5A12; --ambersoft:#F6EEDC; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; padding: 24px 16px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .tag { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--brown); font-weight: 700; }
+  h1 { font-size: 26px; margin: 4px 0 6px; }
+  h2 { font-size: 18px; margin: 22px 0 10px; color: var(--brown); }
+  .lead { color: var(--muted); margin: 0 0 18px; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); font-size: 13px; color: var(--brown); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { font-weight: 700; color: var(--brown); }
+  td:nth-child(2) { font-weight: 600; }
+  code { font-family: Consolas, ui-monospace, monospace; font-size: 13px; background: var(--soft); border-radius: 5px; padding: 1px 6px; }
+  .open { background: var(--ambersoft); border: 1px solid #E8D6AE; border-radius: 12px; padding: 14px 18px; }
+  .open ol { margin: 0; padding-left: 20px; }
+  .open li { margin: 6px 0; }
+  .open b { color: var(--amber); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tag">S8.6</div>
+  <h1>Learning and remaining questions</h1>
+  <p class="lead">What each problem taught us, and what is still open.</p>
+
+  <h2>What we learned</h2>
+  <div class="box">
+    <table>
+      <thead><tr><th>#</th><th>Problem</th><th>Lesson</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Price filter min &gt; max</td><td>Checking each field alone is not enough. Fields that depend on each other must be checked together.</td></tr>
+        <tr><td>2</td><td>Big requests and odd search text</td><td>Never trust what the user types or sends. Clean it and limit its size before using it.</td></tr>
+        <tr><td>3</td><td>Account lockout</td><td>A security rule can hurt real users. Always ask: "can an attacker use this against someone else?"</td></tr>
+        <tr><td>4</td><td>Cancel and refund</td><td>A button can look fine and still be broken behind it. Every feature needs a test that really uses it.</td></tr>
+        <tr><td>5</td><td>Full test run</td><td>One teammate's correct change can break another's test. Run the full test set after every pull, and make tests clean up after themselves.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Still open</h2>
+  <div class="open">
+    <ol>
+      <li><b>Tests not re-run yet:</b> teammates have since added product reviews and warehouse approval for new products. The full test set must be run again to confirm 108 / 108 still passes.</li>
+      <li><b>No automatic testing:</b> tests only run when someone starts them on a laptop. Running them automatically on GitHub for every change would catch problems earlier.</li>
+      <li><b>Wrong-password counter resets on restart:</b> the per-network limit is kept in the server's memory, so restarting the server clears it.</li>
+    </ol>
+  </div>
+</div>
+</body>
+</html>

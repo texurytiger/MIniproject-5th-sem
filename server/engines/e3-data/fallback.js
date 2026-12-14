@@ -16,7 +16,6 @@ const ROLES = [
 ];
 
 const GRANTS = [
-  // Admin
   { roleId: 1, perm: 'user:read' }, { roleId: 1, perm: 'user:assign_role' }, { roleId: 1, perm: 'user:deactivate' },
   { roleId: 1, perm: 'role:manage' }, { roleId: 1, perm: 'audit:read' }, { roleId: 1, perm: 'product:read' },
   { roleId: 1, perm: 'product:create' }, { roleId: 1, perm: 'product:update' }, { roleId: 1, perm: 'product:delete' },
@@ -24,19 +23,13 @@ const GRANTS = [
   { roleId: 1, perm: 'order:read' }, { roleId: 1, perm: 'order:update_status' }, { roleId: 1, perm: 'payment:read' },
   { roleId: 1, perm: 'refund:approve' }, { roleId: 1, perm: 'report:read' }, { roleId: 1, perm: 'category:manage' },
   { roleId: 1, perm: 'candidate:read' }, { roleId: 1, perm: 'candidate:update' },
-  // HR
   { roleId: 8, perm: 'candidate:read' }, { roleId: 8, perm: 'candidate:update' },
-  // Customer
   { roleId: 2, perm: 'product:read' }, { roleId: 2, perm: 'order:create' }, { roleId: 2, perm: 'order:read_own' },
   { roleId: 2, perm: 'order:cancel_own' }, { roleId: 2, perm: 'payment:create' }, { roleId: 2, perm: 'payment:read_own' },
   { roleId: 2, perm: 'refund:request_own' }, { roleId: 2, perm: 'user:read_own' }, { roleId: 2, perm: 'user:update_own' },
-  // Employee
   { roleId: 3, perm: 'product:read' }, { roleId: 3, perm: 'user:read_own' }, { roleId: 3, perm: 'user:update_own' },
-  // Finance
   { roleId: 4, perm: 'order:read' }, { roleId: 4, perm: 'payment:read' }, { roleId: 4, perm: 'refund:approve' }, { roleId: 4, perm: 'report:read' },
-  // Warehouse Staff
   { roleId: 5, perm: 'order:read' }, { roleId: 5, perm: 'order:update_status' }, { roleId: 5, perm: 'stock:read' }, { roleId: 5, perm: 'stock:update' },
-  // Seller
   { roleId: 6, perm: 'product:read' }, { roleId: 6, perm: 'product:create' }, { roleId: 6, perm: 'product:update_own' },
   { roleId: 6, perm: 'product:delete_own' }, { roleId: 6, perm: 'stock:read' }, { roleId: 6, perm: 'shop:update_own' },
   { roleId: 6, perm: 'user:read_own' }, { roleId: 6, perm: 'user:update_own' },

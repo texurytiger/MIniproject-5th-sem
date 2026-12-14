@@ -1,0 +1,13 @@
+S8.3 Findings and cause confidence
+
+We found the real cause of all 5 problems. We are highly confident in each one, because the related tests pass after each fix. For problems 1, 4 and 5 we also saw the test fail before the fix.
+
+1. Price filter (TC-BG-03): the server never compared the minimum price with the maximum price. Confidence: high. The test failed before the fix and passes after it.
+
+2. Big requests and odd search text (TC-E3-05, TC-E4-04): search symbols were passed straight into the database search, and big requests had no size limit. Confidence: high. After we removed the symbols and added a size limit, both tests pass.
+
+3. Account lockout (e1.test.js lockout tests): the lock counted wrong passwords from anyone, with no way to tell the real owner apart. Confidence: high. After the fix, the tests show the attacker is blocked and the owner still gets in.
+
+4. Cancel and refund (TC-OP-04, TC-OP-06): the code called a function that was never written. Confidence: high. The error log named the missing function, and after we added it, both tests pass.
+
+5. Full test run (TC-E3-03, e2-unit Part B.2): two tests left database connections open. TC-E3-03 broke because a new database rule refused its test data first, and the e2-unit file never closed its connection pool. Confidence: high. We repeated the error by hand, and after closing the connections the full run finished with 93 out of 93 tests passing.

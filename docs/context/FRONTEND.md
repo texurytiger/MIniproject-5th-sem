@@ -111,3 +111,15 @@ Routes are data. The guard in `App.jsx` checks `public`, `roles` or `permission`
 - `RouteMap.jsx`: the "Warehouse" label goes on the side away from both the first stop and the dashed return line; stop labels flip left near the right edge; labels have a light outline so lines never hide them; the map is capped at 720 × 420 px.
 - Shop filter price bands (`SearchPage.jsx` `PRICE_STEPS`): Under Rs. 2k · 2k–10k · 10k–30k · Over Rs. 30k (D-PRICE).
 - Home page: the floating pill nav overlapped the top strip by ~11 px (absolute child of the flex-column page starts at the top). It now hangs from a zero-height `.nav-anchor` under the strip: 22 px gap (`StoreLayout.jsx`, `baguette.css`).
+
+## Responsive pass (done, 30 Nov)
+
+Every page for every role was measured at 320, 375, 768, 1024 and 1440 px (no sideways page scroll; wide content scrolls inside its own box). Desktop (≥1101 px) looks as before.
+
+- Sign-in pages: headline scales with the screen; cream button wraps; staff top bar wraps.
+- Data tables: below 900 px a table scrolls sideways inside itself; above that, the box holding a table scrolls if needed (Admin → Staff at 1024 px).
+- Seller Central, staff workspace and admin console (≤1100 px): the side menu becomes one swipeable row of tabs that keeps the active tab in view (`PortalLayout.jsx`), and the top pill is one line (logo + icons).
+- Fixed-column layouts written inline in components (order cards `1fr 280px`, delivery `300px + 320px`, two-column forms, `180px 1fr`) carry `.rgrid` and stack to one column on phones.
+- All `repeat(auto-fit|auto-fill, minmax(Npx, 1fr))` grids now use `minmax(min(Npx, 100%), 1fr)` so a column can never be wider than the screen.
+- Smallest phones (≤380 px): store pill, search results bar and shop header shrink; product page is one shrinkable column; chart titles, team rows, order-card headers and the warehouse queue filter wrap or scroll.
+- All rules are in `frontend/src/baguette.css` (end of file).

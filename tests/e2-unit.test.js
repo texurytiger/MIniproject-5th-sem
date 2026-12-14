@@ -28,7 +28,6 @@ const { HrService } = require('../server/engines/e2-hr/HrService');
 
 const ROOT = path.join(__dirname, '..');
 
-/* ---------------- Part A & B Architectural Checks ---------------- */
 test('Part A: Only e3-data/index.js imports core/db', () => {
   const serverDir = path.join(ROOT, 'server');
   const offenders = [];
@@ -95,7 +94,6 @@ test('Part B.3: Numbered SQL migrations exist and db:reset refuses in production
   );
 });
 
-/* ---------------- Part C.1 PaymentStrategy & PaymentSimulator ---------------- */
 test('C.1 PaymentStrategy: abstract base cannot be instantiated and concrete strategies validate & process', () => {
   assert.throws(() => new PaymentStrategy(), /abstract/i);
 
@@ -136,19 +134,16 @@ test('C.1 PaymentSimulator: enforces ownership, state transitions, idempotency, 
   };
   const sim = new PaymentSimulator({ store: fakeStore });
 
-  // Ownership check -> 403 NOT_OWNER
   await assert.rejects(
     sim.simulatePayment({ orderId: 10, actorId: 99, method: 'UPI', details: { upiId: 'ok@upi' } }),
     (e) => e.status === 403 && e.code === 'NOT_OWNER'
   );
 
-  // Paid order -> 409 INVALID_ORDER_STATE
   await assert.rejects(
     sim.simulatePayment({ orderId: 11, actorId: 2, method: 'CARD', details: { cardNumber: '4111111111111111', expiry: '12/29', cvv: '123' } }),
     (e) => e.status === 409 && e.code === 'INVALID_ORDER_STATE'
   );
 
-  // Simulated failure keeps order PENDING_PAYMENT
   const failRes = await sim.simulatePayment({
     orderId: 10,
     actorId: 2,
@@ -158,7 +153,6 @@ test('C.1 PaymentSimulator: enforces ownership, state transitions, idempotency, 
   assert.equal(failRes.transaction.status, PAYMENT_STATUS.FAILED);
   assert.equal(failRes.order.status, ORDER_STATUS.PENDING_PAYMENT);
 
-  // Success transitions order to PAID and respects idempotencyKey
   const key = '11111111-1111-4111-8111-111111111111';
   const okRes = await sim.simulatePayment({
     orderId: 10,
@@ -182,7 +176,6 @@ test('C.1 PaymentSimulator: enforces ownership, state transitions, idempotency, 
   assert.equal(dupRes.transaction.id, okRes.transaction.id);
 });
 
-/* ---------------- Part C.2 & C.3 ProductEntity & CatalogService ---------------- */
 test('C.2 ProductEntity & CatalogService: validates rename, blocks delete when in use', async () => {
   const patch = ProductEntity.validatePatch({ name: '  Handcrafted Vase  ', description: 'Matte glaze' });
   assert.equal(patch.name, 'Handcrafted Vase');
@@ -206,7 +199,6 @@ test('C.2 ProductEntity & CatalogService: validates rename, blocks delete when i
   assert.equal(removedId, 99);
 });
 
-/* ---------------- Part C.4 Candidate State Machine & HrService ---------------- */
 test('C.4 Candidate state machine: enforces valid transitions and rejects invalid ones', async () => {
   const row = {
     id: 1,
@@ -219,10 +211,8 @@ test('C.4 Candidate state machine: enforces valid transitions and rejects invali
   const cand = new Candidate(row);
   assert.deepEqual(cand.allowedNextStatuses(), [CANDIDATE_STATUS.SHORTLISTED, CANDIDATE_STATUS.REJECTED]);
 
-  // Invalid jump: APPLIED -> OFFERED
   assert.throws(() => cand.transitionTo(CANDIDATE_STATUS.OFFERED, 9), (e) => e.status === 400 && e.code === 'INVALID_TRANSITION');
 
-  // Valid chain: APPLIED -> SHORTLISTED -> INTERVIEWED -> OFFERED
   cand.transitionTo(CANDIDATE_STATUS.SHORTLISTED, 9);
   assert.equal(cand.status, CANDIDATE_STATUS.SHORTLISTED);
   cand.transitionTo(CANDIDATE_STATUS.INTERVIEWED, 9);
@@ -230,10 +220,8 @@ test('C.4 Candidate state machine: enforces valid transitions and rejects invali
   cand.transitionTo(CANDIDATE_STATUS.OFFERED, 9);
   assert.equal(cand.status, CANDIDATE_STATUS.OFFERED);
 
-  // Terminal state cannot transition
   assert.throws(() => cand.transitionTo(CANDIDATE_STATUS.REJECTED, 9), (e) => e.status === 400 && e.code === 'INVALID_TRANSITION');
 
-  // REJECTED -> OFFERED fails
   const rejected = new Candidate({ ...row, status: CANDIDATE_STATUS.REJECTED });
   assert.throws(() => rejected.transitionTo(CANDIDATE_STATUS.OFFERED, 9), (e) => e.status === 400 && e.code === 'INVALID_TRANSITION');
 

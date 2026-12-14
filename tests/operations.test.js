@@ -15,7 +15,7 @@ async function call(method, path, { body, token } = {}) {
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   let data = {};
-  try { data = await res.json(); } catch { /* 204 */ }
+  try { data = await res.json(); } catch { }
   return { status: res.status, data };
 }
 const tok = async (email, role, portal = 'staff', password = PW) => (await call('POST', '/auth/login', { body: { email, password, portal, role } })).data.token;
@@ -25,7 +25,6 @@ const warehouse = () => tok('warehouse@team3.test');
 const stockOf = async (id) => (await call('GET', '/ops/stock', { token: await warehouse() })).data.products.find((p) => p.id === id).stock;
 const ship = { shippingName: 'Arjun Mehta', shippingAddress: '12th Main, Indiranagar, Bengaluru', shippingPincode: '560038', shippingPhone: '9876543210' };
 
-/** Place + pay an order as the demo customer. */
 async function paidOrder(items) {
   const c = await customer();
   const o = await call('POST', '/orders', { token: c, body: { items, ...ship } });
@@ -43,7 +42,6 @@ async function deliver(orderId) {
   }
 }
 
-/* ---------------- roles ---------------- */
 test('TC-OP-01 junior -> senior roles: associates inherit up, managers add powers', async () => {
   const fa = (await call('GET', '/auth/me', { token: await tok('finance.associate@team3.test') })).data;
   assert.deepEqual(fa.roleChain, ['FINANCE_ASSOCIATE', 'EMPLOYEE']);
@@ -56,7 +54,6 @@ test('TC-OP-01 junior -> senior roles: associates inherit up, managers add power
   assert.ok(sup.permissions.includes('ticket:resolve'));
 });
 
-/* ---------------- promotion ---------------- */
 test('TC-OP-02 promotion: HR requests, Admin approves; the person leaves their old team', async () => {
   const roles = (await call('GET', '/admin/roles', { token: await admin() })).data.roles;
   const rid = (n) => roles.find((r) => r.name === n).id;
@@ -81,7 +78,6 @@ test('TC-OP-02 promotion: HR requests, Admin approves; the person leaves their o
   assert.equal(staff.managerId, null, 'promotion takes them out of the old team');
 });
 
-/* ---------------- teams ---------------- */
 test('TC-OP-03 teams: officers only see unassigned associates of their own department', async () => {
   const w = await warehouse();
   const team = (await call('GET', '/team', { token: w })).data;
@@ -102,7 +98,6 @@ test('TC-OP-03 teams: officers only see unassigned associates of their own depar
   assert.equal((await call('GET', '/team', { token: await tok('warehouse.associate@team3.test') })).status, 403, 'associates cannot manage teams');
 });
 
-/* ---------------- stock + warehouse transitions ---------------- */
 test('TC-OP-04 checkout takes stock; not enough stock -> 409; cancelling puts it back', async () => {
   const before = await stockOf(1);
   const c = await customer();
@@ -125,7 +120,6 @@ test('TC-OP-05 warehouse cannot skip steps: PAID -> DELIVERED is 409; DELIVERED 
   assert.equal((await call('PATCH', `/ops/orders/${id}/status`, { token: w, body: { status: 'CANCELLED' } })).status, 409);
 });
 
-/* ---------------- refunds ---------------- */
 test('TC-OP-06 refund limit: associate decides small ones; big ones are escalated to their own officer', async () => {
   const fa = await tok('finance.associate@team3.test');
   const fo = await tok('finance@team3.test');
@@ -152,7 +146,6 @@ test('TC-OP-06 refund limit: associate decides small ones; big ones are escalate
   assert.equal((await call('PATCH', `/ops/refunds/${bigRefund.id}`, { token: fo, body: { decision: 'APPROVED' } })).status, 200, 'the officer can approve any amount');
 });
 
-/* ---------------- support tickets ---------------- */
 test('TC-OP-07 support: ticket -> conversation -> EXCHANGE creates a free replacement order and takes stock', async () => {
   const c = await customer();
   const sup = await tok('support@team3.test');
@@ -205,7 +198,6 @@ test('TC-OP-09 tickets are private: other customers 403, sellers 403, support ca
   assert.equal((await call('GET', `/my/tickets/${t.id}`, { token: await tok('support@team3.test') })).status, 403);
 });
 
-/* ---------------- intake ---------------- */
 test('TC-OP-10 intake is in MySQL: manager confirms (stock up once), associate cannot, sellers declare own products only', async () => {
   const w = await warehouse();
   const list = await call('GET', '/ops/intake', { token: w });

@@ -15,13 +15,12 @@ async function call(method, path, { body, token } = {}) {
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   let data = {};
-  try { data = await res.json(); } catch { /* 204 */ }
+  try { data = await res.json(); } catch { }
   return { status: res.status, data };
 }
 const login = async (email, role, portal = 'staff', password = PW) => (await call('POST', '/auth/login', { body: { email, password, portal, role } })).data.token;
 const admin = () => login('admin@team3.test', null, 'admin');
 
-/** A brand-new seller with a unique email and shop address. */
 async function newSeller(tag) {
   const n = `${tag}${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const email = `${n}@team3.test`;

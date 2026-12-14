@@ -33,9 +33,6 @@ function fmtDate(d) {
   }
 }
 
-/* =========================================================================
-   Timeline & Tracking Modal
-   ========================================================================= */
 function TimelineModal({ order, onClose }) {
   const isCancelled = order.status === 'CANCELLED';
   const steps = [
@@ -66,7 +63,6 @@ function TimelineModal({ order, onClose }) {
           <button className="btn small outline" onClick={onClose} style={{ cursor: 'pointer' }}>Close</button>
         </div>
 
-        {/* Progress Bar / Stepper */}
         {isCancelled ? (
           <div style={{ background: '#FCEBEA', border: '1px solid #F6C1BD', color: '#A62822', borderRadius: 8, padding: '12px 16px', marginBottom: 20, fontSize: 13, display: 'flex', alignItems: 'center', gap: 10 }}>
             <Icon name="alert" />
@@ -99,9 +95,8 @@ function TimelineModal({ order, onClose }) {
           </div>
         )}
 
-        {/* Shipping address & Courier details */}
         <div style={{ background: '#FAF7F3', border: '1px solid #EAE2D8', borderRadius: 8, padding: '12px 16px', marginBottom: 20, fontSize: 12 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <div style={{ color: '#777', textTransform: 'uppercase', fontSize: 10, fontWeight: 700, letterSpacing: '0.04em' }}>Delivering To</div>
               <div style={{ fontWeight: 600, color: '#1D1916', marginTop: 2 }}>{order.shippingName}</div>
@@ -125,7 +120,6 @@ function TimelineModal({ order, onClose }) {
           </div>
         </div>
 
-        {/* Detailed Timeline Events */}
         <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 12, color: '#1D1916' }}>Chronological Event Log:</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {(order.timeline || []).map((ev, idx) => (
@@ -150,9 +144,6 @@ function TimelineModal({ order, onClose }) {
   );
 }
 
-/* =========================================================================
-   Cancel Order Modal
-   ========================================================================= */
 function CancelModal({ order, onClose, onSuccess }) {
   const [reason, setReason] = useState('Found a better price elsewhere');
   const [custom, setCustom] = useState('');
@@ -226,9 +217,6 @@ function CancelModal({ order, onClose, onSuccess }) {
   );
 }
 
-/* =========================================================================
-   Request Refund Modal
-   ========================================================================= */
 function RefundModal({ order, onClose, onSuccess }) {
   const [reason, setReason] = useState('Item damaged during transit');
   const [details, setDetails] = useState('');
@@ -300,9 +288,6 @@ function RefundModal({ order, onClose, onSuccess }) {
   );
 }
 
-/* =========================================================================
-   Printable Invoice Modal (Task 9: Invoices)
-   ========================================================================= */
 function InvoiceModal({ order, onClose }) {
   const invNo = `INV-2026-${String(order.id).padStart(5, '0')}`;
   const subtotal = Number(order.subtotal || order.total || 0);
@@ -323,8 +308,7 @@ function InvoiceModal({ order, onClose }) {
           </div>
         </div>
 
-        {/* Addresses */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 22, fontSize: 12, lineHeight: 1.5 }}>
+        <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 22, fontSize: 12, lineHeight: 1.5 }}>
           <div style={{ background: '#FAF8F5', padding: '12px 16px', borderRadius: 8, border: '1px solid #EFEAE2' }}>
             <div style={{ fontWeight: 700, textTransform: 'uppercase', fontSize: 10, color: '#777', letterSpacing: '0.04em' }}>Sold &amp; Dispatched By</div>
             <div style={{ fontWeight: 600, color: '#1D1916', marginTop: 3 }}>Team 3 Warehouse Center (Hub BLR-01)</div>
@@ -338,7 +322,6 @@ function InvoiceModal({ order, onClose }) {
           </div>
         </div>
 
-        {/* Itemized Table */}
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, marginBottom: 20 }}>
           <thead>
             <tr style={{ background: '#1D1916', color: '#fff', textAlign: 'left' }}>
@@ -362,7 +345,6 @@ function InvoiceModal({ order, onClose }) {
           </tbody>
         </table>
 
-        {/* Summary Calculation */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 24 }}>
           <div style={{ width: 260, fontSize: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', color: '#666' }}>
@@ -398,9 +380,6 @@ function InvoiceModal({ order, onClose }) {
   );
 }
 
-/* =========================================================================
-   Main Customer Orders Component
-   ========================================================================= */
 export default function CustomerOrders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -416,7 +395,6 @@ export default function CustomerOrders() {
       const res = await api('/customer/orders');
       setOrders(res.orders || []);
     } catch {
-      // Fallback in case of server error
     } finally {
       setLoading(false);
     }
@@ -489,7 +467,6 @@ export default function CustomerOrders() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* Filter Tabs */}
       <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid #EAE2D8', paddingBottom: 10, flexWrap: 'wrap' }}>
         {[
           { key: 'ALL', label: `All Orders (${orders.length})` },
@@ -518,7 +495,6 @@ export default function CustomerOrders() {
         ))}
       </div>
 
-      {/* Order Cards List */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         {filteredOrders.map((order) => {
           const meta = STATUS_META[order.status] || STATUS_META.PAID;
@@ -536,7 +512,6 @@ export default function CustomerOrders() {
                 boxShadow: '0 2px 6px rgba(18,16,14,0.02)',
               }}
             >
-              {/* Card Header */}
               <div
                 style={{
                   background: '#F9F5F0',
@@ -564,7 +539,6 @@ export default function CustomerOrders() {
                   </div>
                 </div>
 
-                {/* Status Badges */}
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <span
                     style={{
@@ -590,7 +564,6 @@ export default function CustomerOrders() {
                 </div>
               </div>
 
-              {/* Card Body - Products */}
               <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {(order.items || []).map((item, idx) => (
                   <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 14, borderBottom: idx < order.items.length - 1 ? '1px solid #F0EAE1' : 'none', paddingBottom: idx < order.items.length - 1 ? 12 : 0 }}>
@@ -614,7 +587,6 @@ export default function CustomerOrders() {
                 ))}
               </div>
 
-              {/* Card Footer - Actions */}
               <div
                 style={{
                   background: '#FCFAF7',
@@ -632,7 +604,6 @@ export default function CustomerOrders() {
                 </div>
 
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  {/* Timeline Button */}
                   <button
                     className="btn small outline"
                     onClick={() => setTimelineOrder(order)}
@@ -641,7 +612,6 @@ export default function CustomerOrders() {
                     <Icon name="arrow" /> Timeline &amp; Tracking
                   </button>
 
-                  {/* Invoice Button */}
                   <button
                     className="btn small outline"
                     onClick={() => setInvoiceOrder(order)}
@@ -650,7 +620,6 @@ export default function CustomerOrders() {
                     View Invoice
                   </button>
 
-                  {/* Cancel Button */}
                   {canCancel && (
                     <button
                       className="btn small"
@@ -661,7 +630,6 @@ export default function CustomerOrders() {
                     </button>
                   )}
 
-                  {/* Refund Button */}
                   {canRefund && (
                     <button
                       className="btn small"
@@ -678,7 +646,6 @@ export default function CustomerOrders() {
         })}
       </div>
 
-      {/* Modals */}
       {timelineOrder && <TimelineModal order={timelineOrder} onClose={() => setTimelineOrder(null)} />}
       {cancelOrder && <CancelModal order={cancelOrder} onClose={() => setCancelOrder(null)} onSuccess={handleCancelSuccess} />}
       {refundOrder && <RefundModal order={refundOrder} onClose={() => setRefundOrder(null)} onSuccess={handleRefundSuccess} />}

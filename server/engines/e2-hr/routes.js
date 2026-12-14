@@ -1,7 +1,3 @@
-/**
- * E2 · HR Applicant Pipeline API routes.
- * Protected by E1 requireUser + guard('candidate', ...).
- */
 const express = require('express');
 const { requireUser, guard } = require('../e1-access/session');
 const { wrap } = require('../../core/http');

@@ -11,8 +11,8 @@ const OUTCOME = { REFUND: 'Refund requested: Finance is reviewing it', EXCHANGE:
 export default function CustomerTickets() {
   const [tickets, setTickets] = useState(null);
   const [orders, setOrders] = useState([]);
-  const [open, setOpen] = useState(null);       // full ticket
-  const [form, setForm] = useState(null);       // new ticket form state
+  const [open, setOpen] = useState(null);
+  const [form, setForm] = useState(null);
   const [reply, setReply] = useState('');
   const [msg, setMsg] = useFlash();
 

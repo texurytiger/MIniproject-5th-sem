@@ -34,7 +34,6 @@ const users = {
   },
   /** A role change also takes the person out of any team (a promoted associate no longer reports to their officer). */
   setRole: (id, roleId) => pool.query('UPDATE users SET role_id = ?, manager_id = NULL WHERE id = ?', [roleId, id]),
-  /** Team members of an officer/manager. */
   async teamOf(managerId) {
     const [rows] = await pool.query(`SELECT ${userCols} FROM users u JOIN roles r ON r.id = u.role_id WHERE u.manager_id = ? ORDER BY u.name`, [managerId]);
     return rows.map(shapeUser);
@@ -283,7 +282,6 @@ const catalog = {
     const [rows] = await pool.query(`SELECT ${productCols} ${productFrom} ORDER BY p.id`);
     return shapeAll(rows);
   },
-  /** Admin approvals page: listings waiting for approval, oldest first. */
   async pending() {
     const [rows] = await pool.query(`SELECT ${productCols} ${productFrom} WHERE p.status = 'PENDING' ORDER BY p.created_at, p.id`);
     return shapeAll(rows);
@@ -601,7 +599,6 @@ const categories = {
   remove: (id) => pool.query('DELETE FROM categories WHERE id = ?', [id]),
 };
 
-/** One shop page per seller. */
 const shopCols = `seller_id AS sellerId, slug, name, about, return_policy AS returnPolicy, logo_url AS logoUrl,
   banner_url AS bannerUrl, status, review_note AS reviewNote, reviewed_at AS reviewedAt, applied_at AS appliedAt, updated_at AS updatedAt`;
 const shops = {
@@ -626,7 +623,6 @@ const shops = {
     `UPDATE shops SET ${field === 'logo' ? 'logo_url' : 'banner_url'} = ? WHERE seller_id = ?`, [url, sellerId]),
 };
 
-/** Numbers for the admin overview. */
 const stats = {
   async decisionsByDay(days) {
     const [rows] = await pool.query(
@@ -639,7 +635,6 @@ const stats = {
       `SELECT reason, COUNT(*) AS n FROM audit_log WHERE decision = 'DENY' GROUP BY reason ORDER BY n DESC LIMIT ?`, [limit]);
     return rows.map((r) => ({ ...r, n: Number(r.n) }));
   },
-  /** Busiest IP addresses in the audit log over the last N days, most refusals first. */
   async topIps(limit, days) {
     const [rows] = await pool.query(
       `SELECT ip, COUNT(*) AS total, SUM(decision = 'DENY') AS denied, COUNT(DISTINCT email) AS accounts, MAX(created_at) AS lastSeen
@@ -647,7 +642,6 @@ const stats = {
         GROUP BY ip ORDER BY denied DESC, total DESC LIMIT ?`, [days, limit]);
     return rows.map((r) => ({ ...r, total: Number(r.total), denied: Number(r.denied), accounts: Number(r.accounts) }));
   },
-  /** Admin GMV & monthly revenue SQL aggregations (E3 · DBMS). */
   async revenueOverview() {
     const [[totals]] = await pool.query(
       `SELECT
@@ -693,7 +687,6 @@ const stats = {
   },
 };
 
-/** Orders and Warehouse fulfillment data access (Sprint 2). */
 /**
  * Stock movements inside an order transaction (connection `c` already holds the product row locks).
  * Every change also lands in the `stock` history table, so the ledger explains products.stock.
@@ -1194,7 +1187,6 @@ const orders = {
   },
 };
 
-/** Finance · Payments, Refunds & Financial Reports (E3 · DBMS). */
 const finance = {
   async listPayments() {
     const [rows] = await pool.query(

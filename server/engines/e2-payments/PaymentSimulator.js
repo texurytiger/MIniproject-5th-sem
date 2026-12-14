@@ -6,9 +6,6 @@ const { UpiPaymentStrategy, CardPaymentStrategy, NetBankingPaymentStrategy } = r
 const { ShippingCalculator } = require('./ShippingCalculator');
 const config = require('../../config');
 
-/**
- * Strategy context & domain service for internal mock payment simulation (E2 OOPS).
- */
 class PaymentSimulator {
   constructor({ store = defaultData, strategies = null } = {}) {
     this.store = store;
@@ -19,7 +16,6 @@ class PaymentSimulator {
     };
   }
 
-  /** Select concrete PaymentStrategy by canonical method key. */
   selectStrategy(method) {
     const key = String(method || '').trim().toUpperCase();
     const strategy = this.strategies[key];
@@ -31,10 +27,6 @@ class PaymentSimulator {
     return strategy;
   }
 
-  /**
-   * Execute a simulated payment for a PENDING_PAYMENT order.
-   * Enforces ownership, idempotency, order state transitions, and persists via E3.
-   */
   async simulatePayment({ orderId, actorId, method, details = {}, idempotencyKey = null }) {
     const id = toInt(orderId);
     validator()

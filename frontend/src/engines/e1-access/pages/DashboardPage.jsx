@@ -27,7 +27,6 @@ function lastMonths(n) {
   return out;
 }
 
-/** Admin overview: live RBAC, catalog, and GMV/revenue numbers from the database. */
 export default function DashboardPage() {
   const { me } = useAuth();
   const [d, setD] = useState(null);

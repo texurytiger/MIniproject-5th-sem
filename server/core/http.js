@@ -1,4 +1,3 @@
-/** Shared HTTP helpers: typed errors, async wrapper, tiny validators. */
 class HttpError extends Error {
   constructor(status, code, message, details) {
     super(message);

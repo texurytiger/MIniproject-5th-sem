@@ -32,7 +32,6 @@ const findRole = (id) => {
   return role;
 };
 
-/* ---------- users ---------- */
 r.get('/users', guard('user', 'assign_role'), wrap(async (_req, res) => {
   const users = await data.users.list();
   res.json({ users: users.map(({ tokenVersion, failedLogins, isLocked, ...u }) => ({ ...u, locked: isLocked })) });
@@ -86,7 +85,6 @@ r.delete('/users/:id', guard('user', 'delete'), wrap(async (req, res) => {
   res.status(204).end();
 }));
 
-/* ---------- staff accounts (everyone who is not a customer or seller) ---------- */
 const NON_STAFF_ROLES = ['CUSTOMER', 'SELLER'];
 
 r.get('/staff', guard('user', 'read'), wrap(async (_req, res) => {
@@ -150,7 +148,6 @@ r.put('/users/:id/password', guard('user', 'update'), wrap(async (req, res) => {
   res.json({ user: await data.users.byId(id) });
 }));
 
-/* ---------- seller approval (user:approve) ---------- */
 const SHOP_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'];
 
 r.get('/sellers', guard('user', 'approve'), wrap(async (req, res) => {
@@ -179,7 +176,6 @@ r.put('/sellers/:id/reject', guard('user', 'approve'), wrap(async (req, res) => 
   res.json({ shop: await reviewShop(req, 'REJECTED', reason) });
 }));
 
-/* ---------- roles & permissions ---------- */
 r.get('/roles', guard('role', 'manage'), (_req, res) => res.json({ roles: rolesView() }));
 r.get('/permissions', guard('role', 'manage'), wrap(async (_req, res) => res.json({ permissions: await data.permissions.all() })));
 

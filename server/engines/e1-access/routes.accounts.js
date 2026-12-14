@@ -33,9 +33,6 @@ const checkTempPassword = (v, pw) => v
   .check(pw.length >= 8, 'tempPassword', 'must be at least 8 characters')
   .check(/[A-Za-z]/.test(pw) && /\d/.test(pw), 'tempPassword', 'needs at least one letter and one number');
 
-/* ---------- HR ---------- */
-
-/** Roles HR may ask for: staff roles only. */
 r.get('/roles', guard('account_request', 'create'), (_req, res) => res.json({ roles: requestableRoles() }));
 
 /** Accounts HR may ask to deactivate or delete: staff accounts only. No hashes, no lock data. */
@@ -78,7 +75,6 @@ r.post('/requests', guard('account_request', 'create'), wrap(async (req, res) =>
     return res.status(201).json({ request });
   }
 
-  // DEACTIVATE / DELETE an existing account
   const targetUserId = toInt(req.body.targetUserId);
   const target = targetUserId ? await data.users.byId(targetUserId) : null;
   if (!target) throw new HttpError(404, 'NOT_FOUND', 'User not found.');
@@ -99,8 +95,6 @@ r.post('/requests', guard('account_request', 'create'), wrap(async (req, res) =>
   const request = await data.accountRequests.create({ type, requestedBy: req.user.id, targetUserId: target.id, name: target.name, email: target.email, roleId, reason });
   res.status(201).json({ request });
 }));
-
-/* ---------- Admin ---------- */
 
 const DECIDE_ERRORS = {
   NOT_FOUND: [404, 'Request not found.'],

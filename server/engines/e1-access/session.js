@@ -35,7 +35,6 @@ async function authenticate(req, _res, next) {
   }
 }
 
-/** Any signed-in user. */
 function requireUser(req, _res, next) {
   if (!req.user) return next(new HttpError(401, 'NO_TOKEN', 'Please sign in first.'));
   return next();

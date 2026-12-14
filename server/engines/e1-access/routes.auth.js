@@ -41,9 +41,6 @@ r.post('/register', wrap(async (req, res) => {
   res.status(201).json({ user: publicUser(user) });
 }));
 
-/**
- * Seller registration: creates account with role SELLER and initializes the seller's storefront shop.
- */
 r.post('/register-seller', wrap(async (req, res) => {
   const name = String(req.body.name || '').trim();
   const email = String(req.body.email || '').trim().toLowerCase();
@@ -164,7 +161,7 @@ r.post('/login', wrap(async (req, res) => {
   }
 
   await data.users.clearFailures(user.id);
-  loginGuard.rememberDevice(req, res, user.id);           // this browser is now a known device for this account
+  loginGuard.rememberDevice(req, res, user.id);
   await auditLogin(user, email, 'ALLOW', known ? 'GRANTED_KNOWN_DEVICE' : 'GRANTED', req.ip);
   res.json({ token: sign(user), user: publicUser(user) });
 }));
@@ -208,7 +205,6 @@ r.put('/password', requireUser, guard('user', 'update_own', (req) => req.user.id
   res.json({ token: sign(await data.users.byId(req.user.id)) });
 }));
 
-/** The caller's own last 15 decisions. */
 r.get('/activity', requireUser, wrap(async (req, res) => {
   const { entries } = await data.audit.page({ page: 1, pageSize: 15, userId: req.user.id });
   res.json({ entries });

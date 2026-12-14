@@ -83,7 +83,6 @@ function AccountMenu() {
   );
 }
 
-/** The floating pill navigation from the Canva design. */
 export function PillNav({ cats }) {
   const { me } = useAuth();
   const { count } = useCart();

@@ -344,7 +344,6 @@ function WarehouseOrders() {
 
   return (
     <div className="pt-stack">
-      {/* Top Header */}
       <div className="pt-head">
         <div>
           <h1>Warehouse Fulfillment Queue</h1>
@@ -364,8 +363,7 @@ function WarehouseOrders() {
 
       {error && <div className="alert error"><Icon name="alert" />{error}</div>}
 
-      {/* KPI Metrics Strip */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14, marginBottom: 18 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(210px, 100%), 1fr))', gap: 14, marginBottom: 18 }}>
         <div style={{ background: '#fff', border: '1px solid #E5DFD7', borderRadius: 10, padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ width: 42, height: 42, borderRadius: 8, background: '#FEF7EA', color: '#B47818', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="box" />
@@ -407,9 +405,8 @@ function WarehouseOrders() {
         </div>
       </div>
 
-      {/* Filter Tabs & Search Bar */}
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-        <div style={{ display: 'inline-flex', background: '#EFEBE5', borderRadius: 8, padding: 3, gap: 2 }}>
+        <div className="seg-scroll" style={{ display: 'inline-flex', background: '#EFEBE5', borderRadius: 8, padding: 3, gap: 2 }}>
           {[
             ['active', `Active Queue (${counts.active})`],
             ['paid', `Ready to Pick (${counts.paid})`],
@@ -452,7 +449,6 @@ function WarehouseOrders() {
         </div>
       </div>
 
-      {/* Orders List / Table */}
       {loading ? (
         <div style={{ textAlign: 'center', padding: '48px 0', color: '#666' }}>Loading warehouse queue...</div>
       ) : filteredOrders.length === 0 ? (
@@ -479,9 +475,8 @@ function WarehouseOrders() {
                   transition: 'border-color 0.15s ease',
                 }}
               >
-                {/* Order Top Bar */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, borderBottom: '1px solid #F1ECE6', paddingBottom: 12, marginBottom: 14 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, minWidth: 0 }}>
                     <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 14, color: '#1D1916' }}>
                       #ORD-{String(o.id).padStart(5, '0')}
                     </span>
@@ -505,9 +500,7 @@ function WarehouseOrders() {
                   </div>
                 </div>
 
-                {/* Order Body Grid */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: 20 }}>
-                  {/* Items to Pick */}
+                <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: 20 }}>
                   <div>
                     <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#888', letterSpacing: '0.04em', marginBottom: 8 }}>
                       Line Items &amp; Warehouse Locations ({o.items.length})
@@ -545,7 +538,6 @@ function WarehouseOrders() {
                     </div>
                   </div>
 
-                  {/* Customer / Shipping Address & Action Panel */}
                   <div style={{ borderLeft: '1px solid #F1ECE6', paddingLeft: 18, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                     <div>
                       <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#888', letterSpacing: '0.04em', marginBottom: 6 }}>
@@ -559,7 +551,6 @@ function WarehouseOrders() {
                       </div>
                     </div>
 
-                    {/* Action Buttons */}
                     <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
                       {canUpdate && o.status === 'PAID' && (
                         <>
@@ -649,7 +640,6 @@ function WarehouseOrders() {
         </div>
       )}
 
-      {/* Modals */}
       {modal && modal.type === 'pickList' && (
         <PickListModal order={modal.order} onClose={() => setModal(null)} />
       )}
@@ -947,7 +937,7 @@ function FinanceReports() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(190px, 100%), 1fr))', gap: 12 }}>
         <div className="pt-card">
           <div className="small muted">Gross Settled Revenue</div>
           <div style={{ fontSize: 22, fontWeight: 700, marginTop: 4 }}>{rupees(summary.grossRevenue)}</div>
@@ -970,7 +960,7 @@ function FinanceReports() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: 16 }}>
         <section className="pt-card flush">
           <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--line, #e5e7eb)', fontWeight: 600 }}>By Payment Method</div>
           <table className="table">

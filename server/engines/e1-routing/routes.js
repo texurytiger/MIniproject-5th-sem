@@ -52,7 +52,6 @@ async function plan(orderIdsRaw) {
   return { route, stops: route.order.map((id, i) => ({ ...byId.get(id), stopNo: i + 1 })) };
 }
 
-/* ---------- warehouse manager / admin ---------- */
 r.get('/ops/delivery/board', requireUser, guard('delivery', 'read'), wrap(async (_req, res) => {
   const [drivers, ready, runs, zones] = await Promise.all([
     data.delivery.drivers(), data.delivery.readyOrders(), data.delivery.runs({ limit: 30 }), data.delivery.zones()]);
@@ -92,7 +91,6 @@ r.delete('/ops/delivery/runs/:id', requireUser, guard('delivery', 'assign'), wra
   res.status(204).end();
 }));
 
-/* ---------- driver (own runs only) ---------- */
 const ownerOfRun = async (req) => {
   const run = await data.delivery.runById(toInt(req.params.id));
   if (!run) throw new HttpError(404, 'NOT_FOUND', 'Run not found.');

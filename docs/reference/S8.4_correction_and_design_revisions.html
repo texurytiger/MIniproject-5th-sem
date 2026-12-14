@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S8.4 · Correction and design revisions · Team 3 Store</title>
+<style>
+  :root { --bg:#F3EEE6; --card:#FDFBF7; --line:#E6DCD0; --text:#2A1E17; --muted:#6B5D52; --brown:#5A3A22; --soft:#EFE6DA; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; padding: 24px 16px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .tag { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--brown); font-weight: 700; }
+  h1 { font-size: 26px; margin: 4px 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 18px; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 760px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); font-size: 13px; color: var(--brown); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { font-weight: 700; color: var(--brown); }
+  td:nth-child(2) { font-weight: 600; }
+  code { font-family: Consolas, ui-monospace, monospace; font-size: 13px; background: var(--soft); border-radius: 5px; padding: 1px 6px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tag">S8.4</div>
+  <h1>Correction and design revisions</h1>
+  <p class="lead">What we changed to fix each problem, and the rule we now follow so it does not happen again.</p>
+
+  <div class="box">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Problem</th><th>What we changed (the fix)</th><th>Rule we follow now</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>Price filter accepted min &gt; max</td>
+          <td>The server now compares the two prices. If the minimum is higher than the maximum, it answers with error 400 and a clear message.</td>
+          <td>When two fields depend on each other, check them together, not one by one.</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>Server crashed on big requests and odd search text</td>
+          <td>Special symbols are removed from search text before searching. Requests over 100 KB get error 413 ("too large").</td>
+          <td>Never pass user text straight into a database search, and always limit request size.</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>Attacker could lock the real user out</td>
+          <td>Too many wrong passwords from one network now blocks that network (30 in 15 minutes). The account lock only applies to new devices; the owner's usual browser still gets in.</td>
+          <td>A security lock must stop the attacker without blocking the real user.</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>Cancel and refund gave error 500</td>
+          <td>Added the missing function <code>byIdForCustomer</code>. It finds an order only if it belongs to that customer.</td>
+          <td>Every new page or button gets a test that actually uses it.</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>Full test run never finished</td>
+          <td><code>TC-E3-03</code> now uses test data that only the rule being tested can refuse. Both tests now always close their database connections. Every test has a 60-second time limit.</td>
+          <td>Tests must clean up after themselves, even when they fail, and must never wait forever.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">All fixes are in the project code and were merged into the main version on GitHub.</p>
+</div>
+</body>
+</html>

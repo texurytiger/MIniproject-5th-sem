@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S8.5 · Before and after verification · Team 3 Store</title>
+<style>
+  :root { --bg:#F3EEE6; --card:#FDFBF7; --line:#E6DCD0; --text:#2A1E17; --muted:#6B5D52; --brown:#5A3A22; --soft:#EFE6DA; --green:#2F6B3F; --greensoft:#E8F0E6; --red:#A3341F; --redsoft:#F7E7E1; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; padding: 24px 16px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .tag { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--brown); font-weight: 700; }
+  h1 { font-size: 26px; margin: 4px 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 18px; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 760px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); font-size: 13px; color: var(--brown); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { font-weight: 700; color: var(--brown); }
+  td:nth-child(2) { font-weight: 600; }
+  td.before { background: var(--redsoft); }
+  td.after { background: var(--greensoft); }
+  code { font-family: Consolas, ui-monospace, monospace; font-size: 13px; background: var(--soft); border-radius: 5px; padding: 1px 6px; }
+  .pass { display: inline-block; background: var(--greensoft); color: var(--green); font-weight: 700; font-size: 12px; border-radius: 999px; padding: 2px 10px; }
+  .total { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .total div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; flex: 1 1 200px; }
+  .total b { display: block; font-size: 22px; }
+  .total .bad b { color: var(--red); } .total .good b { color: var(--green); }
+  .total span { color: var(--muted); font-size: 13px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tag">S8.5</div>
+  <h1>Before and after verification</h1>
+  <p class="lead">What each test showed before the fix, and what it shows after.</p>
+
+  <div class="box">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Problem</th><th>Before the fix</th><th>After the fix</th><th>Test result</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>Price filter min &gt; max</td>
+          <td class="before">Search ran and showed results.</td>
+          <td class="after">Refused with error 400 and a clear message.</td>
+          <td><code>TC-BG-03</code> <span class="pass">Pass</span></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>Big requests and odd search text</td>
+          <td class="before">Server crashed with error 500.</td>
+          <td class="after">Big request: "too large" error (413). Search <code>' OR 1=1 --</code>: 0 products, no crash.</td>
+          <td><code>TC-E4-04</code> <code>TC-E3-05</code> <span class="pass">Pass</span></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>Account lockout</td>
+          <td class="before">The real owner was locked out along with the attacker.</td>
+          <td class="after">The attacker is locked (error 429). The owner signs in from their usual browser.</td>
+          <td><code>e1.test.js</code> lockout tests <span class="pass">Pass</span></td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>Cancel and refund</td>
+          <td class="before">Both gave error 500.</td>
+          <td class="after">Cancel works and the stock goes back. A refund request reaches Finance.</td>
+          <td><code>TC-OP-04</code> <code>TC-OP-06</code> <span class="pass">Pass</span></td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>Full test run</td>
+          <td class="before">Never finished (stopped after 400 s and 590 s).</td>
+          <td class="after">Finishes and shows the result.</td>
+          <td><code>TC-E3-03</code> <code>e2-unit Part B.2</code> <span class="pass">Pass</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="total">
+    <div class="bad"><b>No result</b><span>Full test run before the fixes</span></div>
+    <div class="good"><b>93 / 93 pass</b><span>Right after the fixes (30 Nov 2026)</span></div>
+    <div class="good"><b>108 / 108 pass</b><span>Later the same day, with more tests added</span></div>
+  </div>
+  <p class="note">Results are from 30 Nov 2026, on a separate test database.</p>
+</div>
+</body>
+</html>

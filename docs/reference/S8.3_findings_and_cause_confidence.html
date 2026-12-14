@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S8.3 · Findings and cause confidence · Team 3 Store</title>
+<style>
+  :root { --bg:#F3EEE6; --card:#FDFBF7; --line:#E6DCD0; --text:#2A1E17; --muted:#6B5D52; --brown:#5A3A22; --soft:#EFE6DA; --green:#2F6B3F; --greensoft:#E8F0E6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; padding: 24px 16px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .tag { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--brown); font-weight: 700; }
+  h1 { font-size: 26px; margin: 4px 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 18px; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 760px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); font-size: 13px; color: var(--brown); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { font-weight: 700; color: var(--brown); }
+  td:nth-child(2) { font-weight: 600; }
+  code { font-family: Consolas, ui-monospace, monospace; font-size: 13px; background: var(--soft); border-radius: 5px; padding: 1px 6px; }
+  .high { display: inline-block; background: var(--greensoft); color: var(--green); font-weight: 700; font-size: 12px; border-radius: 999px; padding: 2px 10px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tag">S8.3</div>
+  <h1>Findings and cause confidence</h1>
+  <p class="lead">The real cause of each problem, and how sure we are about it.</p>
+
+  <div class="box">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Problem</th><th>Real cause</th><th>Confidence</th><th>Why we are sure</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>Price filter accepted min &gt; max</td>
+          <td>The server never compared the minimum price with the maximum price.</td>
+          <td><span class="high">High</span></td>
+          <td><code>TC-BG-03</code> failed before the fix and passes after it.</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>Server crashed on big requests and odd search text</td>
+          <td>Search symbols were passed straight into the database search, and big requests had no size limit.</td>
+          <td><span class="high">High</span></td>
+          <td>After we removed the symbols and added a size limit, <code>TC-E3-05</code> and <code>TC-E4-04</code> pass.</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>Attacker could lock the real user out</td>
+          <td>The lock counted wrong passwords from anyone, with no way to tell the real owner apart.</td>
+          <td><span class="high">High</span></td>
+          <td>After the fix, the lockout tests show the attacker is blocked and the owner still gets in.</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>Cancel and refund gave error 500</td>
+          <td>The code called a function (<code>byIdForCustomer</code>) that was never written.</td>
+          <td><span class="high">High</span></td>
+          <td>The error log named the missing function. After adding it, <code>TC-OP-04</code> and <code>TC-OP-06</code> pass.</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>Full test run never finished</td>
+          <td>Two tests left database connections open. <code>TC-E3-03</code> broke because a new database rule refused its test data first. <code>e2-unit</code> Part B.2 never closed its connection pool.</td>
+          <td><span class="high">High</span></td>
+          <td>We repeated the error by hand. After closing the connections, the full run finished: 93 / 93 pass.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">All 5 causes are confirmed: the related tests pass after each fix. For problems 1, 4 and 5 we also saw the test fail before the fix.</p>
+</div>
+</body>
+</html>

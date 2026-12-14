@@ -158,7 +158,6 @@ function CreateStaff({ roles, onCreated }) {
   );
 }
 
-/** Admin: every staff account with its role, HR's account requests, and direct account management. */
 export default function StaffPage() {
   const { me, can } = useAuth();
   const [staff, setStaff] = useState(null);

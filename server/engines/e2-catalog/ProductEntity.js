@@ -1,15 +1,11 @@
 const { HttpError, validator, toInt } = require('../../core/http');
 const { PRODUCT_STATUS } = require('../e2-common/statuses');
 
-/**
- * Domain entity encapsulating Product validation and status invariants (E2 OOPS).
- */
 class ProductEntity {
   constructor(row) {
     Object.assign(this, row);
   }
 
-  /** Compute canonical product status from stock and current status. */
   static computeStatus(stock, currentStatus = PRODUCT_STATUS.APPROVED) {
     if (currentStatus === PRODUCT_STATUS.PENDING) return PRODUCT_STATUS.PENDING;
     return Number(stock) === 0 ? PRODUCT_STATUS.SOLD_OUT : PRODUCT_STATUS.APPROVED;
@@ -19,7 +15,6 @@ class ProductEntity {
     return this.sellerId === userId;
   }
 
-  /** Validate new product creation payload against known category IDs. */
   static validateCreate(body = {}, knownCategoryIds = new Set()) {
     const name = String(body.name || '').trim();
     const description = String(body.description || '').trim();
@@ -43,7 +38,6 @@ class ProductEntity {
     return { name, description, price, mrp, stock, image, imageUrl, categoryIds };
   }
 
-  /** Validate partial product update (name, description, price, stock). */
   static validatePatch(body = {}) {
     const hasName = body.name !== undefined;
     const hasDesc = body.description !== undefined;

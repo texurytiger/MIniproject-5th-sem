@@ -1,7 +1,3 @@
-/**
- * E2 · Payment Simulator & Customer Order API routes.
- * Every route is protected by E1 requireUser + guard().
- */
 const express = require('express');
 const data = require('../e3-data');
 const { requireUser, guard } = require('../e1-access/session');
@@ -34,7 +30,6 @@ r.post('/checkout/quote', requireUser, guard('order', 'create'), wrap(async (req
   res.json(await paymentSimulator.quote(req.user.id, req.body));
 }));
 
-/* ---------- saved addresses (own rows only) ---------- */
 const self = (req) => req.user.id;
 function readAddressBody(body) {
   const a = {
@@ -83,13 +78,11 @@ r.delete('/my/addresses/:id', requireUser, guard('address', 'update_own', self),
   res.status(204).end();
 }));
 
-/** Customer's own orders. */
 r.get('/orders/mine', requireUser, guard('order', 'read_own'), wrap(async (req, res) => {
   const orders = await paymentSimulator.listCustomerOrders(req.user.id);
   res.json({ orders });
 }));
 
-/** Simulate payment for an order (body contains orderId, method, details, idempotencyKey?). */
 r.post('/payments/simulate', requireUser, guard('payment', 'create', ownerOfOrder), wrap(async (req, res) => {
   const result = await paymentSimulator.simulatePayment({
     orderId: req.order.id,
@@ -101,7 +94,6 @@ r.post('/payments/simulate', requireUser, guard('payment', 'create', ownerOfOrde
   res.status(result.idempotent ? 200 : 201).json(result);
 }));
 
-/** Alternate REST path: pay for a specific order ID. */
 r.post('/orders/:id/pay', requireUser, guard('payment', 'create', ownerOfOrder), wrap(async (req, res) => {
   const result = await paymentSimulator.simulatePayment({
     orderId: req.order.id,
@@ -113,13 +105,11 @@ r.post('/orders/:id/pay', requireUser, guard('payment', 'create', ownerOfOrder),
   res.status(result.idempotent ? 200 : 201).json(result);
 }));
 
-/** Customer's own payment history. */
 r.get('/payments/mine', requireUser, guard('payment', 'read_own'), wrap(async (req, res) => {
   const payments = await paymentSimulator.listCustomerPayments(req.user.id);
   res.json({ payments });
 }));
 
-/** Finance / Admin view of all simulated payments. */
 r.get('/ops/payments', requireUser, guard('payment', 'read'), wrap(async (_req, res) => {
   const payments = await paymentSimulator.listAllPayments();
   res.json({ payments });

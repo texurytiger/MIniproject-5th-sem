@@ -42,7 +42,6 @@ export const toast = {
   },
 };
 
-/** Turns the message shapes used across the pages into { text, type }. */
 function readMsg(m) {
   if (!m || typeof m !== 'object') return null;
   if (typeof m.ok === 'string' && m.ok) return { text: m.ok, type: 'ok' };

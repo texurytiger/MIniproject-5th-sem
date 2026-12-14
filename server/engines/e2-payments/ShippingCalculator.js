@@ -31,7 +31,6 @@ class ShippingCalculator {
     return s.shippingOutstation;
   }
 
-  /** A full quote for the checkout page. */
   async quote(pincode, subtotal) {
     const place = await this.locate(pincode);
     const fee = this.feeFor(subtotal, place);

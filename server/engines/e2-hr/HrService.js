@@ -2,9 +2,6 @@ const defaultData = require('../e3-data');
 const { HttpError, toInt, validator } = require('../../core/http');
 const { Candidate, CANDIDATE_STATUS } = require('./CandidateEntity');
 
-/**
- * E2 OOP HR service managing the Candidate applicant pipeline.
- */
 class HrService {
   constructor({ store = defaultData } = {}) {
     this.store = store;

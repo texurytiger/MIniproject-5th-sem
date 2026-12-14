@@ -14,13 +14,12 @@ async function call(method, path, { body, token, raw, type } = {}) {
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(BASE + path, { method, headers, body: raw !== undefined ? raw : body ? JSON.stringify(body) : undefined });
   let data = {};
-  try { data = await res.json(); } catch { /* empty */ }
+  try { data = await res.json(); } catch { }
   return { status: res.status, data };
 }
 const login = async (email, role, portal = 'staff') => (await call('POST', '/auth/login', { body: { email, password: PW, portal, role } })).data.token;
 const ids = (r) => r.data.products.map((p) => p.id);
 
-/* ---------------- categories ---------------- */
 test('TC-BG-01 one product sits in several categories', async () => {
   const p = (await call('GET', '/catalog/products/2')).data.product;
   assert.deepEqual([...p.categories].sort(), ['audio', 'electronics']);
@@ -67,7 +66,6 @@ test("TC-BG-07 seller cannot re-categorise another seller's product -> 403", asy
   assert.equal(r.status, 403);
 });
 
-/* ---------------- shops ---------------- */
 test('TC-BG-08 public shop page loads by its web address', async () => {
   const r = await call('GET', '/shops/kavya-crafts');
   assert.equal(r.status, 200);
@@ -92,7 +90,6 @@ test('TC-BG-11 customers cannot edit shops', async () => {
   assert.equal((await call('PUT', '/seller/shop', { token: cust, body: { name: 'x', slug: 'x-shop' } })).status, 403);
 });
 
-/* ---------------- dashboards ---------------- */
 test('TC-BG-12 seller insights: real catalog numbers, sales marked as pending', async () => {
   const seller = await login('seller1@team3.test', 'SELLER');
   const r = await call('GET', '/seller/stats', { token: seller });

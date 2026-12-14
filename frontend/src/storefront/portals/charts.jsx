@@ -186,8 +186,6 @@ export function DayBars({ days, aLabel, bLabel, aColor = C.brown, bColor = C.den
   );
 }
 
-/* ---------- dashboard building blocks (shared by Seller Central and the admin overview) ---------- */
-
 /** "Good evening" by the viewer's clock, plus today's date. */
 export function greeting(now = new Date()) {
   const h = now.getHours();

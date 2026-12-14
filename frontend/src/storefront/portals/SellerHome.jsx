@@ -53,7 +53,6 @@ function Seg({ value, onChange }) {
   return <div className="seg">{PERIODS.map(([k, l]) => <button key={k} className={value === k ? 'on' : ''} onClick={() => onChange(k)}>{l}</button>)}</div>;
 }
 
-/* =================== Shop insights =================== */
 function buildSeries(analytics, period, metric, productId = null) {
   const now = new Date();
   const byDay = new Map((analytics?.byDay || []).map((d) => [d.day, d[metric] || 0]));
@@ -264,7 +263,6 @@ function Insights({ stats, analytics }) {
   );
 }
 
-/* =================== Inventory =================== */
 function CategoryPicker({ tree, value, onChange }) {
   const toggle = (id) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
   return (
@@ -364,7 +362,7 @@ function Row({ p, cats, tree, onSaved, onDeleted, locked }) {
       {editOpen && (
         <tr className="inv-cats">
           <td colSpan="5">
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12, alignItems: 'start' }}>
+            <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12, alignItems: 'start' }}>
               <label className="field">
                 <span>Product name (2–120 chars)</span>
                 <input type="text" value={editName} maxLength={120} onChange={(e) => setEditName(e.target.value)} aria-label={`Name of ${p.name}`} />
@@ -537,7 +535,7 @@ function NewProductCard({ cats, tree, onCreated, onCancel }) {
       )}
 
       <form onSubmit={submit} noValidate>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '20px' }}>
           <div>
             <label className="field-label" htmlFor="np-name">Product Name *</label>
             <input
@@ -561,7 +559,7 @@ function NewProductCard({ cats, tree, onCreated, onCancel }) {
             />
             <small className="muted" style={{ display: 'block', fontSize: '11px', textAlign: 'right' }}>{description.length}/400</small>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginTop: '12px' }}>
+            <div className="rgrid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginTop: '12px' }}>
               <div>
                 <label className="field-label" htmlFor="np-price">Selling Price (₹) *</label>
                 <input
@@ -723,7 +721,6 @@ function Inventory({ products, setProducts, cats, me, locked }) {
   );
 }
 
-/* =================== My shop =================== */
 function ImagePick({ kind, url, onUploaded, disabled }) {
   const [state, setState] = useState(null);
   async function upload(file) {
@@ -796,7 +793,7 @@ function MyShop({ products, setProducts, shop, setShop, locked }) {
       <section className="ws-card">
         <h2>Logo and banner</h2>
         <p className="muted">PNG, JPG or WebP, up to 2 MB each.{!shop && ' Save your shop details first.'}</p>
-        <div className="form-grid" style={{ gridTemplateColumns: '180px 1fr' }}>
+        <div className="rgrid form-grid" style={{ gridTemplateColumns: '180px 1fr' }}>
           <ImagePick kind="logo" url={shop && shop.logoUrl} onUploaded={setShop} disabled={!shop} />
           <ImagePick kind="banner" url={shop && shop.bannerUrl} onUploaded={setShop} disabled={!shop} />
         </div>
@@ -818,7 +815,6 @@ function MyShop({ products, setProducts, shop, setShop, locked }) {
   );
 }
 
-/* =================== page =================== */
 export default function SellerHome() {
   const { me } = useAuth();
   const [params] = useSearchParams();

@@ -41,7 +41,6 @@ const requireApprovedShop = wrap(async (req, _res, next) => {
   return next();
 });
 
-/* ---------- public storefront ---------- */
 r.get('/catalog/categories', wrap(async (_req, res) => {
   res.json({ categories: await catalogService.listCategories() });
 }));
@@ -72,7 +71,6 @@ r.get('/shops/:slug', wrap(async (req, res) => {
   res.json(await catalogService.getPublicShop(req.params.slug));
 }));
 
-/* ---------- seller ---------- */
 r.get('/seller/products', requireUser, guard('product', 'create'), wrap(async (req, res) => {
   res.json({ products: await catalogService.listSellerProducts(req.user.id) });
 }));
@@ -146,7 +144,6 @@ r.get('/seller/products/:id/stats', requireUser, guard('product', 'update', owne
   res.json({ product: req.product, sales: SALES_PENDING });
 }));
 
-/** Seller orders, payments, and sales analytics (strictly scoped to caller's seller_id). */
 r.get('/seller/orders', requireUser, guard('product', 'create'), wrap(async (req, res) => {
   res.json({ orders: await catalogService.getSellerOrders(req.user.id) });
 }));
@@ -159,7 +156,6 @@ r.get('/seller/analytics', requireUser, guard('product', 'create'), wrap(async (
   res.json(await catalogService.getSellerAnalytics(req.user.id));
 }));
 
-/* ---------- staff / admin ---------- */
 r.get('/products/pending-approval', requireUser, guard('stock', 'update'), wrap(async (_req, res) => {
   res.json({ products: await catalogService.listPendingProducts() });
 }));
@@ -190,7 +186,6 @@ r.patch('/ops/stock/:id', requireUser, guard('stock', 'update'), wrap(async (req
   res.json({ product: await catalogService.correctOpsStock(req.params.id, req.body.stock) });
 }));
 
-/* ---------- warehouse logistics intake from sellers (stock:read, stock:update) ---------- */
 r.get('/ops/intake', requireUser, guard('stock', 'read'), wrap(async (_req, res) => {
   const shipments = await data.intake.list();
   res.json({ shipments });
@@ -291,7 +286,6 @@ r.post('/ops/orders/:id/issue', requireUser, guard('order', 'update_status'), wr
   res.json({ ok: true, order });
 }));
 
-/* ---------- customer orders, timeline, cancel, refund (order:read_own, order:cancel_own, refund:request_own) ---------- */
 r.get('/customer/orders', requireUser, guard('order', 'read_own'), wrap(async (req, res) => {
   const orders = await data.orders.byCustomerId(req.user.id);
   res.json({ orders });
@@ -324,7 +318,6 @@ r.post('/customer/orders/:id/refund', requireUser, guard('refund', 'request_own'
   if (existing.status !== ORDER_STATUS.DELIVERED) {
     throw new HttpError(409, 'INVALID_REFUND_STATE', 'Returns and refunds can only be requested after the order has been delivered to your address.');
   }
-  // Create the actual refund row Finance reviews (before, only a history note was written and Finance never saw it).
   const created = await data.finance.requestRefund({ orderId: id, customerId: req.user.id, reason });
   if (created.error === 'DUPLICATE_REFUND') throw new HttpError(409, 'DUPLICATE_REFUND', 'A refund for this order is already in progress.');
   if (created.error === 'NO_PAID_TX') throw new HttpError(409, 'NO_PAID_TX', 'This order has no successful payment to refund.');
@@ -333,7 +326,6 @@ r.post('/customer/orders/:id/refund', requireUser, guard('refund', 'request_own'
   res.json({ ok: true, order, refundId: created.id });
 }));
 
-/* ---------- finance & multi-role refund/report routes ---------- */
 r.get('/ops/refunds', requireUser, guard('refund', 'approve'), wrap(async (_req, res) => {
   res.json({ refunds: await data.finance.listRefunds() });
 }));
@@ -382,7 +374,6 @@ r.get('/ops/reports', requireUser, guard('report', 'read'), wrap(async (_req, re
   res.json(await data.finance.reports());
 }));
 
-/** Customer-scoped read-only payment & refund endpoints (enforces customer_id === req.user.id). */
 r.get('/my/payments', requireUser, guard('payment', 'read_own'), wrap(async (req, res) => {
   res.json({ payments: await data.finance.myPayments(req.user.id) });
 }));

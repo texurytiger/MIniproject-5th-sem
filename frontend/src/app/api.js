@@ -26,7 +26,7 @@ export class ApiError extends Error {
 export const tokenStore = {
   get: () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } },
   set: (t) => { try { localStorage.setItem(TOKEN_KEY, t); } catch { /* private mode */ } },
-  clear: () => { try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ } },
+  clear: () => { try { localStorage.removeItem(TOKEN_KEY); } catch { } },
 };
 
 const OUR_FAULT = 'Something went wrong on our side, not with your details. Please try again in a minute.';
@@ -121,7 +121,7 @@ export async function rawCall(method, path, { body, token } = {}) {
   try {
     const res = await fetch(`/api${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
     let data = {};
-    try { data = await res.json(); } catch { /* empty */ }
+    try { data = await res.json(); } catch { }
     return { status: res.status, data };
   } catch {
     return { status: 0, data: { message: 'server not reachable' } };

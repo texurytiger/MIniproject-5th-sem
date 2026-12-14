@@ -18,7 +18,7 @@ async function call(method, path, { body, token } = {}) {
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   let data = {};
-  try { data = await res.json(); } catch { /* 204 */ }
+  try { data = await res.json(); } catch { }
   return { status: res.status, data };
 }
 const tok = async (email, role, portal = 'staff') => (await call('POST', '/auth/login', { body: { email, password: PW, portal, role } })).data.token;

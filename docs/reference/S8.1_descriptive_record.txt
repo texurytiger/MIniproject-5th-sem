@@ -1,0 +1,15 @@
+S8.1 Discrepancy and related test IDs
+
+While testing, we found 5 important places where the system did not do what we expected. Each one is linked to the test that found it or now checks it.
+
+1. Price filter (TC-BG-03): if the minimum price was higher than the maximum, the site still searched instead of showing an error. We added a check, and now it is refused.
+
+2. Large requests and odd search text (TC-E4-04, TC-E3-05): a very large request or strange symbols in the search box made the server crash with error 500. Now a large request gets a clear "too large" error, and strange symbols are treated as normal text.
+
+3. Account lockout (e1.test.js lockout tests): after 5 wrong passwords the account was locked, so an attacker could lock the real owner out. Now the lock only applies to new devices, and the owner can still sign in from their usual browser.
+
+4. Cancel and refund (TC-OP-04, TC-OP-06): when a customer pressed cancel or asked for a refund, the server gave error 500 because a code function was missing. We added the function, and both work now.
+
+5. Full test run (TC-E3-03, e2-unit Part B.2): the full test run never finished. Two tests left database connections open. We closed them properly, and the run finished again.
+
+All 5 are fixed. After the fixes, the full test run passed 108 out of 108 tests (30 Nov 2026).

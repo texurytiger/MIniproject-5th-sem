@@ -5,10 +5,6 @@ import ProductArt from '../ProductArt';
 import { cart, MAX_QTY, rupees, useCart } from '../cart';
 import { QtyStepper } from '../components';
 
-/**
- * Cart. Checkout needs order:create (E1). Placing the order itself is E2 + E3 work in Sprint 2,
- * so the button explains that instead of pretending to take payment.
- */
 export default function CartPage() {
   const { me, can, loading } = useAuth();
   const { items, count, total } = useCart();

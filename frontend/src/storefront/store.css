@@ -173,7 +173,7 @@ body { -webkit-font-smoothing: antialiased; }
 .filters button { background: none; border: 0; text-align: left; padding: 4px 0; font: inherit; color: var(--ink-2); cursor: pointer; }
 .filters button:hover { color: var(--ink); text-decoration: underline; }
 .filters button.on { font-weight: 600; color: var(--ink); }
-.results { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.results { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 16px; }
 .results .pcard { background: #FEFCF8; padding: 12px; border: 1px solid transparent; }
 .results .pcard:hover { border-color: var(--line); }
 .no-results { background: #FEFCF8; padding: 40px; text-align: center; display: flex; flex-direction: column; gap: 8px; }
@@ -215,7 +215,7 @@ body { -webkit-font-smoothing: antialiased; }
 /* ---------- account ---------- */
 .account { max-width: 1060px; display: flex; flex-direction: column; gap: 22px; }
 .account > h1 { font-size: var(--t-36); font-weight: 500; }
-.acc-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.acc-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 14px; }
 .acc-tile { display: flex; gap: 14px; align-items: flex-start; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: #FEFCF8; text-decoration: none; transition: background .15s; }
 .acc-tile:hover { background: #F4EEE6; }
 .acc-tile svg { width: 34px; height: 34px; flex: none; stroke-width: 1.4; }
@@ -245,7 +245,7 @@ body { -webkit-font-smoothing: antialiased; }
 .access-card { background: #FEFCF8; border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
 .perm-box { background: #F4EEE6; }
 .perm-box em { display: block; font-style: normal; font-family: var(--sans); color: var(--warn); font-size: 11px; }
-.account .perm-groups { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.account .perm-groups { grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
 .account .perm-box li { align-items: flex-start; }
 .account .perm-box .from { white-space: nowrap; }
 

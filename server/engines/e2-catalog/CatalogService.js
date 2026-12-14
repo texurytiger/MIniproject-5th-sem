@@ -58,10 +58,6 @@ function readCategory(body, cats) {
   return { name, parentId };
 }
 
-/**
- * E2 OOP Catalog, Shop & Fulfillment domain service.
- * Owns validation, category tree integrity, product lifecycle, and seller analytics scoping.
- */
 class CatalogService {
   constructor({ store = defaultData } = {}) {
     this.store = store;

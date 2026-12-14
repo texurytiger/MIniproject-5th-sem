@@ -1,0 +1,15 @@
+S8.4 Correction and design revisions
+
+For each problem we made a fix and added a simple rule, so the same kind of mistake does not happen again.
+
+1. Price filter (TC-BG-03): the server now compares the two prices. If the minimum is higher than the maximum, it answers with error 400 and a clear message. Rule: when two fields depend on each other, check them together.
+
+2. Big requests and odd search text (TC-E3-05, TC-E4-04): special symbols are now removed from search text before searching, and requests over 100 KB get a "too large" error (413). Rule: never pass user text straight into a database search, and always limit request size.
+
+3. Account lockout (e1.test.js lockout tests): too many wrong passwords from one network now blocks that network (30 in 15 minutes). The account lock only applies to new devices, so the owner's usual browser still gets in. Rule: a security lock must stop the attacker without blocking the real user.
+
+4. Cancel and refund (TC-OP-04, TC-OP-06): we added the missing function. It finds an order only if it belongs to that customer. Rule: every new page or button gets a test that actually uses it.
+
+5. Full test run (TC-E3-03, e2-unit Part B.2): TC-E3-03 now uses test data that only the rule being tested can refuse, and both tests always close their database connections. Every test also has a 60-second time limit. Rule: tests must clean up after themselves, even when they fail, and must never wait forever.
+
+All fixes are in the project code and were merged into the main version on GitHub.

@@ -1,0 +1,15 @@
+S8.5 Before and after verification
+
+We checked every fix by running its test again and comparing the result with before.
+
+1. Price filter (TC-BG-03): before, the search ran and showed results. After, it is refused with error 400 and a clear message. Test passes.
+
+2. Big requests and odd search text (TC-E4-04, TC-E3-05): before, the server crashed with error 500. After, a big request gets a "too large" error (413), and searching for ' OR 1=1 -- returns 0 products without a crash. Both tests pass.
+
+3. Account lockout (e1.test.js lockout tests): before, the real owner was locked out along with the attacker. After, the attacker is locked (error 429), and the owner can still sign in from their usual browser. Tests pass.
+
+4. Cancel and refund (TC-OP-04, TC-OP-06): before, both gave error 500. After, cancel works and the stock goes back, and a refund request reaches Finance. Both tests pass.
+
+5. Full test run (TC-E3-03, e2-unit Part B.2): before, the run never finished (it was stopped after 400 seconds, and again after 590 seconds). After, it finishes and shows the result. Both tests pass.
+
+Overall: before the fixes the full test run gave no result. Right after the fixes it passed 93 out of 93 tests, and later the same day, with more tests added, it passed 108 out of 108 (30 Nov 2026, on a separate test database).

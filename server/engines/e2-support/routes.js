@@ -31,7 +31,6 @@ const readBody = (v, body, field = 'body') => {
   return text;
 };
 
-/* ---------- customer ---------- */
 const ownerOfTicket = async (req) => {
   const ticket = await data.tickets.byId(toInt(req.params.id));
   if (!ticket) throw new HttpError(404, 'NOT_FOUND', 'Ticket not found.');
@@ -70,7 +69,6 @@ r.post('/my/tickets/:id/messages', requireUser, guard('ticket', 'read_own', owne
   res.status(201).json({ ticket: await data.tickets.byId(req.ticket.id) });
 }));
 
-/* ---------- support ---------- */
 r.get('/support/tickets', requireUser, guard('ticket', 'read'), wrap(async (req, res) => {
   const status = ['OPEN', 'RESOLVED'].includes(req.query.status) ? req.query.status : null;
   res.json({ tickets: await data.tickets.list({ status }) });
