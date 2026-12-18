@@ -279,3 +279,84 @@ select.compact, input.compact { padding: 6px 10px; border-radius: 8px; font-size
 .page-head .lead { font-size: var(--t-14); }
 .tree-row.active { background: var(--accent-soft); color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
 .brand-mark svg { stroke: #312219 !important; }
+
+@keyframes consoleFadeSlide {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes consoleScaleIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.card,
+.stat-card,
+.panel,
+.table-wrap {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+  animation: consoleFadeSlide 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card:hover,
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(49, 34, 25, 0.08);
+}
+
+.btn,
+button,
+.nav-item,
+.tree-row,
+.tab-btn {
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+}
+
+.btn:active,
+button:active {
+  transform: scale(0.97);
+}
+
+.nav-item:hover,
+.tree-row:hover {
+  transform: translateX(2px);
+}
+
+.modal,
+.dialog,
+.drawer {
+  animation: consoleScaleIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+tbody tr {
+  transition: background-color 0.16s ease;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent, #a85527);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .stat-card,
+  .panel,
+  .table-wrap,
+  .btn,
+  button,
+  .nav-item,
+  .tree-row,
+  .tab-btn,
+  .modal,
+  .dialog,
+  .drawer,
+  tbody tr {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
