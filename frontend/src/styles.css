@@ -341,6 +341,56 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
+.hero,
+.verdict,
+.perm-box,
+.perm-group,
+.alert {
+  animation: consoleFadeSlide 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease;
+}
+
+.perm-box:hover,
+.perm-group:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(49, 34, 25, 0.07);
+}
+
+.badge,
+.chip {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.badge:hover,
+.chip:hover {
+  transform: translateY(-1px);
+}
+
+.preset {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.2s ease, background-color 0.18s ease;
+}
+
+.preset:hover {
+  transform: translateX(3px);
+  box-shadow: 0 6px 14px rgba(49, 34, 25, 0.08);
+}
+
+.preset:active {
+  transform: scale(0.99);
+}
+
+.check {
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.check:hover {
+  transform: translateX(2px);
+}
+
+.table tbody tr td {
+  transition: background-color 0.16s ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card,
   .stat-card,
@@ -354,7 +404,16 @@ a:focus-visible {
   .modal,
   .dialog,
   .drawer,
-  tbody tr {
+  tbody tr,
+  .hero,
+  .verdict,
+  .perm-box,
+  .perm-group,
+  .alert,
+  .badge,
+  .chip,
+  .preset,
+  .check {
     animation: none !important;
     transition: none !important;
     transform: none !important;
