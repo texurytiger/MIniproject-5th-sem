@@ -608,6 +608,98 @@ html { scroll-behavior: smooth; }
   animation: vendoraSlideDown 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.pcard {
+  animation: vendoraFadeUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+}
+
+.pcard:nth-child(2) { animation-delay: 0.03s; }
+.pcard:nth-child(3) { animation-delay: 0.06s; }
+.pcard:nth-child(4) { animation-delay: 0.09s; }
+.pcard:nth-child(5) { animation-delay: 0.12s; }
+.pcard:nth-child(6) { animation-delay: 0.15s; }
+
+.results .pcard:hover,
+.shelf-row .pcard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px -14px rgba(49, 34, 25, 0.25);
+}
+
+.shelf-btn {
+  transition: opacity 0.22s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
+.shelf-btn:hover {
+  transform: scale(1.08);
+  box-shadow: 0 10px 22px rgba(49, 34, 25, 0.18);
+}
+
+.shelf-btn:active {
+  transform: scale(0.94);
+}
+
+.pdp-img,
+.pdp-info,
+.cart-list,
+.cart-box,
+.search-bar,
+.did-you-mean,
+.orders-empty,
+.auth-box {
+  animation: vendoraFadeUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pdp-img svg,
+.pdp-img img,
+.cart-img svg,
+.cart-img img {
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pdp-img:hover svg,
+.pdp-img:hover img {
+  transform: scale(1.025);
+}
+
+.acc-tile {
+  animation: vendoraFadeUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: background-color 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease;
+}
+
+.acc-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -14px rgba(49, 34, 25, 0.24);
+}
+
+.sec-row {
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.sec-row:hover {
+  background-color: #FAF6F0;
+}
+
+.filters button,
+.crumbs a {
+  transition: color 0.16s ease, transform 0.16s ease;
+}
+
+.filters button:hover {
+  transform: translateX(3px);
+}
+
+.sort select,
+.qty select,
+.cart-ctl select {
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.sort select:focus,
+.qty select:focus,
+.cart-ctl select:focus {
+  box-shadow: 0 0 0 3px rgba(168, 85, 39, 0.16);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
