@@ -196,7 +196,7 @@ export default function ProductPage() {
   };
 
   if (error) return <div className="store-page"><div className="denied"><h1>{error}</h1><Link className="btn" to="/">Back to the homepage</Link></div></div>;
-  if (!p) return <div className="store-page"><div className="center muted">Loading…</div></div>;
+  if (!p) return <div className="store-page"><div className="center muted">Loading...</div></div>;
 
   const sold = p.status === 'SOLD_OUT' || p.stock === 0;
   const inCart = (items.find((i) => i.id === p.id) || {}).qty || 0;
@@ -406,7 +406,7 @@ export default function ProductPage() {
                         aria-checked={myRating === star}
                         role="radio"
                       >
-                        ★
+                        *
                       </button>
                     );
                   })}
@@ -441,7 +441,7 @@ export default function ProductPage() {
 
               <div className="rev-form-actions">
                 <button type="submit" className="btn primary" disabled={submitting}>
-                  {submitting ? 'Saving…' : hasExistingReview ? 'Update review' : 'Submit review'}
+                  {submitting ? 'Saving...' : hasExistingReview ? 'Update review' : 'Submit review'}
                 </button>
                 <button type="button" className="btn" onClick={() => setFormOpen(false)}>Cancel</button>
               </div>
@@ -477,7 +477,7 @@ export default function ProductPage() {
           </div>
 
           {reviewsLoading ? (
-            <div className="rev-empty muted">Loading reviews…</div>
+            <div className="rev-empty muted">Loading reviews...</div>
           ) : reviewData.reviews.length === 0 ? (
             <div className="rev-empty">
               <p className="muted">
@@ -519,7 +519,7 @@ export default function ProductPage() {
                       onClick={() => handleHelpful(r.id)}
                       disabled={r.viewerVotedHelpful}
                     >
-                      {r.viewerVotedHelpful ? 'Helpful ✓' : 'Helpful'} ({r.helpfulCount})
+                      {r.viewerVotedHelpful ? 'Helpful (Voted)' : 'Helpful'} ({r.helpfulCount})
                     </button>
                   </div>
                 </article>

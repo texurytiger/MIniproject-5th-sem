@@ -7,12 +7,11 @@ import { ProductCard, buildTree } from '../components';
 const SORTS = { featured: 'Featured', price_asc: 'Price: low to high', price_desc: 'Price: high to low', rating: 'Avg. customer review', newest: 'Newest' };
 const PRICE_STEPS = [
   { label: 'Under Rs. 2k', max: 2000 },
-  { label: 'Rs. 2k – 10k', min: 2000, max: 10000 },
-  { label: 'Rs. 10k – 30k', min: 10000, max: 30000 },
+  { label: 'Rs. 2k - 10k', min: 2000, max: 10000 },
+  { label: 'Rs. 10k - 30k', min: 10000, max: 30000 },
   { label: 'Over Rs. 30k', min: 30000 },
 ];
 
-/** Custom min–max price (rupees). Applies on "Go" or Enter; a band chip or Clear resets it. */
 function PriceRange({ minPrice, maxPrice, range, onApply }) {
   const [lo, setLo] = useState(minPrice);
   const [hi, setHi] = useState(maxPrice);
@@ -21,9 +20,9 @@ function PriceRange({ minPrice, maxPrice, range, onApply }) {
   const apply = (e) => { e.preventDefault(); if (!bad) onApply({ minPrice: lo === '' ? '' : String(Math.max(0, Math.round(lo))), maxPrice: hi === '' ? '' : String(Math.max(0, Math.round(hi))) }); };
   return (
     <form className="fp-range" onSubmit={apply}>
-      <label><span>Min ₹</span><input type="number" min="0" inputMode="numeric" placeholder={range ? String(range.min) : '0'} value={lo} onChange={(e) => setLo(e.target.value)} aria-label="Minimum price" /></label>
-      <span className="fp-dash">–</span>
-      <label><span>Max ₹</span><input type="number" min="0" inputMode="numeric" placeholder={range ? String(range.max) : 'Any'} value={hi} onChange={(e) => setHi(e.target.value)} aria-label="Maximum price" /></label>
+      <label><span>Min Rs.</span><input type="number" min="0" inputMode="numeric" placeholder={range ? String(range.min) : '0'} value={lo} onChange={(e) => setLo(e.target.value)} aria-label="Minimum price" /></label>
+      <span className="fp-dash">-</span>
+      <label><span>Max Rs.</span><input type="number" min="0" inputMode="numeric" placeholder={range ? String(range.max) : 'Any'} value={hi} onChange={(e) => setHi(e.target.value)} aria-label="Maximum price" /></label>
       <button type="submit" disabled={bad}>Go</button>
       {bad && <small className="fp-err">Min must be less than max.</small>}
     </form>
@@ -66,7 +65,7 @@ export default function SearchPage() {
     <div className="store-page search">
       <div className="search-bar">
         <span>
-          {data ? <>{shown.length} result{shown.length === 1 ? '' : 's'}</> : 'Searching…'}
+          {data ? <>{shown.length} result{shown.length === 1 ? '' : 's'}</> : 'Searching...'}
           {(data && data.correctedQuery) ? <> for <b>"{data.correctedQuery}"</b></> : q ? <> for <b>"{q}"</b></> : null}
           {cat && <> in <b>{cat.name}</b></>}
         </span>
@@ -110,12 +109,12 @@ export default function SearchPage() {
             ))}
           </div>
           <PriceRange minPrice={minPrice} maxPrice={maxPrice} range={data && data.priceRange} onApply={set} />
-          {(minPrice || maxPrice) && !PRICE_STEPS.some(priceOn) && <p className="fp-note">Showing {minPrice ? `Rs. ${Number(minPrice).toLocaleString('en-IN')}` : 'Rs. 0'} – {maxPrice ? `Rs. ${Number(maxPrice).toLocaleString('en-IN')}` : 'any price'}</p>}
-          {data && data.priceRange && <p className="fp-note">Prices in store: Rs. {data.priceRange.min.toLocaleString('en-IN')} – Rs. {data.priceRange.max.toLocaleString('en-IN')}</p>}
+          {(minPrice || maxPrice) && !PRICE_STEPS.some(priceOn) && <p className="fp-note">Showing {minPrice ? `Rs. ${Number(minPrice).toLocaleString('en-IN')}` : 'Rs. 0'} - {maxPrice ? `Rs. ${Number(maxPrice).toLocaleString('en-IN')}` : 'any price'}</p>}
+          {data && data.priceRange && <p className="fp-note">Prices in store: Rs. {data.priceRange.min.toLocaleString('en-IN')} - Rs. {data.priceRange.max.toLocaleString('en-IN')}</p>}
 
           <h4>Customer review</h4>
           <div className="fp-chips">
-            {[['4', '4★ & up'], ['3', '3★ & up'], ['', 'Any rating']].map(([v, label]) => (
+            {[['4', '4+ stars'], ['3', '3+ stars'], ['', 'Any rating']].map(([v, label]) => (
               <button key={label} className={minRating === v ? 'on' : ''} onClick={() => set({ minRating: v })}>{label}</button>
             ))}
           </div>

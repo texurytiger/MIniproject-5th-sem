@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import AuthShell from './AuthShell';
-import { useAuth, homeFor } from '../../../app/AuthContext';
+import { useAuth } from '../../../app/AuthContext';
 import Icon from '../../../app/Icons';
 import { Wordmark } from '../../../storefront/StoreLayout';
 import { DEMO_PW, DemoAccounts, FieldError, PasswordInput, SignInError, useSignIn, AlreadySignedIn } from './shared';
 import { BRAND } from '../../../config';
 
-/** FR-02 admin console sign-in (portal admin): only ADMIN accounts get through. */
+// Admin sign-in (only ADMIN accounts allowed)
 export default function AdminLogin() {
   const { me, notice } = useAuth();
   const { signIn, busy, error, fieldErr, setFieldErr, clearField } = useSignIn('admin');
@@ -30,12 +30,12 @@ export default function AdminLogin() {
             <label htmlFor="pw">Password</label>
             <PasswordInput id="pw" value={password} onChange={(e) => { setPassword(e.target.value); clearField('password'); }} invalid={!!fieldErr.password} />
             <FieldError>{fieldErr.password}</FieldError>
-            <button className="btn light block lg" disabled={busy}>{busy ? 'Verifying…' : 'Sign in'}</button>
+            <button className="btn light block lg" disabled={busy}>{busy ? 'Verifying...' : 'Sign in'}</button>
           </form>
           <p className="ad-legal">Restricted system. Only administrator accounts are accepted; every attempt is recorded with its time and IP address.</p>
           <DemoAccounts dark accounts={[['admin@team3.test', 'Admin'], ['finance@team3.test', 'Finance (refused)']]} onPick={(em) => { setEmail(em); setPassword(DEMO_PW); }} />
         </div>
-        <Link to="/" className="ad-back">← Back to {BRAND.name}</Link>
+        <Link to="/" className="ad-back">Back to {BRAND.name}</Link>
       </div>
     </div>
   );

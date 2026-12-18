@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
-import { useAuth, homeFor } from '../../../app/AuthContext';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../../app/AuthContext';
 import { DEMO_PW, DemoAccounts, FieldError, PasswordInput, SignInError, useSignIn, AlreadySignedIn } from './shared';
 import AuthShell from './AuthShell';
-import { BRAND } from '../../../config';
 
-/** FR-02 Seller Central sign-in (portal staff, role SELLER), in the BAGUETTE sign-in card. */
+// Seller Central sign-in
 export default function SellerLogin() {
   const { me } = useAuth();
   const { signIn, busy, error, fieldErr, setFieldErr, clearField } = useSignIn('staff', 'SELLER');
@@ -27,7 +26,7 @@ export default function SellerLogin() {
       title="Seller Central"
       sub="Run your shop: listings, stock, your shop page and how it is doing."
       headline={['Your shop,', 'our', 'customers']}
-      foot={<>New seller? <Link to="/seller/register">Create a seller account</Link> · Shopping instead? <Link to="/login">Customer sign-in</Link></>}
+      foot={<>New seller? <Link to="/seller/register">Create a seller account</Link> | Shopping instead? <Link to="/login">Customer sign-in</Link></>}
     >
       <SignInError error={error} />
       <form onSubmit={submit} noValidate className="bg-auth-form">
@@ -37,7 +36,7 @@ export default function SellerLogin() {
         <label htmlFor="pw">Password</label>
         <PasswordInput id="pw" value={password} onChange={(e) => { setPassword(e.target.value); clearField('password'); }} invalid={!!fieldErr.password} />
         <FieldError>{fieldErr.password}</FieldError>
-        <div className="bg-auth-submit"><button className="bg-btn cream" disabled={busy}>{busy ? 'Signing in…' : 'Sign in to Seller Central'}</button></div>
+        <div className="bg-auth-submit"><button className="bg-btn cream" disabled={busy}>{busy ? 'Signing in...' : 'Sign in to Seller Central'}</button></div>
       </form>
       <DemoAccounts
         dark

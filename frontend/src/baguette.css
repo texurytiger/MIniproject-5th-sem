@@ -1,11 +1,9 @@
-/* BAGUETTE redesign (Canva). Loaded after styles.css and store.css, so these rules win.
-   Palette: page #FEFCF8 · cream #EDE6DE · tan #ECCEAA · brown #312219 / #332219 · charcoal #3B3733.
-   Type: headings Glacial Indifference (fallback Montserrat), body Helvetica Now (fallback Helvetica Neue / Arial). */
+/* Baguette storefront theme */
 
 body { font-family: var(--sans); }
 h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 
-/* ---------- logo ---------- */
+/* logo and buttons */
 .bg-logo {
   font-family: var(--display);
   font-weight: 800;
@@ -19,7 +17,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .wordmark-bg { display: inline-flex; align-items: baseline; gap: 10px; }
 .wordmark-bg small { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
 
-/* ---------- buttons ---------- */
 .bg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 26px; border-radius: 4px;
   font: 600 14px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; cursor: pointer;
   border: 1.5px solid transparent; transition: background .15s, color .15s, border-color .15s; white-space: nowrap; }
@@ -37,14 +34,10 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .btn.primary { background: var(--brown); border-color: var(--brown); color: var(--cream); }
 .btn.primary:hover { background: #1F150F; border-color: #1F150F; }
 
-/* ---------- top strip ---------- */
 .bg-store .strip { background: var(--brown); color: #E2D2BE; }
 .bg-store .strip-msg svg { color: var(--tan); }
 
-/* ---------- pill navigation ---------- */
-/* The page wrapper is a flex column, where an absolute child ignores the strip above it and starts at the very top
-   (the pill then sat inside the strip). The zero-height anchor sits right under the strip, so the pill starts below it
-   and still floats over the hero. */
+/* navbar */
 .nav-anchor { position: relative; height: 0; z-index: 30; }
 .nav-over { position: absolute; top: 0; left: 0; right: 0; z-index: 30; padding: 22px 24px 0; pointer-events: none; }
 .nav-over .pill { pointer-events: auto; }
@@ -94,19 +87,15 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .acct-pop .acct-who span { font-size: 12.5px; color: var(--muted); }
 .acct-pop .acct-signin { display: flex; flex-direction: column; gap: 8px; padding: 2px 4px 12px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
 
-/* ---------- hero ---------- */
-/* Photo is 1342x600 (ratio 2.2367). --hh is the hero height; the stage is at least as wide as the screen
-   and at least --hh tall, keeps the photo's ratio, and hugs the bottom-right corner so the laptop stays visible. */
+/* hero */
 .bg-hero { --ar: 2.2367; --hh: clamp(660px, calc(100vw / 2.2367), 94vh); position: relative; height: var(--hh); overflow: hidden;
   background: #CDBBA8; display: flex; align-items: center; }
 .bg-hero-media { position: absolute; inset: 0; overflow: hidden; }
 .bg-hero-stage { position: absolute; right: 0; bottom: 0; width: max(100%, calc(var(--hh) * var(--ar))); aspect-ratio: 1342 / 600; container-type: inline-size; }
 .bg-hero-stage img { display: block; width: 100%; height: 100%; }
-/* the laptop's bezel starts at 55.8% of the photo's width: the panel stops 40px before it */
 .bg-hero-panel { position: relative; z-index: 1; margin-top: 96px; width: calc(100% - 0.442 * max(100%, calc(var(--hh) * var(--ar))) - 40px); max-width: 1500px;
   background: rgba(29, 24, 22, .84); color: #FEFCF8; padding: 40px 44px 36px max(24px, calc((100vw - 1360px) / 2 + 40px));
   display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
-/* lock-screen clock: the screen glass runs 56.6%–91% across and starts 36% down the photo */
 .laptop-clock { position: absolute; left: 56.56%; width: 34.43%; top: 38.6%; display: flex; flex-direction: column; align-items: center; pointer-events: none;
   color: rgba(255, 255, 255, .93); font-family: -apple-system, "SF Pro Display", "Helvetica Now Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
   text-shadow: 0 1px 12px rgba(40, 30, 60, .25); }
@@ -118,7 +107,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .bg-hero .bg-btn.cream { padding: 18px 64px; font-size: 18px; letter-spacing: .02em; margin-top: 6px; }
 .bg-hero-handle { margin-top: 18px; font-size: 14px; letter-spacing: .06em; color: #E2D2BE; }
 
-/* ---------- curated band ---------- */
 .bg-curated {
   background: var(--brown) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='40'%3E%3Cpath d='M0 20 Q100 14 200 20 T400 20' stroke='%23ffffff' stroke-opacity='.03' fill='none' stroke-width='6'/%3E%3C/svg%3E");
   color: #FEFCF8;
@@ -143,13 +131,12 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .bg-curated-txt b { font-weight: 500; }
 .bg-curated-item .bag-btn { color: var(--tan); border-color: transparent; }
 
-/* ---------- product picture (photo or drawing) ---------- */
 .art.photo, .photo { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1 / 1; background: var(--cream); }
 .photo img { width: 84%; height: 84%; object-fit: contain; display: block; transition: transform .35s ease; }
 .bg-curated-img .photo { aspect-ratio: auto; height: 100%; }
 .bg-curated-img .photo img { width: auto; height: 86%; }
 
-/* ---------- product cards ---------- */
+/* product cards */
 .pcard-img { position: relative; border-radius: 0; background: var(--cream); }
 .pcard:hover .pcard-img img { transform: scale(1.05); }
 .pcard-tag { position: absolute; top: 10px; left: 10px; background: var(--brown); color: var(--cream); font-size: 11px; letter-spacing: .08em;
@@ -167,13 +154,11 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .stars-bar span { background: #B8862F; }
 .price-now { font-family: var(--display); font-weight: 700; }
 
-/* ---------- categories ---------- */
 .cat-art { background: var(--cream); border-radius: 18px; }
 .cat-art .photo { border-radius: 18px; }
 .cat-empty { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; font: 700 54px var(--display); color: var(--line-2); }
 .cat-tile b { font-family: var(--display); font-weight: 700; }
 
-/* ---------- bands ---------- */
 .band { background: var(--brown); border-radius: 0; }
 .band h3, .seller-band h3 { font-family: var(--display); font-weight: 700; }
 .seller-band { background: #fff; border-radius: 0; }
@@ -183,7 +168,7 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .bg-ft .bg-logo { color: #FEFCF8; font-size: 34px; }
 .ft-handle { display: block; font-size: 12.5px; letter-spacing: .08em; color: var(--tan); margin: 6px 0 10px; }
 
-/* ---------- search page (kept layout, Canva filter panel) ---------- */
+/* search page */
 .search-bar { background: #fff; border-radius: 4px; }
 .search-bar-r { display: flex; align-items: center; gap: 12px; }
 .filters-toggle { display: none; }
@@ -204,7 +189,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .fp-sub > span { display: block; font-size: 11.5px; color: #E2D2BE; margin-bottom: 6px; letter-spacing: .03em; }
 .fp-note { font-size: 11.5px; color: #E2D2BE; margin: 9px 0 0; }
 
-/* ---------- product page ---------- */
 .pdp { background: #fff; }
 .pdp-img { background: var(--cream); }
 .pdp-info h1 { font-family: var(--display); text-transform: uppercase; font-weight: 800; }
@@ -213,7 +197,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
   font-size: 12px; text-decoration: none; border: 1px solid var(--line-2); }
 .cat-chip:hover { border-color: var(--brown); }
 
-/* ---------- public shop page ---------- */
 .shop-page { padding-top: 0; }
 .shop-hero { min-height: 260px; background: var(--brown) center / cover no-repeat; display: flex; align-items: flex-end; padding: 28px 32px; position: relative; margin-top: -40px; border-radius: 0 0 18px 18px; }
 .shop-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(31, 21, 15, .7)); border-radius: inherit; }
@@ -231,12 +214,12 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .shop-policy h3 { display: flex; align-items: center; gap: 8px; font-size: 17px; margin-bottom: 6px; }
 .shop-policy svg { width: 18px; height: 18px; }
 
-/* ---------- sign-in (Canva "Login & register" card) ---------- */
+/* auth pages */
 .bg-auth { min-height: 100vh; background: linear-gradient(90deg, rgba(31,21,15,.55), rgba(31,21,15,.15)), #8A6446 url(/img/hero-room.jpg) center / cover no-repeat; display: flex; flex-direction: column; }
 .bg-auth .nav-over { position: static; padding: 22px 24px 0; }
 .bg-auth-body { flex: 1; max-width: 1400px; width: 100%; margin: 0 auto; display: grid; grid-template-columns: 1fr minmax(380px, 640px); gap: 40px; align-items: center; padding: 30px 24px 50px; }
 .bg-auth-hero { color: #FEFCF8; text-shadow: 0 2px 18px rgba(31, 21, 15, .35); }
-.bg-auth-body > * { min-width: 0; }   /* a long headline word must not widen the grid */
+.bg-auth-body > * { min-width: 0; }
 .bg-auth-hero h1 { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: clamp(30px, 6vw, 96px); line-height: 1.02; overflow-wrap: break-word; }
 .bg-auth-hero span { display: block; margin-top: 18px; letter-spacing: .06em; font-size: 15px; }
 .bg-auth-card { background: rgba(51, 34, 25, .9); color: #FEFCF8; border-radius: 28px; padding: 42px 52px 40px; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .6); }
@@ -249,7 +232,7 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .bg-auth-card .bg-btn.cream { border-radius: 999px; padding: 16px 60px; font-size: 18px; letter-spacing: .02em; }
 .bg-auth-card .bg-card-foot { text-align: center; color: #E2D2BE; font-size: 14px; margin-top: 18px; }
 
-/* ---------- workspace shell (seller / ops / admin, Canva dashboard) ---------- */
+/* workspace dashboard */
 .ws { min-height: 100vh; background: var(--bg); }
 .ws-top { background: #8A6446 url(/img/leather.jpg) center 40% / cover no-repeat; padding: 22px 24px 64px; }
 .ws-pill {
@@ -297,7 +280,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .ws-head h1 { font-family: var(--display); font-size: 28px; }
 .ws-head p { margin: 2px 0 0; color: var(--muted); }
 
-/* stat cards (Canva "Total orders / Shipped / Pending" boxes) */
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr)); gap: 14px; }
 .kpi { background: #fff; border: 1px solid #3B3733; padding: 16px 14px; text-align: center; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .kpi span { font-size: 14px; color: var(--ink-2); }
@@ -308,7 +290,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .input { padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 8px; font: inherit; background: #fff; color: var(--ink); width: 100%; }
 .input:focus { outline: none; border-color: var(--brown); }
 
-/* chart cards */
 .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .chart-card { background: #fff; border: 1px solid var(--line); padding: 18px 20px 14px; min-width: 0; }
 .chart-card.wide { grid-column: 1 / -1; }
@@ -327,7 +308,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--ink-2); margin-top: 8px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 
-/* forms in workspaces */
 .ws-card {
   background: #fff;
   border: 1px solid var(--line);
@@ -379,7 +359,7 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
   .ws-body { grid-template-columns: 1fr; }
   .ws-side { position: static; min-height: 0; }
   .bg-auth-body { grid-template-columns: 1fr; }
-  .bg-auth-hero h1 { font-size: clamp(30px, 9.5vw, 72px); }   /* one column: size by the screen, so CUSTOMERS fits at 360 px */
+  .bg-auth-hero h1 { font-size: clamp(30px, 9.5vw, 72px); }
 }
 @media (max-width: 860px) {
   .pill { grid-template-columns: auto 1fr auto; padding: 10px 16px; }
@@ -398,7 +378,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
   .ws-pill { grid-template-columns: 1fr; border-radius: 22px; }
 }
 
-/* sign-in form details inside the dark card */
 .bg-auth-form { display: flex; flex-direction: column; gap: 8px; }
 .bg-auth-form form { display: flex; flex-direction: column; gap: 8px; }
 .bg-auth-form label { margin-top: 10px; }
@@ -419,7 +398,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .bg-auth-links { color: #FEFCF8; text-shadow: 0 1px 8px rgba(0, 0, 0, .4); padding: 0 24px 20px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .bg-auth-links a { color: #FEFCF8; margin-right: 18px; }
 
-/* seller insights extras */
 .one-prod { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; margin-top: 8px; }
 .one-prod-card { background: var(--surface-2); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .one-prod-card dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13.5px; }
@@ -437,7 +415,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .ws-head .pt-search { min-width: 0; width: 220px; max-width: 100%; }
 @media (max-width: 1100px) { .one-prod { grid-template-columns: 1fr; } .one-prod-charts { grid-template-columns: 1fr; } }
 
-/* admin console + ops inside the dashboard shell */
 .ws-side .side-sec { margin-bottom: 10px; }
 .side-sec-name { display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--tan); margin: 10px 0 2px; opacity: .85; }
 .console-main .page-head, .console-main > div > .page-head { background: #fff; border: 1px solid var(--line); padding: 18px 22px; }
@@ -449,7 +426,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .ws-card .row-actions input, .ws-card .row-actions select { width: auto; max-width: 280px; }
 .pdp-img .photo img { width: 72%; height: 72%; }
 
-/* inventory thumbnails stay small */
 .inv-prod { display: flex; align-items: center; gap: 14px; }
 .inv-prod > .art { flex: 0 0 64px; width: 64px !important; height: 64px !important; border-radius: 10px; }
 .inv-prod > .art img { width: 86%; height: 86%; object-fit: contain; }
@@ -464,7 +440,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 }
 .inv-actions, td:last-child .row-actions { flex-wrap: wrap; }
 
-/* ---------- hero: tablets and phones - photo on top (laptop in view), panel underneath ---------- */
 @media (max-width: 1179px) {
   .bg-hero { height: auto; display: block; overflow: visible; background: #2B2522; }
   .bg-hero-media { position: relative; inset: auto; --mh: clamp(300px, 54vw, 540px); height: var(--mh); }
@@ -480,7 +455,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 }
 @media (min-width: 2000px) { .bg-hero-eyebrow { font-size: 24px; } .bg-hero-note { font-size: 17px; } }
 
-/* ---------- dashboards: softer cards, icon KPIs, attention list ---------- */
 .ws-head, .ws-card, .chart-card, .kpi { border-radius: 14px; border-color: var(--line); box-shadow: 0 1px 2px rgba(49, 34, 25, .04), 0 6px 18px -12px rgba(49, 34, 25, .18); }
 .ws-head { background: linear-gradient(120deg, #fff 55%, #F6EFE6); }
 .ws-hello { display: block; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #9A7A5C; margin-bottom: 4px; }
@@ -512,7 +486,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .ws-head .row-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 860px) { .attn { grid-template-columns: 1fr; } .kpi b { font-size: 34px; } }
 
-/* "already signed in" gate on the sign-in pages */
 .signed-in-gate { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; color: #F3EADF; padding-top: 6px; }
 .sig-avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--tan); color: var(--brown); display: grid; place-items: center; font: 700 22px var(--sans); margin-bottom: 8px; }
 .sig-who { font-size: 18px; margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
@@ -526,7 +499,7 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .sig-actions .bg-btn { padding: 14px 18px; font-size: 14px; letter-spacing: .03em; white-space: normal; line-height: 1.3; }
 .st-teams { margin: -4px 0 14px; font-size: 13px; color: var(--ink-2); }
 
-/* ---------- admin approvals + seller approval banner ---------- */
+/* admin approvals and staff */
 .appr-row { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; padding: 14px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .appr-main { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 260px; }
 .appr-title { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -551,8 +524,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .inline-edit { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
 .ws-card .inline-edit input { width: auto; max-width: 200px; }
 
-/* ---------- readable sign-in alerts (fix: dark headings on the dark card, cream text on light notes) ----------
-   Each alert is a solid panel with its own text colours, so it reads the same on light and dark sign-in cards. */
 .auth-note, .bg-auth-card .auth-note { background: #FFF4D6; border: 1px solid #E0B85A; color: #3D2A06; font-weight: 500; }
 .auth-note.dark, .bg-auth-card .auth-note.dark { background: #FFF4D6; border-color: #E0B85A; color: #3D2A06; }
 
@@ -570,11 +541,9 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .auth-alert.ours > svg, .bg-auth-card .auth-alert.ours > svg, .admin-auth .auth-alert.ours > svg { color: #312219; }
 .auth-alert.ours .dev-hint { color: #4A3A1E !important; background: #F6EEDC; }
 
-/* ---------- order line thumbnails (fix: product art was stretching to the full row width) ---------- */
 .oi-thumb { width: 44px; height: 44px; flex: none; border-radius: 8px; overflow: hidden; background: #EDE6DE; display: grid; place-items: center; }
 .oi-thumb > svg, .oi-thumb > span, .oi-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
-/* ---------- support tickets + teams ---------- */
 .tk-layout { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; align-items: start; }
 @media (max-width: 900px) { .tk-layout { grid-template-columns: 1fr; } }
 .tk-list { display: flex; flex-direction: column; gap: 6px; max-height: 70vh; overflow: auto; }
@@ -593,7 +562,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 @media (max-width: 900px) { .team-grid { grid-template-columns: 1fr; } }
 .team-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
 
-/* ---------- delivery runs ---------- */
 .route-map { width: 100%; max-width: 720px; max-height: 420px; height: auto; display: block; margin-inline: auto !important; border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; }
 .route-map.empty { padding: 30px; text-align: center; background: #FAF7F3; }
 .stop-list { margin: 8px 0 0; padding-left: 20px; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
@@ -606,7 +574,7 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .stop.delivered .stop-no { background: #2F6B3F; }
 .stop.failed .stop-no { background: #A62822; }
 
-/* ---------- checkout ---------- */
+/* checkout */
 .checkout .card { margin-bottom: 14px; }
 .checkout h2 { font-size: 17px; margin: 0 0 8px; }
 .checkout-grid { display: grid; grid-template-columns: 1fr 340px; gap: 16px; align-items: start; }
@@ -614,7 +582,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .checkout-summary { position: sticky; top: 16px; }
 .checkout .staff-form input, .checkout .staff-form select { width: 100%; }
 
-/* ---------- checkout: cleaner layout ---------- */
 .checkout > h1 { margin-bottom: 14px; }
 .checkout .card { padding: 20px 22px; border-radius: 14px; }
 .step-h { display: flex; align-items: center; gap: 10px; font-size: 17px; margin: 0 0 14px !important; }
@@ -643,7 +610,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .pay-note summary svg { width: 15px; height: 15px; }
 .pay-note p { margin: 6px 0 0; }
 
-/* confirmation */
 .done-card { max-width: 760px; margin: 10px auto; padding: 28px 30px !important; }
 .done-head { display: flex; align-items: center; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .done-head h1 { margin: 0 0 4px; font-size: 24px; }
@@ -663,7 +629,7 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .done-actions { justify-content: flex-end; margin-top: 18px; }
 .done-actions .btn svg { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
 
-/* ---------- admin roles editor ---------- */
+/* admin roles */
 .rtree-card { overflow: hidden; }
 .rtree-head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 6px; font-weight: 700; font-size: 14px; }
 .rtree { padding: 4px 8px 10px; display: flex; flex-direction: column; gap: 1px; max-height: 520px; overflow-y: auto; }
@@ -723,7 +689,7 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .save-bar.show { background: var(--warn-soft); border-top-color: var(--warn); box-shadow: 0 -6px 16px -10px rgba(49, 34, 25, .35); }
 @media (max-width: 640px) { .role-stats { grid-template-columns: 1fr 1fr 1fr; } .role-stats b { font-size: 18px; } .save-bar { flex-wrap: wrap; } }
 
-/* ---------- toasts (site-wide acknowledgements) ---------- */
+/* toasts */
 .toaster { position: fixed; right: 20px; bottom: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; width: min(380px, calc(100vw - 32px)); }
 .toast { display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 12px 14px; border-radius: 12px; background: var(--brown); color: #FEFCF8; box-shadow: 0 14px 34px -12px rgba(30, 20, 14, .55); font-size: 14px; line-height: 1.4; animation: toast-in .22s ease-out; border-left: 4px solid var(--tan); }
 .toast-ok { border-left-color: #7FC08F; }
@@ -739,7 +705,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 @media (max-width: 560px) { .toaster { left: 16px; right: 16px; bottom: 16px; width: auto; } }
 
-/* ---------- quantity stepper ---------- */
 .qty-step { display: inline-flex; align-items: center; border: 1.5px solid var(--brown); border-radius: 999px; overflow: hidden; background: var(--surface); height: 34px; }
 .qty-step button { width: 34px; height: 100%; border: 0; background: transparent; color: var(--brown); font: 600 18px var(--sans); cursor: pointer; display: grid; place-items: center; }
 .qty-step button:hover:not(:disabled) { background: var(--cream); }
@@ -759,7 +724,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .in-cart-row .btn { flex: 1; text-align: center; height: 44px; display: grid; place-items: center; white-space: nowrap; padding: 0 12px; }
 .buybox .btn.primary svg { width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px; }
 
-/* ---------- custom price range (shop filter) ---------- */
 .fp-range { display: flex; align-items: flex-end; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
 .fp-range label { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 70px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: rgba(254, 252, 248, .75); }
 .fp-range input { width: 100%; background: rgba(254, 252, 248, .08); border: 1px solid rgba(236, 206, 170, .55); border-radius: 10px; color: #FEFCF8; padding: 7px 9px; font: 500 13px var(--sans); }
@@ -770,7 +734,6 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .fp-range button:disabled { opacity: .5; cursor: not-allowed; }
 .fp-err { width: 100%; color: #F2A38F; font-size: 12px; }
 
-/* ---------- checkout v2 ---------- */
 .co { max-width: 1120px; margin: 0 auto; }
 .co-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
 .co-head h1 { margin: 0 0 4px; }
@@ -1014,7 +977,7 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
   }
 }
 
-/* ---------- customer reviews & ratings (Amazon-style on ProductPage) ---------- */
+/* reviews */
 .pdp-rating-link { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); width: fit-content; padding: 3px 0; }
 .pdp-rating-link:hover .pdp-rating-badge { text-decoration: underline; color: var(--brown); }
 .pdp-rating-badge { font-size: 13px; color: var(--muted); }
@@ -1088,41 +1051,30 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
   .rev-summary { position: static; }
 }
 
-/* ---------- small screens: fixes found by the overflow check at 360–414 px ---------- */
+/* mobile */
 @media (max-width: 560px) {
   .bg-auth-card .bg-btn.cream { padding: 14px 22px; font-size: 15px; white-space: normal; line-height: 1.25; max-width: 100%; }
   .st-top { padding: 12px 16px; gap: 8px; flex-wrap: wrap; }
   .st-top .st-tag { display: none; }
   .st-top a { white-space: nowrap; }
-  /* page header tools (search + Upload product) wrap instead of running off the screen */
   .ws-head > div { flex-wrap: wrap; max-width: 100%; }
   .ws-head .pt-search { min-width: 0; flex: 1 1 180px; }
-  /* admin page titles: the FR tag goes under the title and may wrap */
   .page-head > div { min-width: 0; }
   .page-head h1 .fr { display: block; width: fit-content; max-width: 100%; white-space: normal; margin: 6px 0 0; }
-  /* product page: one column that may shrink below its content (the cart stepper row wraps) */
   .pdp { grid-template-columns: minmax(0, 1fr) !important; padding: 16px; gap: 18px; }
   .in-cart-row { flex-wrap: wrap; }
-  /* chart titles + the Days/Weeks/Months/Years switch wrap onto two lines */
   .chart-head { flex-wrap: wrap; }
   .team-grid > * { min-width: 0; }
   .team-row { flex-wrap: wrap; gap: 8px; }
-  /* warehouse queue filter (Active / Ready to pick / … / All) scrolls sideways instead of widening the page */
   .seg-scroll { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .seg-scroll > * { flex: none; white-space: nowrap; }
 }
 
-/* Wide data tables (inventory, orders, payments, users, audit…): on tablets and phones the table scrolls sideways
-   inside its own box instead of dragging the whole page wider. */
 @media (max-width: 900px) {
   table.table, table.matrix { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }
-/* Wider screens: the box that directly holds a data table scrolls if the table is wider than it (e.g. Staff accounts at 1024 px). */
 :where(div, section, article):has(> table.table, > table.matrix) { overflow-x: auto; }
 
-/* Seller Central + staff workspace on tablets/phones: the side menu becomes one swipeable row of tabs
-   (it used to be a full-screen block above the content), and the top pill is one line: logo + icons.
-   1100 px = where the layout already stacks into one column. */
 @media (max-width: 1100px) {
   .ws-top { padding: 14px 16px 52px; }
   .ws-pill { display: flex !important; justify-content: space-between; border-radius: 999px; padding: 10px 18px; }
@@ -1139,16 +1091,12 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
   .ws-side .foot { margin: 0; padding: 0 4px 0 6px; flex-direction: row; gap: 14px; flex: none; white-space: nowrap; border-left: 1px solid rgba(236, 206, 170, .3); }
 }
 
-/* Layouts written with fixed columns in the components (order cards "1fr 280px", delivery "300px + 320px",
-   two-column forms, "180px 1fr" label columns) are tagged .rgrid and stack into one column on narrow screens.
-   !important is needed because the columns are inline styles. */
 @media (max-width: 860px) { .tk-layout.rgrid { grid-template-columns: 1fr !important; } }
 @media (max-width: 640px) {
   .rgrid { grid-template-columns: 1fr !important; }
   .rgrid > [style*="border-left"] { border-left: 0 !important; padding-left: 0 !important; border-top: 1px solid var(--line); padding-top: 14px; }
 }
 
-/* Smallest phones (320–380 px, e.g. iPhone SE / small Android) */
 @media (max-width: 380px) {
   .pill { padding: 8px 10px; gap: 4px; }
   .pill-right { gap: 0; }

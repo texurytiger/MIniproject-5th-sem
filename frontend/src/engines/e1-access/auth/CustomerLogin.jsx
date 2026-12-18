@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
-import { useAuth, homeFor } from '../../../app/AuthContext';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../../app/AuthContext';
 import { DEMO_PW, DemoAccounts, FieldError, PasswordInput, SignInError, useSignIn, AlreadySignedIn } from './shared';
 import AuthShell from './AuthShell';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-/** FR-02 customer sign-in, in the BAGUETTE "Login & register" card. */
+// Customer sign-in
 export default function CustomerLogin() {
   const { me, notice } = useAuth();
   const { signIn, busy, error, fieldErr, setFieldErr, setError, clearField } = useSignIn('staff', 'CUSTOMER');
@@ -37,7 +37,7 @@ export default function CustomerLogin() {
         <label htmlFor="pw">Password</label>
         <PasswordInput id="pw" value={password} onChange={(e) => { setPassword(e.target.value); clearField('password'); }} invalid={!!fieldErr.password} />
         <FieldError>{fieldErr.password}</FieldError>
-        <div className="bg-auth-submit"><button className="bg-btn cream" disabled={busy}>{busy ? 'Signing in…' : 'Submit'}</button></div>
+        <div className="bg-auth-submit"><button className="bg-btn cream" disabled={busy}>{busy ? 'Signing in...' : 'Submit'}</button></div>
       </form>
       <DemoAccounts
         dark

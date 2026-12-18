@@ -1,16 +1,13 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { useAuth, homeFor } from '../../../app/AuthContext';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../app/AuthContext';
 import Icon from '../../../app/Icons';
 import AuthShell from './AuthShell';
 import { FieldError, PasswordInput, SignInError, AlreadySignedIn } from './shared';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-/**
- * FR-01 Register. Always becomes CUSTOMER: there is no role field, and the server ignores one if sent.
- * Checks run while typing: the re-entered password turns red as soon as it stops matching.
- */
+// Customer registration (always creates a CUSTOMER account)
 export default function RegisterPage() {
   const { me, register } = useAuth();
   const navigate = useNavigate();
@@ -65,7 +62,7 @@ export default function RegisterPage() {
       <div className="bg-auth-form">
         <form onSubmit={submit} noValidate>
           <label htmlFor="nm">Your name</label>
-          <input id="nm" value={form.name} onChange={set('name')} onBlur={blur('name')} autoComplete="name" placeholder="First and last name" autoFocus className={err('name') ? 'bad' : ''} aria-invalid={!!err('name')} />
+          <input id="nm" value={form.name} onChange={set('name')} onBlur={blur('name')} autoComplete="name" autoFocus className={err('name') ? 'bad' : ''} aria-invalid={!!err('name')} />
           <FieldError>{err('name')}</FieldError>
 
           <label htmlFor="em">Email address</label>
@@ -85,7 +82,7 @@ export default function RegisterPage() {
           </div>
           {confirmOk ? <span className="field-ok"><Icon name="check" />Passwords match</span> : <FieldError>{err('confirm')}</FieldError>}
 
-          <div className="bg-auth-submit"><button className="bg-btn cream" disabled={busy}>{busy ? 'Creating your account…' : 'Create account'}</button></div>
+          <div className="bg-auth-submit"><button className="bg-btn cream" disabled={busy}>{busy ? 'Creating your account...' : 'Create account'}</button></div>
         </form>
         <p className="auth-fine">Your password is stored only as a bcrypt hash. Nobody, including us, can read it.</p>
         <p className="small">Want to sell? <Link to="/seller/login">Seller Central</Link></p>

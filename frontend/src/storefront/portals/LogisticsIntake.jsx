@@ -3,7 +3,7 @@ import { api } from '../../app/api';
 import Icon from '../../app/Icons';
 
 function fmtDate(d) {
-  if (!d) return '—';
+  if (!d) return '-';
   try {
     return new Date(d).toLocaleDateString('en-IN', {
       day: 'numeric',
@@ -57,7 +57,7 @@ function ConfirmIntakeModal({ shipment, onClose, onConfirmed }) {
           <div>
             <h2 style={{ fontSize: 18, margin: 0, fontWeight: 700, color: '#1B6E3E' }}>Inbound Stock Intake Confirmation</h2>
             <div style={{ fontSize: 12, color: '#666', marginTop: 2 }}>
-              Consignment <b>{shipment.id}</b> · {shipment.sellerName}
+              Consignment <b>{shipment.id}</b> - {shipment.sellerName}
             </div>
           </div>
           <button className="btn small outline" onClick={onClose}>Close</button>
@@ -216,7 +216,7 @@ function RejectShipmentModal({ shipment, onClose, onRejected }) {
 function NewDeliveryModal({ products, onClose, onCreated }) {
   const [productId, setProductId] = useState(products[0]?.id || 1);
   // The seller is always the product's owner (the server ignores any typed name), so it is shown, not typed.
-  const sellerName = (products.find((p) => p.id === Number(productId)) || {}).sellerName || '—';
+  const sellerName = (products.find((p) => p.id === Number(productId)) || {}).sellerName || '-';
   const [expectedQty, setExpectedQty] = useState('20');
   const [batchNumber, setBatchNumber] = useState(`LOT-${Date.now().toString().slice(-6)}`);
   const [carrier, setCarrier] = useState('Direct Seller Van');
@@ -261,7 +261,7 @@ function NewDeliveryModal({ products, onClose, onCreated }) {
             <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Select Product</label>
             <select value={productId} onChange={(e) => setProductId(Number(e.target.value))} style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #D4CBBD', fontSize: 13 }}>
               {products.map((p) => (
-                <option key={p.id} value={p.id}>{p.name} (Current Stock: {p.stock}) · {p.sellerName}</option>
+                <option key={p.id} value={p.id}>{p.name} (Current Stock: {p.stock}) - {p.sellerName}</option>
               ))}
             </select>
           </div>
@@ -466,7 +466,7 @@ export default function LogisticsIntake() {
         <div style={{ background: '#FAF8F5', border: '1px solid #EAE2D8', borderRadius: 10, padding: '14px 18px' }}>
           <div style={{ color: '#777', fontSize: 11, textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Active Receiving Bays</div>
           <div style={{ fontSize: 24, fontWeight: 800, color: '#1D1916', marginTop: 4 }}>5 Bays</div>
-          <div style={{ fontSize: 11.5, color: '#666', marginTop: 2 }}>Bay A-12 · B-04 · C-02 · D-08</div>
+          <div style={{ fontSize: 11.5, color: '#666', marginTop: 2 }}>Bay A-12, B-04, C-02, D-08</div>
         </div>
       </div>
 
@@ -521,14 +521,14 @@ export default function LogisticsIntake() {
                     </div>
                   </div>
                   <span style={{ background: '#FFF7EB', border: '1px solid #F3DCAC', color: '#B4561F', padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700, textTransform: 'uppercase' }}>
-                    ⏳ Pending Warehouse Verification
+                    Pending Warehouse Verification
                   </span>
                 </div>
 
                 <div style={{ padding: '16px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
                   <div style={{ flex: '1 1 260px' }}>
                     <div style={{ fontSize: 12.5, color: '#555', marginBottom: 4 }}>{prod.description || 'No description provided.'}</div>
-                    <div style={{ fontSize: 12, color: '#777' }}>Price: <b>₹{Number(prod.price).toLocaleString('en-IN')}</b> · Seller requested stock: <b>{prod.stock} units</b></div>
+                    <div style={{ fontSize: 12, color: '#777' }}>Price: <b>Rs. {Number(prod.price).toLocaleString('en-IN')}</b> | Seller requested stock: <b>{prod.stock} units</b></div>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -560,7 +560,7 @@ export default function LogisticsIntake() {
                       disabled={approvalBusyId === prod.id}
                       onClick={() => handleApproveProduct(prod)}
                     >
-                      {approvalBusyId === prod.id ? 'Publishing…' : 'Approve & Publish to Storefront'}
+                      {approvalBusyId === prod.id ? 'Publishing...' : 'Approve & Publish to Storefront'}
                     </button>
                   </div>
                 </div>
@@ -670,17 +670,17 @@ export default function LogisticsIntake() {
                   <div>
                     {isPending && (
                       <span style={{ background: '#FFF7EB', border: '1px solid #F3DCAC', color: '#B4561F', padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700, textTransform: 'uppercase' }}>
-                        ⏳ Awaiting Dock Inspection
+                        Awaiting Dock Inspection
                       </span>
                     )}
                     {isReceived && (
                       <span style={{ background: '#EBF7EE', border: '1px solid #BFE3CE', color: '#1B6E3E', padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700, textTransform: 'uppercase' }}>
-                        ✓ Received &amp; Stock Updated
+                        Received &amp; Stock Updated
                       </span>
                     )}
                     {isRejected && (
                       <span style={{ background: '#FCEBEA', border: '1px solid #F6C1BD', color: '#A62822', padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700, textTransform: 'uppercase' }}>
-                        ✕ Rejected at Dock
+                        Rejected at Dock
                       </span>
                     )}
                   </div>
@@ -691,7 +691,7 @@ export default function LogisticsIntake() {
                     <div style={{ fontSize: 10, textTransform: 'uppercase', color: '#888', fontWeight: 700 }}>Item &amp; Current Catalog Stock</div>
                     <div style={{ fontWeight: 700, fontSize: 14, color: '#1D1916', marginTop: 2 }}>{item.productName}</div>
                     <div style={{ fontSize: 12, color: '#666', marginTop: 2 }}>
-                      SKU: T3-{String(item.productId).padStart(4, '0')} · Current: <b>{item.currentStock ?? '—'} units</b>
+                      SKU: T3-{String(item.productId).padStart(4, '0')} | Current: <b>{item.currentStock ?? '-'} units</b>
                     </div>
                   </div>
 
@@ -716,7 +716,7 @@ export default function LogisticsIntake() {
 
                 <div style={{ background: '#FAF8F5', borderTop: '1px solid #EAE2D8', padding: '10px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                   <div style={{ fontSize: 12, color: '#666' }}>
-                    <span style={{ fontWeight: 600 }}>Notes:</span> {item.notes} {item.receivedAt && <>· <span style={{ color: '#888' }}>Shelved {fmtDate(item.receivedAt)} by {item.receivedBy}</span></>}
+                    <span style={{ fontWeight: 600 }}>Notes:</span> {item.notes} {item.receivedAt && <>- <span style={{ color: '#888' }}>Shelved {fmtDate(item.receivedAt)} by {item.receivedBy}</span></>}
                   </div>
 
                   {isPending && (
