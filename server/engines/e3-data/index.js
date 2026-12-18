@@ -194,8 +194,6 @@ const productCols = `p.id, p.seller_id AS sellerId, s.name AS sellerName, sh.slu
 const productFrom = 'FROM products p JOIN users s ON s.id = p.seller_id LEFT JOIN shops sh ON sh.seller_id = p.seller_id LEFT JOIN users rv ON rv.id = p.reviewed_by';
 const SHOP_VISIBLE = "NOT EXISTS (SELECT 1 FROM shops vs WHERE vs.seller_id = p.seller_id AND vs.status <> 'APPROVED')";
 
-<<<<<<< HEAD
-/** Turn the GROUP_CONCAT strings into arrays; keep `category`/`categoryName` (first one) for older pages. */
 function parseDetails(raw) {
   if (!raw) return null;
   if (typeof raw === 'object') return raw;
@@ -206,8 +204,6 @@ function parseDetails(raw) {
   }
 }
 
-=======
->>>>>>> 0c81d82 (chore: clean up comments, emojis, and placeholders in source files)
 function shapeProduct(r) {
   if (!r) return r;
   const categories = r.categorySlugs ? r.categorySlugs.split(',') : [];
@@ -281,13 +277,8 @@ const catalog = {
          status = CASE WHEN status = 'PENDING' THEN 'PENDING' WHEN COALESCE(?, stock) = 0 THEN 'SOLD_OUT' ELSE 'APPROVED' END
        WHERE id = ?`, [price, stock, stock, id]);
   },
-<<<<<<< HEAD
-  /** Update name, description, price, and/or stock. Null fields keep their existing values. */
   async updateDetails(id, { name = null, description = null, hasDetails = false, details = null, price = null, stock = null }) {
     const detailsJson = hasDetails ? (details ? JSON.stringify(details) : null) : null;
-=======
-  async updateDetails(id, { name = null, description = null, price = null, stock = null }) {
->>>>>>> 0c81d82 (chore: clean up comments, emojis, and placeholders in source files)
     await pool.query(
       `UPDATE products
           SET name = COALESCE(?, name),
@@ -310,12 +301,7 @@ const catalog = {
   },
   remove: (id) => pool.query('DELETE FROM products WHERE id = ?', [id]),
   approve: (id) => pool.query("UPDATE products SET status = IF(stock = 0, 'SOLD_OUT', 'APPROVED') WHERE id = ? AND status = 'PENDING'", [id]),
-<<<<<<< HEAD
-  /** Create a new catalog item with its categories in ONE transaction. */
   async create({ sellerId, name, description, details = null, price, mrp, stock, image, imageUrl, categoryIds }) {
-=======
-  async create({ sellerId, name, description, price, mrp, stock, image, imageUrl, categoryIds }) {
->>>>>>> 0c81d82 (chore: clean up comments, emojis, and placeholders in source files)
     const c = await pool.getConnection();
     try {
       await c.beginTransaction();
