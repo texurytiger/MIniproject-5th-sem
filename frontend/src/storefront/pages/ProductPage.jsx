@@ -8,6 +8,7 @@ import { Price, QtyStepper, Shelf, Stars } from '../components';
 import { cart, MAX_QTY, rupees, useCart } from '../cart';
 import { BRAND } from '../../config';
 import { ImageLightbox, RecentlyViewedShelf, recordRecentlyViewed } from '../RecentAndZoom';
+import { useWishlist, wishlist } from '../wishlist';
 
 const SORT_OPTIONS = [
   { value: 'recent', label: 'Most Recent' },
@@ -59,6 +60,7 @@ export default function ProductPage() {
   const [related, setRelated] = useState([]);
   const [error, setError] = useState('');
   const { items } = useCart();
+  const wish = useWishlist();
 
   const [reviewData, setReviewData] = useState(EMPTY_SUMMARY);
   const [reviewsLoading, setReviewsLoading] = useState(true);
@@ -272,6 +274,13 @@ export default function ProductPage() {
               }}>Buy now</button>
             </>
           )}
+          <button
+            type="button"
+            className={`btn block ${wish.has(p.id) ? 'primary' : ''}`}
+            onClick={() => wishlist.toggle(p)}
+          >
+            {wish.has(p.id) ? 'Saved in wishlist' : 'Save to wishlist'}
+          </button>
           <dl className="buy-meta"><dt>Ships from</dt><dd>{BRAND.name}</dd><dt>Sold by</dt><dd>{p.shopSlug ? <Link to={`/shop/${p.shopSlug}`}>{p.shopName || p.sellerName}</Link> : p.sellerName}</dd><dt>Returns</dt><dd>7-day return window</dd></dl>
         </aside>
       </div>
