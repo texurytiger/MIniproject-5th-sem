@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../app/api';
 import Icon from '../../app/Icons';
 import { ProductCard, buildTree } from '../components';
+import { ActiveFilterChips, RecentSearchesBar, ViewModeToggle, recordRecentSearch } from '../SearchTools';
 
 const SORTS = { featured: 'Featured', price_asc: 'Price: low to high', price_desc: 'Price: high to low', rating: 'Avg. customer review', newest: 'Newest' };
 const PRICE_STEPS = [
@@ -40,7 +41,26 @@ export default function SearchPage() {
   const maxPrice = params.get('maxPrice') || '';
   const [data, setData] = useState(null);
   const [cats, setCats] = useState([]);
-  const [open, setOpen] = useState(false);                      // filter drawer on small screens
+  const [open, setOpen] = useState(false);
+  const [viewMode, setViewMode] = useState(() => {
+    try {
+      return localStorage.getItem('vendora.searchView') === 'list' ? 'list' : 'grid';
+    } catch {
+      return 'grid';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('vendora.searchView', viewMode);
+    } catch {
+      return;
+    }
+  }, [viewMode]);
+
+  useEffect(() => {
+    if (q) recordRecentSearch(q);
+  }, [q]);
 
   useEffect(() => { api('/catalog/categories', { auth: false }).then((d) => setCats(d.categories)).catch(() => {}); }, []);
   useEffect(() => {
@@ -70,6 +90,7 @@ export default function SearchPage() {
           {cat && <> in <b>{cat.name}</b></>}
         </span>
         <div className="search-bar-r">
+          <ViewModeToggle mode={viewMode} onChange={setViewMode} />
           <button className="bg-btn outline small filters-toggle" onClick={() => setOpen(!open)}><Icon name="menu" />Filters</button>
           <label className="sort">Sort by
             <select value={sort} onChange={(e) => set({ sort: e.target.value === 'featured' ? '' : e.target.value })}>
@@ -78,6 +99,20 @@ export default function SearchPage() {
           </label>
         </div>
       </div>
+      <RecentSearchesBar currentQuery={q} onSelect={(term) => set({ q: term })} />
+      <ActiveFilterChips
+        q={q}
+        category={category}
+        categoryName={cat ? cat.name : ''}
+        minRating={minRating}
+        minPrice={minPrice}
+        maxPrice={maxPrice}
+        onRemove={(key) => {
+          if (key === 'price') set({ minPrice: '', maxPrice: '' });
+          else set({ [key]: '' });
+        }}
+        onClearAll={() => set({ q: '', category: '', minRating: '', minPrice: '', maxPrice: '' })}
+      />
       {data && data.correctedQuery && (
         <div className="did-you-mean">
           Showing results for <b>{data.correctedQuery}</b>. No matches for <s>{q}</s>; our search corrected the spelling.
@@ -127,7 +162,7 @@ export default function SearchPage() {
               <p className="muted">Check the spelling, try a more general word, remove a filter, or <Link to="/s">browse every product</Link>.</p>
             </div>
           )}
-          <div className="results">{shown.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+          <div className={`results ${viewMode === 'list' ? 'results-list' : ''}`}>{shown.map((p) => <ProductCard key={p.id} p={p} />)}</div>
         </section>
       </div>
     </div>

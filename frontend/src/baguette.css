@@ -1382,3 +1382,14 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .seller-controls .pt-search {
   flex: 1 1 220px;
 }
+
+.ops-copy-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.ops-export-btn {
+  white-space: nowrap;
+}

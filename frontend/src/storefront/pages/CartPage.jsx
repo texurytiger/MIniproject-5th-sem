@@ -4,6 +4,8 @@ import Icon from '../../app/Icons';
 import ProductArt from '../ProductArt';
 import { cart, MAX_QTY, rupees, useCart } from '../cart';
 import { QtyStepper } from '../components';
+import { wishlist } from '../wishlist';
+import { CartSavingsCard, FreeShippingMeter } from '../CartExtras';
 
 export default function CartPage() {
   const { me, can, loading } = useAuth();
@@ -22,6 +24,7 @@ export default function CartPage() {
           <div className="no-results"><h2>Your cart is empty</h2><p className="muted"><Link to="/">Continue shopping</Link> — today's deals are on the homepage.</p></div>
         ) : (
           <>
+            <FreeShippingMeter total={total} />
             <div className="cart-head"><span /><span className="small muted">Price</span></div>
             {items.map((i) => (
               <div key={i.id} className="cart-row">
@@ -31,6 +34,16 @@ export default function CartPage() {
                   <span className="stock">In stock</span>
                   <div className="cart-ctl">
                     <QtyStepper value={i.qty} max={Math.min(MAX_QTY, i.stock ?? MAX_QTY)} onChange={(n) => cart.setQty(i.id, n)} />
+                    <button
+                      type="button"
+                      className="linkish"
+                      onClick={() => {
+                        if (!wishlist.has(i.id)) wishlist.toggle(i);
+                        cart.setQty(i.id, 0);
+                      }}
+                    >
+                      Save for later
+                    </button>
                     <button className="linkish" onClick={() => cart.setQty(i.id, 0)}>Remove</button>
                     {i.qty > 1 && <span className="small muted">{rupees(i.price)} each</span>}
                   </div>
@@ -44,6 +57,7 @@ export default function CartPage() {
       </section>
       {items.length > 0 && (
         <aside className="cart-box">
+          <CartSavingsCard items={items} total={total} />
           <div className="cart-sub">Subtotal ({count} item{count === 1 ? '' : 's'}): <b>{rupees(total)}</b></div>
           {!me && <Link to="/login?next=/cart" className="btn primary block lg">Sign in to check out</Link>}
           {me && can('order:create') && (

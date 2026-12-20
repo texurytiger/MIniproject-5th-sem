@@ -13,6 +13,7 @@ import SupportTickets from './SupportTickets';
 import TeamPage from './TeamPage';
 import DeliveryBoard from './DeliveryBoard';
 import DriverRuns from './DriverRuns';
+import { CopyPackingInfo, OpsQueueActions } from './OpsTools';
 import {
   ORDER_STATUS_META as CANONICAL_ORDER_STATUS,
   PAYMENT_METHOD_LABEL,
@@ -435,17 +436,20 @@ function WarehouseOrders() {
           ))}
         </div>
 
-        <div style={{ position: 'relative', width: 280 }}>
-          <input
-            type="text"
-            placeholder="Search order #, customer, item"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ width: '100%', padding: '7px 12px 7px 32px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 12.5 }}
-          />
-          <div style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#888', pointerEvents: 'none' }}>
-            <Icon name="search" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ position: 'relative', width: 280 }}>
+            <input
+              type="text"
+              placeholder="Search order #, customer, item"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{ width: '100%', padding: '7px 12px 7px 32px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 12.5 }}
+            />
+            <div style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#888', pointerEvents: 'none' }}>
+              <Icon name="search" />
+            </div>
           </div>
+          <OpsQueueActions orders={filteredOrders} />
         </div>
       </div>
 
@@ -495,7 +499,8 @@ function WarehouseOrders() {
                     </span>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <CopyPackingInfo order={o} />
                     <div style={{ fontSize: 14, fontWeight: 700, color: '#1D1916' }}>{rupees(o.total)}</div>
                   </div>
                 </div>
