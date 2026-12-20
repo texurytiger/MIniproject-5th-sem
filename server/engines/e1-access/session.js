@@ -1,11 +1,5 @@
-/**
- * sessions: JWT (HS256) carrying only { sub: userId, tv: tokenVersion }, valid 2 hours.
- *
- * The role is NOT in the token. authenticate() re-reads the user on every request, so:
- *   - a role change applies on the user's very next request
- *   - deactivating an account, logging out or changing the password bumps token_version,
- *     which makes every older token fail with 401 (this is how a stateless JWT gets revoked)
- */
+// JWT sessions carrying { sub, tv }. User and role are re-read on every request,
+// so role changes and token_version bumps take effect immediately.
 const jwt = require('jsonwebtoken');
 const data = require('../e3-data');
 const { HttpError } = require('../../core/http');
@@ -18,7 +12,7 @@ const TTL = config.jwt.ttl;
 
 const sign = (user) => jwt.sign({ sub: user.id, tv: user.tokenVersion }, SECRET, { algorithm: 'HS256', expiresIn: TTL });
 
-/** Sets req.user when a valid token is present. Does not reject anonymous calls (guard() does that). */
+// Load req.user from Bearer token if present.
 async function authenticate(req, _res, next) {
   const h = req.headers.authorization || '';
   if (!h.startsWith('Bearer ')) return next();
@@ -40,10 +34,7 @@ function requireUser(req, _res, next) {
   return next();
 }
 
-/**
- * Route guard. ownerOf(req) may return the owning user id of the row being touched (FR-10),
- * or a Promise of it. The decision comes from authorize(); this only turns DENY into 401/403.
- */
+// Route guard using authorize() with optional ownerOf lookup.
 function guard(resource, action, ownerOf) {
   return async (req, _res, next) => {
     try {
@@ -51,8 +42,7 @@ function guard(resource, action, ownerOf) {
         await authorize(null, resource, action, { ip: req.ip });
         throw new HttpError(401, 'NO_TOKEN', 'Please sign in first.');
       }
-      // Temporary password (set by an admin): every protected action is refused until the user picks their own.
-      // Only their own profile/password (user:update_own) is allowed. The refusal is audited like any DENY.
+      // Block protected actions until a temporary password is changed.
       if (req.user.mustChangePassword && !(resource === 'user' && action === 'update_own')) {
         await data.audit.insert({ userId: req.user.id, email: req.user.email, resource, action, decision: 'DENY', reason: 'PASSWORD_CHANGE_REQUIRED', ip: req.ip });
         throw new HttpError(403, 'PASSWORD_CHANGE_REQUIRED', 'Your password was set by an administrator. Choose a new password on your account page first.');

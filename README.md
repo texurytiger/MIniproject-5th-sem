@@ -33,10 +33,10 @@ Password for all of them is `Password@123`
 
 ## Tests
 
-Keep `npm run dev` running and in another terminal run `npm run test:all`. There are 121 tests (including 12 `FR-02` subtests) across 13 files:
+Keep `npm run dev` running and in another terminal run `npm run test:all`. There are 122 tests (including 12 `FR-02` subtests) across 13 files:
 
 - `tests/e2-unit.test.js` (8): E2 OOP classes and architecture checks (no DB needed)
-- `tests/e4-unit.test.js` (4): E4 HTTP helpers, pagination defaults, upload checks, config guards (no DB needed)
+- `tests/e4-unit.test.js` (5): E4 HTTP helpers, pagination defaults, upload checks, config guards, auth cart/account guards (no DB needed)
 - `tests/route.test.js` (4): E1 delivery route planner (no DB needed)
 - `tests/e1.test.js` (24): E1 sign-in, RBAC, ownership, lockout, audit (`npm test`)
 - `tests/engines.test.js` (17): E2/E3/E4 integration (`npm run test:engines`)

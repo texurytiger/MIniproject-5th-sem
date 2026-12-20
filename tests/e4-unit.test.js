@@ -1,6 +1,7 @@
 // Self-contained E4 WT unit tests (no live MySQL or server required).
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
@@ -118,4 +119,21 @@ test('TC-E4-U4 server config refuses unsafe production secrets at startup', () =
     }),
     /Command failed/
   );
+});
+
+test('TC-E4-U5 auth context clears cart on sign-out and account menu/route stay protected', () => {
+  const authCtx = fs.readFileSync(path.join(ROOT, 'frontend', 'src', 'app', 'AuthContext.jsx'), 'utf8');
+  const clearCalls = authCtx.match(/cart\.clear\(\)/g) || [];
+  assert.ok(clearCalls.length >= 4, 'expected cart.clear() on logout, unauthorized, storage clear, and account switch');
+
+  const storeLayout = fs.readFileSync(path.join(ROOT, 'frontend', 'src', 'storefront', 'StoreLayout.jsx'), 'utf8');
+  assert.match(storeLayout, /\{!me \? \(/);
+  assert.match(storeLayout, /Your account/);
+
+  const accessRoutes = fs.readFileSync(path.join(ROOT, 'frontend', 'src', 'engines', 'e1-access', 'index.jsx'), 'utf8');
+  const accountRoute = accessRoutes.match(/path:\s*'\/account'[^\n]+/);
+  assert.ok(accountRoute && !/public:\s*true/.test(accountRoute[0]), '/account must remain protected');
+
+  const accountPage = fs.readFileSync(path.join(ROOT, 'frontend', 'src', 'engines', 'e1-access', 'pages', 'AccountPage.jsx'), 'utf8');
+  assert.match(accountPage, /if \(!me\?\.user\) return <Navigate to="\/login\?next=\/account" replace \/>;/);
 });

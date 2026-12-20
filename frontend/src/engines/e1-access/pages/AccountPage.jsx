@@ -129,7 +129,7 @@ function Access() {
   );
 }
 
-/** Account settings, orders, addresses, support tickets, and access permissions. */
+// Account settings, orders, addresses, tickets, and permissions.
 export default function AccountPage() {
   const { me, can } = useAuth();
   const { hash } = useLocation();
@@ -144,7 +144,7 @@ export default function AccountPage() {
 
   if (!me?.user) return <Navigate to="/login?next=/account" replace />;
 
-  // Temporary password: only the password form (and sign out) is shown until they choose their own.
+  // Temporary password: show only the password form until changed.
   if (me.user.mustChangePassword) {
     return (
       <div className="store-page account">

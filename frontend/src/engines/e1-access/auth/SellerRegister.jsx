@@ -19,10 +19,7 @@ function toSlug(str) {
     .slice(0, 60);
 }
 
-/**
- * Seller Central account registration.
- * Creates an account with role SELLER and initializes the seller's 1:1 shop storefront.
- */
+// Seller registration: creates a SELLER account and shop.
 export default function SellerRegister() {
   const { me, registerSeller } = useAuth();
   const navigate = useNavigate();
@@ -127,7 +124,7 @@ export default function SellerRegister() {
       headline={['Your shop,', 'our', 'customers']}
       foot={
         <>
-          Already registered as a seller? <Link to="/seller/login">Sign in to Seller Central</Link> · Shopping instead? <Link to="/login">Customer sign-in</Link>
+          Already registered as a seller? <Link to="/seller/login">Sign in to Seller Central</Link> | Shopping instead? <Link to="/login">Customer sign-in</Link>
         </>
       }
     >
