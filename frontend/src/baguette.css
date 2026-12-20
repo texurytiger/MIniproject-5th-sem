@@ -1324,3 +1324,61 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
   font-size: 11.5px;
   color: #6B5B4D;
 }
+
+.seller-tools {
+  background: #FEFCF8;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.seller-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.seller-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #F8F4EE;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.seller-stat.allow {
+  background: var(--allow-soft);
+  border-color: #C9DCC4;
+  color: var(--allow);
+}
+
+.seller-stat.warn {
+  background: var(--warn-soft);
+  border-color: #E8D6AE;
+  color: var(--warn);
+}
+
+.seller-stat.deny {
+  background: var(--deny-soft);
+  border-color: #EBC6BA;
+  color: var(--deny);
+}
+
+.seller-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.seller-controls .pt-search {
+  flex: 1 1 220px;
+}

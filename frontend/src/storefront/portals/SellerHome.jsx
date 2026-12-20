@@ -11,6 +11,7 @@ import { Attention, BarList, CHART_COLORS as C, Donut, Kpi, LineChart, greeting,
 import { SellerOrders, SellerPayments } from './SellerOrdersPayments';
 import { useFlash } from '../../app/toast';
 import ImageDropPaste from './ImageDropPaste';
+import { SellerCatalogToolbar, exportProductsCsv, filterAndSortSellerProducts } from './SellerTools';
 
 export const STATUS = {
   APPROVED: ['allow', 'Active'],
@@ -814,22 +815,41 @@ function NewProductCard({ cats, tree, onCreated, onCancel }) {
 
 function Inventory({ products, setProducts, cats, me, locked }) {
   const [filter, setFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
+  const [lowStockOnly, setLowStockOnly] = useState(false);
   const [adding, setAdding] = useState(false);
   const tree = useMemo(() => buildTree(cats), [cats]);
-  const shown = (products || []).filter((p) => `${p.name} ${p.categoryNames.join(' ')} ${p.status}`.toLowerCase().includes(filter.toLowerCase()));
+  const shown = filterAndSortSellerProducts(products, {
+    query: filter,
+    statusFilter,
+    sortBy,
+    lowStockOnly,
+  });
   const saved = (np) => setProducts((list) => list.map((x) => (x.id === np.id ? np : x)));
   const deleted = (id) => setProducts((list) => list.filter((x) => x.id !== id));
   return (
     <>
       <div className="ws-head">
-        <div><h1>Product inventory</h1><p>{products ? `${products.length} listing${products.length === 1 ? '' : 's'}` : 'loading…'} · prices, stock, categories and featured picks</p></div>
+        <div><h1>Product inventory</h1><p>{products ? `${products.length} listing${products.length === 1 ? '' : 's'}` : 'Loading'} · prices, stock, categories and featured picks</p></div>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <div className="pt-search"><Icon name="search" /><input placeholder="Search your listings" value={filter} onChange={(e) => setFilter(e.target.value)} /></div>
           <button className="btn primary" disabled={locked && !adding} title={locked ? 'Available once an admin approves your shop' : undefined} onClick={() => setAdding(!adding)} style={{ whiteSpace: 'nowrap' }}>
             <Icon name={adding ? 'x' : 'plus'} />{adding ? 'Cancel' : 'Upload product'}
           </button>
         </div>
       </div>
+      <SellerCatalogToolbar
+        products={products}
+        query={filter}
+        setQuery={setFilter}
+        statusFilter={statusFilter}
+        setStatusFilter={setStatusFilter}
+        sortBy={sortBy}
+        setSortBy={setSortBy}
+        lowStockOnly={lowStockOnly}
+        setLowStockOnly={setLowStockOnly}
+        onExport={() => exportProductsCsv(shown)}
+      />
       {adding && (
         <NewProductCard
           cats={cats}
