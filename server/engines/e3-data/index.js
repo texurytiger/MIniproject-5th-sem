@@ -221,6 +221,25 @@ const SORTS = {
   newest: 'p.created_at DESC, p.id DESC',
 };
 
+function storefrontWhere({ categoryIds, q, minPrice, maxPrice, minRating }) {
+  const where = ["p.status = 'APPROVED'", "p.listing_status = 'APPROVED'", SHOP_VISIBLE];
+  const args = [];
+  if (categoryIds && categoryIds.length) {
+    where.push('EXISTS (SELECT 1 FROM product_categories pc WHERE pc.product_id = p.id AND pc.category_id IN (?))');
+    args.push(categoryIds);
+  }
+  if (q) {
+    // strip fulltext special characters before running MATCH
+    const words = q.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean).map((w) => `${w}*`).join(' ');
+    if (words) { where.push('(MATCH(p.name, p.description) AGAINST (? IN BOOLEAN MODE) OR p.name LIKE ?)'); args.push(words, `%${q}%`); }
+    else { where.push('p.name LIKE ?'); args.push(`%${q}%`); }
+  }
+  if (minPrice != null) { where.push('p.price >= ?'); args.push(minPrice); }
+  if (maxPrice != null) { where.push('p.price <= ?'); args.push(maxPrice); }
+  if (minRating != null) { where.push('p.rating >= ?'); args.push(minRating); }
+  return { whereSql: where.join(' AND '), args };
+}
+
 const catalog = {
   async categories() {
     const [rows] = await pool.query(
@@ -231,25 +250,17 @@ const catalog = {
         GROUP BY c.id ORDER BY c.parent_id IS NOT NULL, c.name`);
     return rows;
   },
-  async storefront({ categoryIds, q, limit, sort, minPrice, maxPrice, minRating }) {
-    const where = ["p.status = 'APPROVED'", "p.listing_status = 'APPROVED'", SHOP_VISIBLE];
-    const args = [];
-    if (categoryIds && categoryIds.length) {
-      where.push('EXISTS (SELECT 1 FROM product_categories pc WHERE pc.product_id = p.id AND pc.category_id IN (?))');
-      args.push(categoryIds);
-    }
-    if (q) {
-      // strip fulltext special characters before running MATCH
-      const words = q.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean).map((w) => `${w}*`).join(' ');
-      if (words) { where.push('(MATCH(p.name, p.description) AGAINST (? IN BOOLEAN MODE) OR p.name LIKE ?)'); args.push(words, `%${q}%`); }
-      else { where.push('p.name LIKE ?'); args.push(`%${q}%`); }
-    }
-    if (minPrice != null) { where.push('p.price >= ?'); args.push(minPrice); }
-    if (maxPrice != null) { where.push('p.price <= ?'); args.push(maxPrice); }
-    if (minRating != null) { where.push('p.rating >= ?'); args.push(minRating); }
+  async storefront({ categoryIds, q, limit, offset = 0, sort, minPrice, maxPrice, minRating }) {
+    const { whereSql, args } = storefrontWhere({ categoryIds, q, minPrice, maxPrice, minRating });
     const order = SORTS[sort] || SORTS.featured;
-    const [rows] = await pool.query(`SELECT ${productCols} ${productFrom} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ?`, [...args, limit]);
+    const safeOffset = Math.max(0, Number(offset) || 0);
+    const [rows] = await pool.query(`SELECT ${productCols} ${productFrom} WHERE ${whereSql} ORDER BY ${order} LIMIT ? OFFSET ?`, [...args, limit, safeOffset]);
     return shapeAll(rows);
+  },
+  async storefrontCount({ categoryIds, q, minPrice, maxPrice, minRating }) {
+    const { whereSql, args } = storefrontWhere({ categoryIds, q, minPrice, maxPrice, minRating });
+    const [[row]] = await pool.query(`SELECT COUNT(*) AS total FROM products p WHERE ${whereSql}`, args);
+    return Number(row.total || 0);
   },
   async priceRange() {
     const [[r]] = await pool.query(`SELECT MIN(price) AS min, MAX(price) AS max FROM products p WHERE p.status = 'APPROVED' AND p.listing_status = 'APPROVED' AND ${SHOP_VISIBLE}`);

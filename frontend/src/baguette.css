@@ -1393,3 +1393,18 @@ h1, h2, h3, .sec-head h2, .shelf-head h2 { font-family: var(--display); }
 .ops-export-btn {
   white-space: nowrap;
 }
+
+.search-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.search-pager-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

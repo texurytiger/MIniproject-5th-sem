@@ -47,7 +47,7 @@ function Security() {
           <span><b>Choose your own password to continue.</b> Your current password was set by an administrator. Type it as the current password, then pick a new one. Nothing else in your workspace opens until you do.</span>
         </div>
       )}
-      {msg &&<div className={`alert ${msg.ok ? 'ok' : 'error'}`}><Icon name={msg.ok ? 'check' : 'alert'} />{msg.text}</div>}
+      {msg && <div className={`alert ${msg.ok ? 'ok' : 'error'}`}><Icon name={msg.ok ? 'check' : 'alert'} />{msg.text}</div>}
       <div className="sec-list">
         <form className="sec-row" onSubmit={saveName}>
           <div><b>Name</b><span>{me?.user?.name}</span></div>
@@ -129,7 +129,7 @@ function Access() {
   );
 }
 
-/** Your Account: profile and security (FR-03/04), plus FR-08 made visible for every signed-in user. */
+/** Account settings, orders, addresses, support tickets, and access permissions. */
 export default function AccountPage() {
   const { me, can } = useAuth();
   const { hash } = useLocation();
@@ -199,7 +199,7 @@ export default function AccountPage() {
       {isCustomer ? (
         <details className="acc-sec rbac-eval-box" style={{ marginTop: 24, padding: '12px 18px', background: '#FCFAF7', border: '1px solid #EAE2D8', borderRadius: 8, cursor: 'pointer' }}>
           <summary style={{ fontWeight: 600, fontSize: 13, color: '#777' }}>
-            Academic RBAC Details (Evaluator Inspection for FR-08)
+            Permissions and access details
           </summary>
           <div style={{ marginTop: 16 }}>
             <Access />

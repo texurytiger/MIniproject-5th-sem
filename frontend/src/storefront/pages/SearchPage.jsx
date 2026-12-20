@@ -39,6 +39,7 @@ export default function SearchPage() {
   const minRating = params.get('minRating') || '';
   const minPrice = params.get('minPrice') || '';
   const maxPrice = params.get('maxPrice') || '';
+  const page = Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1);
   const [data, setData] = useState(null);
   const [cats, setCats] = useState([]);
   const [open, setOpen] = useState(false);
@@ -65,19 +66,29 @@ export default function SearchPage() {
   useEffect(() => { api('/catalog/categories', { auth: false }).then((d) => setCats(d.categories)).catch(() => {}); }, []);
   useEffect(() => {
     setData(null);
-    const s = new URLSearchParams({ limit: 60 });
+    const s = new URLSearchParams({ limit: '24', page: String(page) });
     ['q', 'category', 'sort', 'minRating', 'minPrice', 'maxPrice'].forEach((k) => params.get(k) && s.set(k, params.get(k)));
     api(`/catalog/products?${s}`, { auth: false }).then(setData).catch((e) => setData({ products: [], error: e.message }));
-  }, [params]);
+  }, [params, page]);
 
   const tree = useMemo(() => buildTree(cats), [cats]);
   const set = (changes) => {
     const s = new URLSearchParams(params);
+    if (!('page' in changes)) s.delete('page');
     Object.entries(changes).forEach(([k, v]) => (v === '' || v == null ? s.delete(k) : s.set(k, v)));
     setParams(s);
   };
+  const goToPage = (nextPage) => {
+    const s = new URLSearchParams(params);
+    if (nextPage <= 1) s.delete('page');
+    else s.set('page', String(nextPage));
+    setParams(s);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   const cat = cats.find((c) => c.slug === category);
   const shown = data ? data.products : [];
+  const total = data && typeof data.total === 'number' ? data.total : shown.length;
+  const totalPages = data && data.totalPages ? data.totalPages : 1;
   const priceOn = (st) => String(st.min || '') === minPrice && String(st.max || '') === maxPrice;
   const anyFilter = category || minRating || minPrice || maxPrice;
 
@@ -85,7 +96,7 @@ export default function SearchPage() {
     <div className="store-page search">
       <div className="search-bar">
         <span>
-          {data ? <>{shown.length} result{shown.length === 1 ? '' : 's'}</> : 'Searching'}
+          {data ? (total > shown.length ? <>{shown.length} of {total} results</> : <>{total} result{total === 1 ? '' : 's'}</>) : 'Searching'}
           {(data && data.correctedQuery) ? <> for <b>"{data.correctedQuery}"</b></> : q ? <> for <b>"{q}"</b></> : null}
           {cat && <> in <b>{cat.name}</b></>}
         </span>
@@ -163,6 +174,25 @@ export default function SearchPage() {
             </div>
           )}
           <div className={`results ${viewMode === 'list' ? 'results-list' : ''}`}>{shown.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+          {data && totalPages > 1 && (
+            <nav className="search-pager" aria-label="Search results pagination">
+              <button type="button" className="bg-btn outline small" disabled={page <= 1} onClick={() => goToPage(page - 1)}>Previous</button>
+              <div className="search-pager-pages">
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className={`bg-btn small ${n === page ? 'dark' : 'outline'}`}
+                    aria-current={n === page ? 'page' : undefined}
+                    onClick={() => goToPage(n)}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="bg-btn outline small" disabled={page >= totalPages} onClick={() => goToPage(page + 1)}>Next</button>
+            </nav>
+          )}
         </section>
       </div>
     </div>

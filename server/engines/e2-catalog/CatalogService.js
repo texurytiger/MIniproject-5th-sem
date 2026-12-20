@@ -78,6 +78,8 @@ class CatalogService {
     const q = String(query.q || '').trim().slice(0, 60);
     const slug = SLUG.test(query.category || '') ? query.category : null;
     const limit = Math.min(60, Math.max(1, toInt(query.limit) || 24));
+    const page = Math.max(1, toInt(query.page) || 1);
+    const offset = (page - 1) * limit;
     const sort = ['featured', 'price_asc', 'price_desc', 'rating', 'newest'].includes(query.sort) ? query.sort : 'featured';
     const minPrice = num(query.minPrice);
     const maxPrice = num(query.maxPrice);
@@ -98,13 +100,29 @@ class CatalogService {
     }
 
     const opts = { categoryIds, limit, sort, minPrice, maxPrice, minRating };
-    let products = await this.store.catalog.storefront({ ...opts, q });
+    let effectiveQ = q;
+    let products = await this.store.catalog.storefront({ ...opts, q, offset });
     let correctedQuery = null;
-    if (q && !products.length) {
+    if (q && page === 1 && !products.length) {
       correctedQuery = await typo.correct(q);
-      if (correctedQuery) products = await this.store.catalog.storefront({ ...opts, q: correctedQuery });
+      if (correctedQuery) {
+        effectiveQ = correctedQuery;
+        products = await this.store.catalog.storefront({ ...opts, q: correctedQuery, offset: 0 });
+      }
     }
-    return { products, correctedQuery, priceRange: await this.store.catalog.priceRange() };
+    const countFn = this.store.catalog.storefrontCount;
+    const total = typeof countFn === 'function'
+      ? await countFn.call(this.store.catalog, { categoryIds, q: effectiveQ, minPrice, maxPrice, minRating })
+      : products.length;
+    return {
+      products,
+      correctedQuery,
+      priceRange: await this.store.catalog.priceRange(),
+      page,
+      pageSize: limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    };
   }
 
   async getPublicProduct(id) {

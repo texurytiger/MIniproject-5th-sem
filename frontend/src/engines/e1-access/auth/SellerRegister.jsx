@@ -71,10 +71,10 @@ export default function SellerRegister() {
   const confirmOk = form.confirm.length > 0 && form.confirm === form.password;
 
   const live = {
-    name: touched.name && form.name.trim().length < 2 ? 'Enter your full name (2–80 characters)' : null,
+    name: touched.name && form.name.trim().length < 2 ? 'Enter your full name (2 to 80 characters)' : null,
     email: touched.email && form.email && !EMAIL.test(form.email.trim()) ? "That doesn't look like an email address" : null,
     shopName: touched.shopName && form.shopName.trim().length < 2 ? 'Enter your shop or brand name (at least 2 characters)' : null,
-    shopSlug: touched.shopSlug && form.shopSlug && (!SLUG.test(form.shopSlug) || form.shopSlug.length < 3) ? 'Use 3–60 lowercase letters, numbers, and dashes (e.g. kavya-crafts)' : null,
+    shopSlug: touched.shopSlug && form.shopSlug && (!SLUG.test(form.shopSlug) || form.shopSlug.length < 3) ? 'Use 3 to 60 lowercase letters, numbers, and dashes' : null,
     password: touched.password && form.password && !(rules.len && rules.mix) ? "Your password doesn't meet the rules below yet" : null,
     confirm: confirmBad ? "Passwords don't match" : touched.confirm && confirmShort ? "Passwords don't match yet" : null,
   };
@@ -90,7 +90,7 @@ export default function SellerRegister() {
     if (!EMAIL.test(form.email.trim())) f.email = form.email ? "That doesn't look like an email address" : 'Enter your email address';
     if (form.shopName.trim().length < 2) f.shopName = 'Enter your shop name';
     const computedSlug = form.shopSlug || toSlug(form.shopName);
-    if (!SLUG.test(computedSlug) || computedSlug.length < 3) f.shopSlug = 'Use 3–60 lowercase letters, numbers, and hyphens';
+    if (!SLUG.test(computedSlug) || computedSlug.length < 3) f.shopSlug = 'Use 3 to 60 lowercase letters, numbers, and hyphens';
     if (!(rules.len && rules.mix)) f.password = 'Choose a password that meets the rules below';
     if (form.confirm !== form.password) f.confirm = "Passwords don't match";
 
@@ -141,7 +141,6 @@ export default function SellerRegister() {
             onChange={set('name')}
             onBlur={blur('name')}
             autoComplete="name"
-            placeholder="e.g. Kavya Sharma"
             autoFocus
             className={err('name') ? 'bad' : ''}
             aria-invalid={!!err('name')}
@@ -156,7 +155,6 @@ export default function SellerRegister() {
             onChange={set('email')}
             onBlur={blur('email')}
             autoComplete="email"
-            placeholder="seller@domain.com"
             className={err('email') ? 'bad' : ''}
             aria-invalid={!!err('email')}
           />
@@ -173,7 +171,6 @@ export default function SellerRegister() {
             value={form.shopName}
             onChange={set('shopName')}
             onBlur={blur('shopName')}
-            placeholder="e.g. Kavya Crafts"
             className={err('shopName') ? 'bad' : ''}
             aria-invalid={!!err('shopName')}
           />
@@ -185,12 +182,11 @@ export default function SellerRegister() {
             value={form.shopSlug}
             onChange={setSlug}
             onBlur={blur('shopSlug')}
-            placeholder="e.g. kavya-crafts"
             className={err('shopSlug') ? 'bad' : ''}
             aria-invalid={!!err('shopSlug')}
           />
           <small className="muted" style={{ display: 'block', fontSize: '12px', marginTop: '3px' }}>
-            Public store URL: <code>/shop/{form.shopSlug || 'your-shop-name'}</code>
+            {form.shopSlug ? <>Public store URL: <code>/shop/{form.shopSlug}</code></> : 'Store web address uses 3 to 60 lowercase letters, numbers, and dashes.'}
           </small>
           <FieldError>{err('shopSlug')}</FieldError>
 
@@ -236,7 +232,7 @@ export default function SellerRegister() {
 
           <div className="bg-auth-submit">
             <button className="bg-btn cream" disabled={busy}>
-              {busy ? 'Creating seller account…' : 'Open my shop & start selling'}
+              {busy ? 'Creating seller account' : 'Open my shop & start selling'}
             </button>
           </div>
         </form>
