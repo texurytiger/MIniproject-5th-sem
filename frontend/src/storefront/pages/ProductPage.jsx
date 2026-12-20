@@ -441,7 +441,7 @@ export default function ProductPage() {
 
               <div className="rev-form-actions">
                 <button type="submit" className="btn primary" disabled={submitting}>
-                  {submitting ? 'Saving...' : hasExistingReview ? 'Update review' : 'Submit review'}
+                  {submitting ? 'Saving' : hasExistingReview ? 'Update review' : 'Submit review'}
                 </button>
                 <button type="button" className="btn" onClick={() => setFormOpen(false)}>Cancel</button>
               </div>

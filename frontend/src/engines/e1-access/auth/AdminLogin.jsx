@@ -30,7 +30,7 @@ export default function AdminLogin() {
             <label htmlFor="pw">Password</label>
             <PasswordInput id="pw" value={password} onChange={(e) => { setPassword(e.target.value); clearField('password'); }} invalid={!!fieldErr.password} />
             <FieldError>{fieldErr.password}</FieldError>
-            <button className="btn light block lg" disabled={busy}>{busy ? 'Verifying...' : 'Sign in'}</button>
+            <button className="btn light block lg" disabled={busy}>{busy ? 'Verifying' : 'Sign in'}</button>
           </form>
           <p className="ad-legal">Restricted system. Only administrator accounts are accepted; every attempt is recorded with its time and IP address.</p>
           <DemoAccounts dark accounts={[['admin@team3.test', 'Admin'], ['finance@team3.test', 'Finance (refused)']]} onPick={(em) => { setEmail(em); setPassword(DEMO_PW); }} />

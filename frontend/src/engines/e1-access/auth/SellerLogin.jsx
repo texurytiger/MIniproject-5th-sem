@@ -36,7 +36,7 @@ export default function SellerLogin() {
         <label htmlFor="pw">Password</label>
         <PasswordInput id="pw" value={password} onChange={(e) => { setPassword(e.target.value); clearField('password'); }} invalid={!!fieldErr.password} />
         <FieldError>{fieldErr.password}</FieldError>
-        <div className="bg-auth-submit"><button className="bg-btn cream" disabled={busy}>{busy ? 'Signing in...' : 'Sign in to Seller Central'}</button></div>
+        <div className="bg-auth-submit"><button className="bg-btn cream" disabled={busy}>{busy ? 'Signing in' : 'Sign in to Seller Central'}</button></div>
       </form>
       <DemoAccounts
         dark

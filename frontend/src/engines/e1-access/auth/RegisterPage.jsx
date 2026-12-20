@@ -82,7 +82,7 @@ export default function RegisterPage() {
           </div>
           {confirmOk ? <span className="field-ok"><Icon name="check" />Passwords match</span> : <FieldError>{err('confirm')}</FieldError>}
 
-          <div className="bg-auth-submit"><button className="bg-btn cream" disabled={busy}>{busy ? 'Creating your account...' : 'Create account'}</button></div>
+          <div className="bg-auth-submit"><button className="bg-btn cream" disabled={busy}>{busy ? 'Creating your account' : 'Create account'}</button></div>
         </form>
         <p className="auth-fine">Your password is stored only as a bcrypt hash. Nobody, including us, can read it.</p>
         <p className="small">Want to sell? <Link to="/seller/login">Seller Central</Link></p>

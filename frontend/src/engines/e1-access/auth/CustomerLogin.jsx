@@ -37,7 +37,7 @@ export default function CustomerLogin() {
         <label htmlFor="pw">Password</label>
         <PasswordInput id="pw" value={password} onChange={(e) => { setPassword(e.target.value); clearField('password'); }} invalid={!!fieldErr.password} />
         <FieldError>{fieldErr.password}</FieldError>
-        <div className="bg-auth-submit"><button className="bg-btn cream" disabled={busy}>{busy ? 'Signing in...' : 'Submit'}</button></div>
+        <div className="bg-auth-submit"><button className="bg-btn cream" disabled={busy}>{busy ? 'Signing in' : 'Submit'}</button></div>
       </form>
       <DemoAccounts
         dark

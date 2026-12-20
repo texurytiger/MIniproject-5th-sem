@@ -178,7 +178,7 @@ function DispatchModal({ order, onClose, onConfirm }) {
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <button className="btn small outline" onClick={onClose} disabled={submitting}>Cancel</button>
           <button className="btn small primary" onClick={handleDispatch} disabled={submitting || !tracking}>
-            {submitting ? 'Dispatching...' : 'Confirm Shipment & Dispatched'}
+            {submitting ? 'Dispatching' : 'Confirm Shipment & Dispatched'}
           </button>
         </div>
       </div>
@@ -222,7 +222,7 @@ function IssueModal({ order, onClose, onConfirm }) {
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <button className="btn small outline" onClick={onClose} disabled={submitting}>Back</button>
           <button className="btn small" style={{ background: '#A62822', color: '#fff' }} onClick={handleSubmit} disabled={submitting}>
-            {submitting ? 'Recording...' : 'Cancel & Flag Issue'}
+            {submitting ? 'Recording' : 'Cancel & Flag Issue'}
           </button>
         </div>
       </div>
@@ -438,7 +438,7 @@ function WarehouseOrders() {
         <div style={{ position: 'relative', width: 280 }}>
           <input
             type="text"
-            placeholder="Search order #, customer, item..."
+            placeholder="Search order #, customer, item"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ width: '100%', padding: '7px 12px 7px 32px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 12.5 }}
@@ -560,7 +560,7 @@ function WarehouseOrders() {
                             onClick={() => handlePackOrder(o)}
                             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
                           >
-                            <Icon name="box" /> {isBusy ? 'Packing...' : 'Pick & Pack Order'}
+                            <Icon name="box" /> {isBusy ? 'Packing' : 'Pick & Pack Order'}
                           </button>
                           <div style={{ display: 'flex', gap: 6 }}>
                             <button
@@ -590,7 +590,7 @@ function WarehouseOrders() {
                             onClick={() => setModal({ type: 'dispatch', order: o })}
                             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: '#1A568C' }}
                           >
-                            <Icon name="truck" /> {isBusy ? 'Dispatching...' : 'Dispatch / Ship'}
+                            <Icon name="truck" /> {isBusy ? 'Dispatching' : 'Dispatch / Ship'}
                           </button>
                           <button
                             className="btn small outline"
@@ -615,7 +615,7 @@ function WarehouseOrders() {
                           </div>
                           {canUpdate && (
                             <button className="btn small outline" disabled={isBusy} onClick={() => handleMove(o, 'DELIVERED', 'Courier confirmed delivery')}>
-                              <Icon name="check" /> {isBusy ? 'Saving...' : 'Mark delivered'}
+                              <Icon name="check" /> {isBusy ? 'Saving' : 'Mark delivered'}
                             </button>
                           )}
                         </>
@@ -710,7 +710,7 @@ function FinancePayments() {
         <input
           className="input"
           style={{ maxWidth: 260 }}
-          placeholder="Search order #, customer, ref..."
+          placeholder="Search order #, customer, ref"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />

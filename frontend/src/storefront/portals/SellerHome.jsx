@@ -713,7 +713,7 @@ function NewProductCard({ cats, tree, onCreated, onCancel }) {
               id="np-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Details on material, size, care, or crafting technique..."
+              placeholder="Details on material, size, care, or crafting technique"
               maxLength={400}
               style={{ minHeight: '80px' }}
             />

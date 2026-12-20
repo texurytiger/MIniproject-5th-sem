@@ -54,7 +54,7 @@ export default function StaffLogin() {
           <SignInError error={error} />
           <form onSubmit={submit} noValidate>
             <label htmlFor="em">Work email</label>
-            <input id="em" type="email" value={email} onChange={(e) => { setEmail(e.target.value); clearField('email'); }} autoComplete="username" placeholder="name@company.com" className={fieldErr.email ? 'bad' : ''} />
+            <input id="em" type="email" value={email} onChange={(e) => { setEmail(e.target.value); clearField('email'); }} autoComplete="username" placeholder="Enter work email" className={fieldErr.email ? 'bad' : ''} />
             <FieldError>{fieldErr.email && (fieldErr.email.startsWith('is ') ? `Email ${fieldErr.email}` : fieldErr.email)}</FieldError>
             <label htmlFor="pw">Password</label>
             <PasswordInput id="pw" value={password} onChange={(e) => { setPassword(e.target.value); clearField('password'); }} invalid={!!fieldErr.password} />

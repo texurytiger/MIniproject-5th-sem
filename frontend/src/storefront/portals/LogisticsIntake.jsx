@@ -126,7 +126,7 @@ function ConfirmIntakeModal({ shipment, onClose, onConfirmed }) {
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. Received in good order from delivery carrier..."
+              placeholder="Received in good order from delivery carrier"
               style={{ width: '100%', padding: '8px 12px', borderRadius: 6, border: '1px solid #D4CBBD', fontSize: 13 }}
             />
           </div>
@@ -134,7 +134,7 @@ function ConfirmIntakeModal({ shipment, onClose, onConfirmed }) {
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, borderTop: '1px solid #EFEAE2', paddingTop: 14 }}>
             <button type="button" className="btn small outline" onClick={onClose} disabled={submitting}>Cancel</button>
             <button type="submit" className="btn small primary" disabled={submitting} style={{ background: '#1B6E3E', borderColor: '#1B6E3E' }}>
-              {submitting ? 'Confirming...' : `Confirm & Stock +${receivedQty} Units`}
+              {submitting ? 'Confirming' : `Confirm & Stock +${receivedQty} Units`}
             </button>
           </div>
         </form>
@@ -194,7 +194,7 @@ function RejectShipmentModal({ shipment, onClose, onRejected }) {
           {reason === 'Other' && (
             <textarea
               required
-              placeholder="Describe issue found during dock receiving..."
+              placeholder="Describe issue found during dock receiving"
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
               style={{ width: '100%', padding: 10, borderRadius: 6, border: '1px solid #D4CBBD', fontSize: 13, marginBottom: 14, height: 70 }}
@@ -204,7 +204,7 @@ function RejectShipmentModal({ shipment, onClose, onRejected }) {
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, borderTop: '1px solid #EFEAE2', paddingTop: 14 }}>
             <button type="button" className="btn small outline" onClick={onClose} disabled={submitting}>Cancel</button>
             <button type="submit" className="btn small" style={{ background: '#A62822', color: '#fff', border: 'none' }} disabled={submitting}>
-              {submitting ? 'Rejecting...' : 'Confirm Rejection'}
+              {submitting ? 'Rejecting' : 'Confirm Rejection'}
             </button>
           </div>
         </form>
@@ -560,7 +560,7 @@ export default function LogisticsIntake() {
                       disabled={approvalBusyId === prod.id}
                       onClick={() => handleApproveProduct(prod)}
                     >
-                      {approvalBusyId === prod.id ? 'Publishing...' : 'Approve & Publish to Storefront'}
+                      {approvalBusyId === prod.id ? 'Publishing' : 'Approve & Publish to Storefront'}
                     </button>
                   </div>
                 </div>

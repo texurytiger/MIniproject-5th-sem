@@ -198,7 +198,7 @@ function CancelModal({ order, onClose, onSuccess }) {
 
           {reason === 'Other' && (
             <textarea
-              placeholder="Describe your reason..."
+              placeholder="Describe your reason"
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
               style={{ width: '100%', padding: 10, borderRadius: 6, border: '1px solid #D4CBBD', fontSize: 13, marginBottom: 16, height: 70 }}
@@ -208,7 +208,7 @@ function CancelModal({ order, onClose, onSuccess }) {
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, borderTop: '1px solid #EFEAE2', paddingTop: 14 }}>
             <button type="button" className="btn small outline" onClick={onClose} disabled={submitting}>Never mind</button>
             <button type="submit" className="btn small" style={{ background: '#A62822', color: '#fff', border: 'none' }} disabled={submitting}>
-              {submitting ? 'Cancelling...' : 'Confirm Cancellation'}
+              {submitting ? 'Cancelling' : 'Confirm Cancellation'}
             </button>
           </div>
         </form>
@@ -269,7 +269,7 @@ function RefundModal({ order, onClose, onSuccess }) {
 
           <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, color: '#1D1916' }}>Describe issue in detail:</div>
           <textarea
-            placeholder="Please mention specific defects or unboxing details..."
+            placeholder="Please mention specific defects or unboxing details"
             value={details}
             onChange={(e) => setDetails(e.target.value)}
             style={{ width: '100%', padding: 10, borderRadius: 6, border: '1px solid #D4CBBD', fontSize: 13, marginBottom: 16, height: 75 }}
@@ -279,7 +279,7 @@ function RefundModal({ order, onClose, onSuccess }) {
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, borderTop: '1px solid #EFEAE2', paddingTop: 14 }}>
             <button type="button" className="btn small outline" onClick={onClose} disabled={submitting}>Cancel</button>
             <button type="submit" className="btn small primary" disabled={submitting}>
-              {submitting ? 'Submitting...' : 'Submit Refund Request'}
+              {submitting ? 'Submitting' : 'Submit Refund Request'}
             </button>
           </div>
         </form>

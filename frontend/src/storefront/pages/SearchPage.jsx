@@ -65,7 +65,7 @@ export default function SearchPage() {
     <div className="store-page search">
       <div className="search-bar">
         <span>
-          {data ? <>{shown.length} result{shown.length === 1 ? '' : 's'}</> : 'Searching...'}
+          {data ? <>{shown.length} result{shown.length === 1 ? '' : 's'}</> : 'Searching'}
           {(data && data.correctedQuery) ? <> for <b>"{data.correctedQuery}"</b></> : q ? <> for <b>"{q}"</b></> : null}
           {cat && <> in <b>{cat.name}</b></>}
         </span>
