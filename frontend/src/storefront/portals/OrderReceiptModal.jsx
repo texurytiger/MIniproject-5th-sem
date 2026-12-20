@@ -83,7 +83,7 @@ export default function OrderReceiptModal({ order, onClose }) {
             <div className="receipt-progress" aria-label="Order progress">
               {STEPS.map((st, idx) => (
                 <div key={st.key} className={`receipt-step ${idx <= activeStep ? 'done' : ''}`}>
-                  <span className="receipt-dot">{idx <= activeStep ? '✓' : idx + 1}</span>
+                  <span className="receipt-dot">{idx <= activeStep ? <Icon name="check" /> : idx + 1}</span>
                   <span className="receipt-step-label">{st.label}</span>
                 </div>
               ))}

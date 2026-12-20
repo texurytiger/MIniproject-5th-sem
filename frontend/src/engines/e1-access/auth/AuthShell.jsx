@@ -28,7 +28,7 @@ export default function AuthShell({ title, sub, headline = ['Everything', 'you n
       </div>
       <footer className="bg-auth-links">
         <nav><Link to="/seller/login">Seller Central</Link><Link to="/staff/login">Staff sign-in</Link><Link to="/admin/login">Admin console</Link></nav>
-        <span>© 2026 {BRAND.name}</span>
+        <span>&copy; 2026 {BRAND.name}</span>
       </footer>
     </div>
   );

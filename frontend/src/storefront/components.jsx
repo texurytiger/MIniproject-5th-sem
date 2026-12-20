@@ -89,7 +89,9 @@ export function ProductCard({ p }) {
               wishlist.toggle(p);
             }}
           >
-            {saved ? '♥' : '♡'}
+            <svg viewBox="0 0 24 24" width="14" height="14" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="M12 20.5s-7-4.5-9-9a5.2 5.2 0 0 1 9-3.4 5.2 5.2 0 0 1 9 3.4c-2 4.5-9 9-9 9z" />
+            </svg>
           </button>
           <button
             type="button"
@@ -102,7 +104,7 @@ export function ProductCard({ p }) {
               compare.toggle(p);
             }}
           >
-            ⇄
+            VS
           </button>
           <button
             type="button"

@@ -15,7 +15,7 @@ export default function SellerLogin() {
   const submit = (e) => {
     e.preventDefault();
     if (!email.trim() || !password) {
-      setFieldErr({ ...(!email.trim() ? { email: 'Enter your email' } : {}), ...(!password ? { password: 'Enter your password' } : {}) });
+      setFieldErr({ ...(!email.trim() ? { email: 'Email is required' } : {}), ...(!password ? { password: 'Password is required' } : {}) });
       return;
     }
     signIn(email, password);

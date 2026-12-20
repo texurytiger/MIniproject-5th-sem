@@ -129,7 +129,7 @@ function PickListModal({ order, onClose }) {
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14, borderTop: '1px solid #eee' }}>
           <div style={{ fontSize: 12, color: allChecked ? '#2F6B3F' : '#777', fontWeight: 600 }}>
-            {allChecked ? '✓ All items picked from bins!' : `${Object.values(checked).filter(Boolean).length} of ${order.items.length} items checked`}
+            {allChecked ? 'All items picked from bins!' : `${Object.values(checked).filter(Boolean).length} of ${order.items.length} items checked`}
           </div>
           <button className="btn small primary" onClick={onClose}>Done</button>
         </div>

@@ -84,7 +84,7 @@ function TimelineModal({ order, onClose }) {
                 return (
                   <div key={st.key} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative', zIndex: 1, width: 80, textAlign: 'center' }}>
                     <div style={{ width: 28, height: 28, borderRadius: '50%', background: reached ? '#2F6B3F' : '#E0D8CE', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, border: isCurrent ? '3px solid #BFE3CE' : 'none' }}>
-                      {reached ? '✓' : i + 1}
+                      {reached ? <Icon name="check" /> : i + 1}
                     </div>
                     <div style={{ fontSize: 11, fontWeight: reached ? 700 : 500, color: reached ? '#1D1916' : '#888', marginTop: 6, lineHeight: 1.2 }}>
                       {st.label}

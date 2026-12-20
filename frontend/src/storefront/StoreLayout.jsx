@@ -212,7 +212,7 @@ export default function StoreLayout() {
           <div><h4>Sell</h4><Link to="/seller/login">Seller Central</Link><Link to="/seller/login">Open your shop</Link></div>
           <div><h4>Team</h4><Link to="/staff/login">Staff sign-in</Link><Link to="/admin/login">Admin console</Link></div>
         </div>
-        <div className="ft-base"><span>© 2026 {BRAND.name}</span><span>{BRAND.footerNote}</span></div>
+        <div className="ft-base"><span>&copy; 2026 {BRAND.name}</span><span>{BRAND.footerNote}</span></div>
       </footer>
       <FloatingBackToTop />
       <WishlistDrawer open={wishOpen} onClose={() => setWishOpen(false)} />

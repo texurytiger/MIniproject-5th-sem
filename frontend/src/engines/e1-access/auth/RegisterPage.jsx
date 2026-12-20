@@ -27,9 +27,9 @@ export default function RegisterPage() {
   const confirmShort = form.confirm.length > 0 && !confirmBad && form.confirm !== form.password;
   const confirmOk = form.confirm.length > 0 && form.confirm === form.password;
   const live = {
-    name: touched.name && form.name.trim().length < 2 ? 'Enter your first and last name' : null,
+    name: touched.name && form.name.trim().length < 2 ? 'Full name is required' : null,
     email: touched.email && form.email && !EMAIL.test(form.email.trim()) ? "That doesn't look like an email address" : null,
-    password: touched.password && form.password && !(rules.len && rules.mix) ? 'Your password doesn\'t meet the rules below yet' : null,
+    password: touched.password && form.password && !(rules.len && rules.mix) ? 'Password does not meet the rules below yet' : null,
     confirm: confirmBad ? "Passwords don't match" : touched.confirm && confirmShort ? "Passwords don't match yet" : null,
   };
   const err = (k) => errors[k] || live[k];
@@ -39,8 +39,8 @@ export default function RegisterPage() {
     setError(null);
     setTouched({ name: true, email: true, password: true, confirm: true });
     const f = {};
-    if (form.name.trim().length < 2) f.name = 'Enter your first and last name';
-    if (!EMAIL.test(form.email.trim())) f.email = form.email ? "That doesn't look like an email address" : 'Enter your email address';
+    if (form.name.trim().length < 2) f.name = 'Full name is required';
+    if (!EMAIL.test(form.email.trim())) f.email = form.email ? "That doesn't look like an email address" : 'Email address is required';
     if (!(rules.len && rules.mix)) f.password = 'Choose a password that meets the rules below';
     if (form.confirm !== form.password) f.confirm = "Passwords don't match";
     if (Object.keys(f).length) { setErrors(f); return; }
@@ -61,7 +61,7 @@ export default function RegisterPage() {
       <SignInError error={error} />
       <div className="bg-auth-form">
         <form onSubmit={submit} noValidate>
-          <label htmlFor="nm">Your name</label>
+          <label htmlFor="nm">Full name</label>
           <input id="nm" value={form.name} onChange={set('name')} onBlur={blur('name')} autoComplete="name" autoFocus className={err('name') ? 'bad' : ''} aria-invalid={!!err('name')} />
           <FieldError>{err('name')}</FieldError>
 
@@ -82,9 +82,9 @@ export default function RegisterPage() {
           </div>
           {confirmOk ? <span className="field-ok"><Icon name="check" />Passwords match</span> : <FieldError>{err('confirm')}</FieldError>}
 
-          <div className="bg-auth-submit"><button className="bg-btn cream" disabled={busy}>{busy ? 'Creating your account' : 'Create account'}</button></div>
+          <div className="bg-auth-submit"><button className="bg-btn cream" disabled={busy}>{busy ? 'Creating account' : 'Create account'}</button></div>
         </form>
-        <p className="auth-fine">Your password is stored only as a bcrypt hash. Nobody, including us, can read it.</p>
+        <p className="auth-fine">Passwords are stored only as bcrypt hashes. Nobody, including us, can read them.</p>
         <p className="small">Want to sell? <Link to="/seller/login">Seller Central</Link></p>
       </div>
     </AuthShell>

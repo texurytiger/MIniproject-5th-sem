@@ -499,7 +499,7 @@ function Row({ p, cats, tree, onSaved, onDeleted, locked }) {
         <td><input className="inv-qty" type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} aria-label={`Stock of ${p.name}`} /></td>
         <td className="right">
           <div className="row-actions" style={{ justifyContent: 'flex-end' }}>
-            <button className={`btn small ${p.featured ? 'primary' : ''}`} disabled={locked} onClick={feature} title="Show first on your shop page">{p.featured ? '★ Featured' : '☆ Feature'}</button>
+            <button className={`btn small ${p.featured ? 'primary' : ''}`} disabled={locked} onClick={feature} title="Show first on your shop page">{p.featured ? 'Featured' : 'Feature'}</button>
             <button className="btn small" disabled={locked} onClick={() => setEditOpen(!editOpen)} aria-expanded={editOpen}><Icon name="edit" />Edit details</button>
             <button className="btn small" disabled={locked} onClick={() => setOpen(!open)} aria-expanded={open}>Categories</button>
             <button className="btn small primary" disabled={locked || !dirty || (state && state.busy)} onClick={save}>Save</button>

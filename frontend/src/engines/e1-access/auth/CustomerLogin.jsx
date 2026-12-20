@@ -18,16 +18,16 @@ export default function CustomerLogin() {
   const submit = (e) => {
     e.preventDefault();
     const errs = {};
-    if (!email.trim()) errs.email = 'Enter your email address';
+    if (!email.trim()) errs.email = 'Email address is required';
     else if (!EMAIL.test(email.trim())) errs.email = "That doesn't look like an email address. Check for typos.";
-    if (!password) errs.password = 'Enter your password';
+    if (!password) errs.password = 'Password is required';
     if (Object.keys(errs).length) { setFieldErr(errs); return; }
     setError(null);
     signIn(email, password);
   };
 
   return (
-    <AuthShell title="Login & register" foot={<>New here? <Link to="/register">Create your account</Link></>}>
+    <AuthShell title="Login & register" foot={<>New here? <Link to="/register">Create an account</Link></>}>
       {notice && <div className="auth-note">{notice}</div>}
       <SignInError error={error} />
       <form onSubmit={submit} noValidate className="bg-auth-form">

@@ -23,7 +23,7 @@ export default function AdminLogin() {
           <div className="ad-head"><span className="ad-lock"><Icon name="lock" /></span><div><h1>Administrator sign-in</h1><p>Users, roles, permissions and the audit log.</p></div></div>
           {notice && <div className="auth-note dark">{notice}</div>}
           <SignInError error={error} />
-          <form onSubmit={(e) => { e.preventDefault(); if (!email.trim() || !password) { setFieldErr({ ...(!email.trim() ? { email: 'Enter your email' } : {}), ...(!password ? { password: 'Enter your password' } : {}) }); return; } signIn(email, password); }} noValidate>
+          <form onSubmit={(e) => { e.preventDefault(); if (!email.trim() || !password) { setFieldErr({ ...(!email.trim() ? { email: 'Email is required' } : {}), ...(!password ? { password: 'Password is required' } : {}) }); return; } signIn(email, password); }} noValidate>
             <label htmlFor="em">Email</label>
             <input id="em" type="email" value={email} onChange={(e) => { setEmail(e.target.value); clearField('email'); }} autoComplete="username" autoFocus className={fieldErr.email ? 'bad' : ''} />
             <FieldError>{fieldErr.email && (fieldErr.email.startsWith('is ') ? `Email ${fieldErr.email}` : fieldErr.email)}</FieldError>

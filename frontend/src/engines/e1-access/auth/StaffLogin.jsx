@@ -31,8 +31,8 @@ export default function StaffLogin() {
   const submit = (e) => {
     e.preventDefault();
     const f = {};
-    if (!email.trim()) f.email = 'Enter your work email';
-    if (!password) f.password = 'Enter your password';
+    if (!email.trim()) f.email = 'Work email is required';
+    if (!password) f.password = 'Password is required';
     if (Object.keys(f).length) { setFieldErr(f); return; }
     signIn(email, password);
   };
