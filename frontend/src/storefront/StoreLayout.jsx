@@ -7,6 +7,9 @@ import { BRAND } from '../config';
 import { useCart } from './cart';
 import { Logo, buildTree } from './components';
 import { FloatingBackToTop } from './RecentAndZoom';
+import { useWishlist } from './wishlist';
+import WishlistDrawer from './WishlistDrawer';
+import { CompareBar, QuickViewHost } from './QuickViewAndCompare';
 
 /** Kept for pages that still import it (sign-in pages). */
 export function Wordmark({ sub }) {
@@ -84,9 +87,10 @@ function AccountMenu() {
   );
 }
 
-export function PillNav({ cats }) {
+export function PillNav({ cats, onOpenWishlist }) {
   const { me } = useAuth();
   const { count } = useCart();
+  const { count: wishCount } = useWishlist();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { pathname } = useLocation();
@@ -138,6 +142,12 @@ export function PillNav({ cats }) {
           <button className="nav-icon" onClick={() => setSearching(true)} aria-label="Search"><Icon name="search" /></button>
         )}
         <AccountMenu />
+        <button type="button" className="nav-icon bag" onClick={onOpenWishlist} aria-label={`Wishlist, ${wishCount} items`} title="Saved wishlist">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M12 20.5s-7-4.5-9-9a5.2 5.2 0 0 1 9-3.4 5.2 5.2 0 0 1 9 3.4c-2 4.5-9 9-9 9z" />
+          </svg>
+          {wishCount > 0 && <b>{wishCount}</b>}
+        </button>
         {me && (
           <Link to="/cart" className="nav-icon bag" aria-label={`Bag, ${count} items`}>
             <Icon name="cart" />{count > 0 && <b>{count}</b>}
@@ -152,6 +162,7 @@ export default function StoreLayout() {
   const { me } = useAuth();
   const { pathname } = useLocation();
   const [cats, setCats] = useState([]);
+  const [wishOpen, setWishOpen] = useState(false);
   const home = pathname === '/';
 
   /*
@@ -181,9 +192,9 @@ export default function StoreLayout() {
         </nav>
       </div>
       {home ? (
-        <div className="nav-anchor"><header className="nav-over"><PillNav cats={cats} /></header></div>
+        <div className="nav-anchor"><header className="nav-over"><PillNav cats={cats} onOpenWishlist={() => setWishOpen(true)} /></header></div>
       ) : (
-        <header className="leather-band"><PillNav cats={cats} /></header>
+        <header className="leather-band"><PillNav cats={cats} onOpenWishlist={() => setWishOpen(true)} /></header>
       )}
 
       <main><Outlet context={{ cats }} /></main>
@@ -204,6 +215,9 @@ export default function StoreLayout() {
         <div className="ft-base"><span>© 2026 {BRAND.name}</span><span>{BRAND.footerNote}</span></div>
       </footer>
       <FloatingBackToTop />
+      <WishlistDrawer open={wishOpen} onClose={() => setWishOpen(false)} />
+      <QuickViewHost />
+      <CompareBar />
     </div>
   );
 }

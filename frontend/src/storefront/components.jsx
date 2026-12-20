@@ -4,6 +4,9 @@ import Icon from '../app/Icons';
 import ProductArt from './ProductArt';
 import { cart, off, rupees } from './cart';
 import { BRAND } from '../config';
+import { useWishlist, wishlist } from './wishlist';
+import { compare, useCompare } from './compare';
+import { quickView } from './QuickViewAndCompare';
 
 /** BAGUETTE wordmark: Helvetica Now Bold with only the E in italics, as in the Canva logo. */
 export function Logo({ className = '' }) {
@@ -64,11 +67,57 @@ export function BagButton({ p }) {
 
 /** Product card: cream photo tile, name with bag button, rating, price (BAGUETTE grid style + the old rating/price block). */
 export function ProductCard({ p }) {
+  const wish = useWishlist();
+  const cmp = useCompare();
+  const saved = wish.has(p.id);
+  const compared = cmp.has(p.id);
+
   return (
     <Link to={`/p/${p.id}`} className="pcard">
       <div className="pcard-img">
         <ProductArt image={p.image} imageUrl={p.imageUrl} category={p.category} label={p.name} />
         {p.status === 'SOLD_OUT' && <span className="pcard-tag">Sold out</span>}
+        <div className="pcard-actions">
+          <button
+            type="button"
+            className={`pcard-act ${saved ? 'on' : ''}`}
+            aria-label={saved ? `Remove ${p.name} from wishlist` : `Save ${p.name} to wishlist`}
+            title={saved ? 'Saved in wishlist' : 'Save to wishlist'}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              wishlist.toggle(p);
+            }}
+          >
+            {saved ? '♥' : '♡'}
+          </button>
+          <button
+            type="button"
+            className={`pcard-act ${compared ? 'on' : ''}`}
+            aria-label={compared ? `Remove ${p.name} from compare` : `Compare ${p.name}`}
+            title={compared ? 'In compare' : 'Compare'}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              compare.toggle(p);
+            }}
+          >
+            ⇄
+          </button>
+          <button
+            type="button"
+            className="pcard-act"
+            aria-label={`Quick view ${p.name}`}
+            title="Quick view"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              quickView.open(p);
+            }}
+          >
+            +
+          </button>
+        </div>
       </div>
       <div className="pcard-body">
         <div className="pcard-row">
