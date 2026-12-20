@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../../app/api';
 import { Alert, Decision, PageHead, fmtTime } from './shared';
+import { AuditSummaryStrip } from './AuditTools';
 
 const RESOURCES = ['session', 'user', 'role', 'audit', 'product', 'stock', 'category', 'shop', 'order', 'payment', 'refund', 'report'];
 
@@ -52,6 +53,7 @@ export default function AuditPage() {
       <PageHead title="Audit log" fr="FR-11" lead="Every authorization decision, newest first, with the IP address it came from. Rows are only ever inserted, never updated or deleted." />
       <Alert msg={error && { type: 'error', text: error }} />
       <TopIps />
+      <AuditSummaryStrip entries={data.entries} total={data.total} />
       <div className="toolbar">
         <select className="compact" value={filters.decision} onChange={set('decision')} aria-label="Decision">
           <option value="">All decisions</option><option value="ALLOW">ALLOW</option><option value="DENY">DENY</option>

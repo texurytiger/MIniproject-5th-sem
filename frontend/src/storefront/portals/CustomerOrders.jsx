@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../../app/api';
 import Icon from '../../app/Icons';
 import { BRAND } from '../../config';
+import OrderReceiptModal from './OrderReceiptModal';
 
 const STATUS_META = {
   PAID: { label: 'Paid · Preparing your order', bg: '#FFF7EB', border: '#F3DCAC', text: '#B4561F' },
@@ -388,6 +389,7 @@ export default function CustomerOrders() {
   const [cancelOrder, setCancelOrder] = useState(null);
   const [refundOrder, setRefundOrder] = useState(null);
   const [invoiceOrder, setInvoiceOrder] = useState(null);
+  const [receiptOrder, setReceiptOrder] = useState(null);
 
   const fetchOrders = async () => {
     try {
@@ -620,6 +622,14 @@ export default function CustomerOrders() {
                     View Invoice
                   </button>
 
+                  <button
+                    className="btn small outline"
+                    onClick={() => setReceiptOrder(order)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    Receipt
+                  </button>
+
                   {canCancel && (
                     <button
                       className="btn small"
@@ -650,6 +660,7 @@ export default function CustomerOrders() {
       {cancelOrder && <CancelModal order={cancelOrder} onClose={() => setCancelOrder(null)} onSuccess={handleCancelSuccess} />}
       {refundOrder && <RefundModal order={refundOrder} onClose={() => setRefundOrder(null)} onSuccess={handleRefundSuccess} />}
       {invoiceOrder && <InvoiceModal order={invoiceOrder} onClose={() => setInvoiceOrder(null)} />}
+      {receiptOrder && <OrderReceiptModal order={receiptOrder} onClose={() => setReceiptOrder(null)} />}
     </div>
   );
 }
