@@ -4,6 +4,7 @@
  * FR-09 deny by default, FR-10 ownership, FR-11 audit
  */
 const express = require('express');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const data = require('../e3-data');
 const cache = require('./permissionCache');
@@ -17,6 +18,7 @@ const r = express.Router();
 const DUMMY_HASH = '$2b$10$KIMPw0dfl5svl90Qyva9aesnZeCvQ6lUrRl14FDBu2JTvWRMJ24ly';
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, mustChangePassword: !!u.mustChangePassword });
+const hashResetToken = (raw) => crypto.createHash('sha256').update(raw).digest('hex');
 
 function meOf(user) {
   const { permissions, grantedBy } = cache.permissionsOf(user.roleId);
@@ -203,6 +205,69 @@ r.put('/password', requireUser, guard('user', 'update_own', (req) => req.user.id
   }
   await data.users.setPassword(req.user.id, await bcrypt.hash(next, config.bcryptCost));
   res.json({ token: sign(await data.users.byId(req.user.id)) });
+}));
+
+// FR-04: start a password reset. Always returns a neutral message.
+r.post('/forgot-password', wrap(async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  validator()
+    .check(EMAIL.test(email), 'email', 'is not a valid address')
+    .throwIfAny();
+
+  if (loginGuard.ipBlocked(req.ip)) {
+    throw new HttpError(429, 'IP_LIMIT', `Too many requests from your network. Please wait ${config.login.ipWindowMinutes} minutes and try again.`);
+  }
+
+  const user = await data.users.byEmailWithHash(email);
+  const message = 'If an account exists for that email, a password reset link has been created.';
+
+  if (!user || !user.isActive) {
+    await auditLogin(user, email, 'DENY', user ? 'PASSWORD_RESET_INACTIVE' : 'PASSWORD_RESET_UNKNOWN', req.ip);
+    res.json({ message });
+    return;
+  }
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashResetToken(rawToken);
+  const ttlMinutes = config.passwordReset.ttlMinutes;
+  await data.passwordResets.create(user.id, tokenHash, ttlMinutes);
+  await auditLogin(user, email, 'ALLOW', 'PASSWORD_RESET_REQUESTED', req.ip);
+
+  const payload = { message, expiresInMinutes: ttlMinutes };
+  // Local dev has no email server, so return the token for demo and testing.
+  if (config.passwordReset.exposeToken) {
+    payload.resetToken = rawToken;
+  }
+  res.json(payload);
+}));
+
+// FR-04: finish a password reset with a single-use token.
+r.post('/reset-password', wrap(async (req, res) => {
+  const rawToken = String(req.body.token || '').trim();
+  const next = String(req.body.newPassword || '');
+  validator()
+    .check(rawToken.length > 0, 'token', 'is required')
+    .check(next.length >= 8, 'newPassword', 'must be at least 8 characters')
+    .check(/[A-Za-z]/.test(next) && /\d/.test(next), 'newPassword', 'needs at least one letter and one number')
+    .throwIfAny();
+
+  const tokenHash = hashResetToken(rawToken);
+  const record = await data.passwordResets.findValidByHash(tokenHash);
+  if (!record || !record.isActive) {
+    await auditLogin(null, record ? record.email : '', 'DENY', 'PASSWORD_RESET_INVALID', req.ip);
+    throw new HttpError(400, 'INVALID_RESET_TOKEN', 'This reset link is invalid or has expired.');
+  }
+
+  const passwordHash = await bcrypt.hash(next, config.bcryptCost);
+  const ok = await data.passwordResets.consumeAndUpdatePassword(record.id, record.userId, passwordHash);
+  if (!ok) {
+    await auditLogin(null, record.email, 'DENY', 'PASSWORD_RESET_INVALID', req.ip);
+    throw new HttpError(400, 'INVALID_RESET_TOKEN', 'This reset link is invalid or has expired.');
+  }
+
+  const updated = await data.users.byId(record.userId);
+  await auditLogin(updated, updated.email, 'ALLOW', 'PASSWORD_RESET_COMPLETED', req.ip);
+  res.json({ message: 'Password updated. You can sign in now.' });
 }));
 
 r.get('/activity', requireUser, wrap(async (req, res) => {

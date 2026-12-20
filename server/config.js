@@ -66,6 +66,10 @@ const config = {
     ipWindowMinutes: int(env.LOGIN_IP_WINDOW_MINUTES, 15),
     deviceDays: int(env.TRUSTED_DEVICE_DAYS, 180),         // how long a device stays "known" after a successful sign-in
   },
+  passwordReset: {
+    ttlMinutes: int(env.PASSWORD_RESET_TTL_MINUTES, 15),
+    exposeToken: !isProd,
+  },
   secureCookies: isProd || bool(env.SECURE_COOKIES),       // Secure flag = cookie only sent over HTTPS
   shopReapplyDays: int(env.SHOP_REAPPLY_DAYS, 7),          // a rejected shop may apply again after this many days
   refundAssociateLimit: int(env.REFUND_ASSOCIATE_LIMIT, 5000), // rupees: above this, only a FINANCE officer (refund:approve_any) decides

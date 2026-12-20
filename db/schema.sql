@@ -3,7 +3,7 @@
 -- Run with: npm run db:reset   (drops and recreates everything, then loads seed.sql)
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS product_review_votes, product_reviews, addresses, delivery_stops, delivery_runs, delivery_zones, ticket_messages, support_tickets, stock_receipts, account_requests, candidates, schema_migrations, invoices, refunds, transactions, order_status_history, order_items, orders,
+DROP TABLE IF EXISTS password_resets, product_review_votes, product_reviews, addresses, delivery_stops, delivery_runs, delivery_zones, ticket_messages, support_tickets, stock_receipts, account_requests, candidates, schema_migrations, invoices, refunds, transactions, order_status_history, order_items, orders,
   product_availability, stock, product_images,
   audit_log, product_categories, shops, products, categories, role_permissions, users, permissions, roles;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -56,6 +56,17 @@ CREATE TABLE users (
   created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_user_role FOREIGN KEY (role_id) REFERENCES roles(id),
   CONSTRAINT fk_user_manager FOREIGN KEY (manager_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE password_resets (
+  id         INT PRIMARY KEY AUTO_INCREMENT,
+  user_id    INT NOT NULL,
+  token_hash CHAR(64) NOT NULL UNIQUE,
+  expires_at DATETIME NOT NULL,
+  used_at    DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_pr_user (user_id),
+  CONSTRAINT fk_pr_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 -- Insert-only. Every ALLOW and DENY decision lands here (FR-11).

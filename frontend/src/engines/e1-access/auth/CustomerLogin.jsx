@@ -27,7 +27,7 @@ export default function CustomerLogin() {
   };
 
   return (
-    <AuthShell title="Login & register" foot={<>New here? <Link to="/register">Create an account</Link></>}>
+    <AuthShell title="Login & register" foot={<>New here? <Link to="/register">Create an account</Link> | <Link to="/forgot-password">Forgot password?</Link></>}>
       {notice && <div className="auth-note">{notice}</div>}
       <SignInError error={error} />
       <form onSubmit={submit} noValidate className="bg-auth-form">

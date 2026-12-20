@@ -61,7 +61,7 @@ export default function StaffLogin() {
             <FieldError>{fieldErr.password}</FieldError>
             <button className="btn primary block lg" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
           </form>
-          <p className="st-legal"><Icon name="shield" />Authorised staff only. Every sign-in attempt, allowed or refused, is written to the audit log.</p>
+          <p className="st-legal"><Icon name="shield" />Authorised staff only. Every sign-in attempt, allowed or refused, is written to the audit log. <Link to="/forgot-password">Forgot password?</Link></p>
           <DemoAccounts
             accounts={[
               ['finance@team3.test', 'Finance officer'], ['finance.associate@team3.test', 'Finance associate'],

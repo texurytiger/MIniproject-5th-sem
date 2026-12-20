@@ -2003,6 +2003,79 @@ const addresses = {
   },
 };
 
+// Password reset tokens stored as SHA-256 hashes.
+const passwordResets = {
+  async create(userId, tokenHash, ttlMinutes) {
+    const c = await pool.getConnection();
+    try {
+      await c.beginTransaction();
+      await c.query(
+        'UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL',
+        [userId]
+      );
+      await c.query(
+        'INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, NOW() + INTERVAL ? MINUTE)',
+        [userId, tokenHash, ttlMinutes]
+      );
+      await c.commit();
+    } catch (e) {
+      await c.rollback();
+      throw e;
+    } finally {
+      c.release();
+    }
+  },
+  async findValidByHash(tokenHash) {
+    const [rows] = await pool.query(
+      `SELECT pr.id, pr.user_id AS userId, pr.expires_at AS expiresAt,
+              u.email, u.is_active AS isActive
+         FROM password_resets pr
+         JOIN users u ON u.id = pr.user_id
+        WHERE pr.token_hash = ?
+          AND pr.used_at IS NULL
+          AND pr.expires_at > NOW()
+        LIMIT 1`,
+      [tokenHash]
+    );
+    return rows[0] || null;
+  },
+  async consumeAndUpdatePassword(resetId, userId, passwordHash) {
+    const c = await pool.getConnection();
+    try {
+      await c.beginTransaction();
+      const [used] = await c.query(
+        'UPDATE password_resets SET used_at = NOW() WHERE id = ? AND used_at IS NULL AND expires_at > NOW()',
+        [resetId]
+      );
+      if (used.affectedRows !== 1) {
+        await c.rollback();
+        return false;
+      }
+      await c.query(
+        `UPDATE users
+            SET password_hash = ?,
+                must_change_password = 0,
+                token_version = token_version + 1,
+                failed_logins = 0,
+                locked_until = NULL
+          WHERE id = ?`,
+        [passwordHash, userId]
+      );
+      await c.query(
+        'UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL',
+        [userId]
+      );
+      await c.commit();
+      return true;
+    } catch (e) {
+      await c.rollback();
+      throw e;
+    } finally {
+      c.release();
+    }
+  },
+};
+
 const fallback = config.allowMemoryFallback ? require('./fallback') : null;
 
 function wrapWithFallback(target, entityName) {
@@ -2048,6 +2121,7 @@ module.exports = {
   tickets,
   delivery,
   addresses,
+  passwordResets,
   intake: wrapWithFallback(intake, 'intake'),
   ping: () => (config.allowMemoryFallback ? pool.query('SELECT 1').catch(() => true) : pool.query('SELECT 1')),
 };

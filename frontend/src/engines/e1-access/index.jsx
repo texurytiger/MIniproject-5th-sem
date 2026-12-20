@@ -5,6 +5,8 @@ import SellerLogin from './auth/SellerLogin';
 import SellerRegister from './auth/SellerRegister';
 import StaffLogin from './auth/StaffLogin';
 import AdminLogin from './auth/AdminLogin';
+import ForgotPasswordPage from './auth/ForgotPasswordPage';
+import ResetPasswordPage from './auth/ResetPasswordPage';
 import AccountPage from './pages/AccountPage';
 import AccessLabPage from './pages/AccessLabPage';
 import UsersPage from './pages/UsersPage';
@@ -31,6 +33,8 @@ export default {
     { path: '/seller/register', element: <SellerRegister />, layout: 'bare', public: true },
     { path: '/staff/login', element: <StaffLogin />, layout: 'bare', public: true },          // FR-02
     { path: '/admin/login', element: <AdminLogin />, layout: 'bare', public: true },          // FR-02
+    { path: '/forgot-password', element: <ForgotPasswordPage />, layout: 'bare', public: true }, // FR-04
+    { path: '/reset-password', element: <ResetPasswordPage />, layout: 'bare', public: true },   // FR-04
     { path: '/account', element: <AccountPage />, layout: 'store' },                          // FR-03, 04, 08
     { path: '/lab', element: <div className="store-page"><AccessLabPage /></div>, layout: 'store' }, // FR-08, 09, 10
     { path: '/admin', element: <Navigate to="/admin/dashboard" replace />, layout: 'console', roles: ['ADMIN'] },
