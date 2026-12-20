@@ -7,6 +7,7 @@ import ProductArt from '../ProductArt';
 import { Price, QtyStepper, Shelf, Stars } from '../components';
 import { cart, MAX_QTY, rupees, useCart } from '../cart';
 import { BRAND } from '../../config';
+import { ImageLightbox, RecentlyViewedShelf, recordRecentlyViewed } from '../RecentAndZoom';
 
 const SORT_OPTIONS = [
   { value: 'recent', label: 'Most Recent' },
@@ -71,6 +72,7 @@ export default function ProductPage() {
   const [myComment, setMyComment] = useState('');
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [hasExistingReview, setHasExistingReview] = useState(false);
 
   const loadReviews = useCallback(async (ratingVal = starFilter, sortVal = sortBy) => {
@@ -124,6 +126,7 @@ export default function ProductPage() {
 
   useEffect(() => {
     if (!p) return;
+    recordRecentlyViewed(p);
     loadReviews(starFilter, sortBy);
   }, [p, starFilter, sortBy, loadReviews]);
 
@@ -210,7 +213,12 @@ export default function ProductPage() {
     <div className="store-page">
       <nav className="crumbs"><Link to="/">Home</Link><Icon name="chevron" />{p.category && <><Link to={`/s?category=${p.category}`}>{p.categoryName}</Link><Icon name="chevron" /></>}<span>{p.name}</span></nav>
       <div className="pdp">
-        <div className="pdp-img"><ProductArt image={p.image} imageUrl={p.imageUrl} category={p.category} label={p.name} /></div>
+        <div className="pdp-img">
+          <button type="button" className="pdp-img-wrap" onClick={() => setLightboxOpen(true)} aria-label={`Inspect ${p.name} image`}>
+            <ProductArt image={p.image} imageUrl={p.imageUrl} category={p.category} label={p.name} />
+            <span className="pdp-zoom-hint">Click to zoom</span>
+          </button>
+        </div>
         <div className="pdp-info">
           <h1>{p.name}</h1>
           <span className="small">Sold by {p.shopSlug ? <Link to={`/shop/${p.shopSlug}`}><b>{p.shopName || p.sellerName}</b></Link> : <b>{p.sellerName}</b>}</span>
@@ -530,6 +538,12 @@ export default function ProductPage() {
       </section>
 
       {p.category && <Shelf title={`More in ${p.categoryName}`} link={`/s?category=${p.category}`} products={related} />}
+
+      <RecentlyViewedShelf excludeId={p.id} />
+
+      <ImageLightbox open={lightboxOpen} onClose={() => setLightboxOpen(false)} title={p.name}>
+        <ProductArt image={p.image} imageUrl={p.imageUrl} category={p.category} label={p.name} />
+      </ImageLightbox>
     </div>
   );
 }

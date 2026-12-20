@@ -6,6 +6,7 @@ import Icon from '../app/Icons';
 import { BRAND } from '../config';
 import { useCart } from './cart';
 import { Logo, buildTree } from './components';
+import { FloatingBackToTop } from './RecentAndZoom';
 
 /** Kept for pages that still import it (sign-in pages). */
 export function Wordmark({ sub }) {
@@ -95,6 +96,18 @@ export function PillNav({ cats }) {
   useEffect(() => { setQ(params.get('q') || ''); }, [params]);
   useEffect(() => { if (searching && input.current) input.current.focus(); }, [searching]);
   useEffect(() => { setSearching(false); }, [pathname]);
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = document.activeElement;
+      const tag = el ? el.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (el && el.isContentEditable)) return;
+      e.preventDefault();
+      setSearching(true);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const submit = (e) => {
     e.preventDefault();
@@ -190,6 +203,7 @@ export default function StoreLayout() {
         </div>
         <div className="ft-base"><span>© 2026 {BRAND.name}</span><span>{BRAND.footerNote}</span></div>
       </footer>
+      <FloatingBackToTop />
     </div>
   );
 }
