@@ -10,6 +10,7 @@ import { TABS } from './PortalLayout';
 import { Attention, BarList, CHART_COLORS as C, Donut, Kpi, LineChart, greeting, periodLabels } from './charts';
 import { SellerOrders, SellerPayments } from './SellerOrdersPayments';
 import { useFlash } from '../../app/toast';
+import ImageDropPaste from './ImageDropPaste';
 
 export const STATUS = {
   APPROVED: ['allow', 'Active'],
@@ -767,46 +768,16 @@ function NewProductCard({ cats, tree, onCreated, onCancel }) {
           <div>
             <label className="field-label">Product Photo</label>
             <div className="img-pick" style={{ marginTop: '4px', background: '#F8F6F1', padding: '14px', borderRadius: '10px' }}>
-              <div
-                className="img-prev"
-                style={{
-                  width: '100%',
-                  height: '180px',
-                  borderRadius: '8px',
-                  overflow: 'hidden',
-                  background: '#EDE6DE',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {imageUrl ? (
-                  <img src={imageUrl} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                ) : (
-                  <ProductArt image={image} label={name || 'Preview'} />
-                )}
-              </div>
-
-              <div style={{ marginTop: '12px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <label className={`btn small primary ${uploading ? 'disabled' : ''}`}>
-                  <Icon name="edit" />{uploading ? 'Uploading…' : imageUrl ? 'Replace photo' : 'Upload photo'}
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    hidden
-                    disabled={uploading}
-                    onChange={(e) => handleImageFile(e.target.files[0])}
-                  />
-                </label>
-                {imageUrl && (
-                  <button type="button" className="btn small" onClick={() => setImageUrl('')}>
-                    Remove
-                  </button>
-                )}
-              </div>
-              <small className="muted" style={{ display: 'block', marginTop: '6px', fontSize: '11.5px' }}>
-                PNG, JPG or WebP (up to 5 MB).
-              </small>
+              <ImageDropPaste
+                imageUrl={imageUrl}
+                fallback={<ProductArt image={image} label={name || 'Preview'} />}
+                uploading={uploading}
+                disabled={uploading}
+                maxMb={5}
+                onFile={handleImageFile}
+                onRemove={() => setImageUrl('')}
+                onError={setError}
+              />
 
               <label className="field-label" style={{ marginTop: '16px' }}>Fallback Illustration</label>
               <select value={image} onChange={(e) => setImage(e.target.value)} style={{ width: '100%' }}>
@@ -902,12 +873,16 @@ function ImagePick({ kind, url, onUploaded, disabled }) {
   return (
     <div className="img-pick">
       <span className="field-label">{kind === 'logo' ? 'Logo' : 'Banner'}</span>
-      <div className={`img-prev ${kind}`}>{url ? <img src={url} alt="" /> : <span>{kind === 'logo' ? 'No logo yet' : 'No banner yet (4:1 works best)'}</span>}</div>
-      <label className={`btn small ${disabled ? 'disabled' : ''}`} style={{ alignSelf: 'flex-start' }}>
-        <Icon name="edit" />{url ? 'Replace' : 'Upload'} {kind}
-        <input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={disabled} onChange={(e) => upload(e.target.files[0])} />
-      </label>
-      {state && state.busy && <span className="small muted">Uploading…</span>}
+      <ImageDropPaste
+        imageUrl={url}
+        fallback={<span>{kind === 'logo' ? 'No logo yet' : 'No banner yet (4:1 works best)'}</span>}
+        uploading={!!(state && state.busy)}
+        disabled={disabled || !!(state && state.busy)}
+        maxMb={2}
+        variant={kind}
+        onFile={upload}
+        onError={(msg) => setState({ err: msg })}
+      />
       {state && state.ok && <span className="inv-msg ok"><Icon name="check" />{state.ok}</span>}
       {state && state.err && <span className="inv-msg err">{state.err}</span>}
     </div>
